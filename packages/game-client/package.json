@@ -1,0 +1,25 @@
+{
+  "name": "@arpg/game-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@arpg/game-domain": "0.1.0",
+    "@arpg/game-content": "0.1.0",
+    "@arpg/game-simulation": "0.1.0",
+    "@voxkera/engine-recipe": "file:../../vendor/voxkera/voxkera-engine-recipe-0.1.0-7b8f778f3817b1ed.tgz",
+    "@voxkera/engine-scene": "file:../../vendor/voxkera/voxkera-engine-scene-0.1.0-e39eb756a5a29d84.tgz",
+    "@voxkera/voxel-core": "file:../../vendor/voxkera/voxkera-voxel-core-0.1.0-d63b1f041eb80d9e.tgz",
+    "@voxkera/voxel-babylon": "file:../../vendor/voxkera/voxkera-voxel-babylon-0.1.0-b5d515fb2536501b.tgz",
+    "@voxkera/scene-babylon": "file:../../vendor/voxkera/voxkera-scene-babylon-0.1.0-c45e3e10b79e3bf3.tgz",
+    "@babylonjs/core": "7.54.3"
+  }
+}

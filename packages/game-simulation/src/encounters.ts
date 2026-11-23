@@ -1,0 +1,403 @@
+﻿import { clamp, hashData, type EncounterProgress } from '@arpg/game-domain';
+import {
+  emit,
+  getPlayer,
+  isAlive,
+  nextEntityId,
+  respawnEntity,
+  spawnBossEntity,
+  spawnMobEntity,
+  spawnZoneEntity,
+  type EntityState,
+  type SimWorld,
+} from './state';
+import { removeEntity, despawnWhere } from './despawn';
+import {
+  activateArenaGate,
+  breakDestructibleObstacle,
+  deactivateArenaGate,
+  positionBlocked,
+} from './world';
+import { cancelAction, validTargets } from './combat';
+
+function livingMobs(world: SimWorld): EntityState[] {
+  return [...world.entities.values()].filter((e) => e.kind === 'mob' && !e.dead && !e.removed);
+}
+
+function spawnPositionFor(
+  world: SimWorld,
+  zone: { x: number; z: number; radius: number },
+  encounterId: string,
+  index: number,
+  total: number,
+  radius: number,
+): { x: number; z: number } {
+  const baseAngle = (index / Math.max(1, total)) * Math.PI * 2;
+  const jitter = (parseInt(hashData(`${encounterId}:${index}`).slice(0, 4), 16) % 100) / 100;
+  const angle = baseAngle + jitter * 0.6;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const ring = 0.3 + ((index * 7 + attempt * 3) % 10) / 14;
+    const dist = zone.radius * Math.min(0.92, ring);
+    const x = zone.x + Math.cos(angle + attempt * 0.4) * dist;
+    const z = zone.z + Math.sin(angle + attempt * 0.4) * dist;
+    if (!positionBlocked(world, x, z, radius + 0.1)) return { x, z };
+  }
+  return { x: zone.x, z: zone.z };
+}
+
+export function spawnEncounter(world: SimWorld, encounterId: string): void {
+  const runtime = world.encounterRuntimes.get(encounterId);
+  if (!runtime) return;
+  const compiled = world.dungeon.encounters.find((e) => e.encounterId === encounterId);
+  if (!compiled) return;
+  const mob = world.catalog.mobs[runtime.mobId];
+  if (!mob) return;
+  const cap = world.dungeon.maxAliveMobs;
+  const aliveCount = livingMobs(world).length;
+  const room = Math.max(0, cap - aliveCount);
+  const toSpawn = Math.min(runtime.toSpawn, room);
+  for (let i = 0; i < toSpawn; i++) {
+    const index = runtime.total - runtime.toSpawn + i;
+    const position = spawnPositionFor(
+      world,
+      { x: runtime.zoneX, z: runtime.zoneZ, radius: runtime.zoneRadius },
+      runtime.encounterId,
+      index,
+      runtime.total,
+      mob.radius,
+    );
+    spawnMobEntity(world, runtime.mobId, runtime.encounterId, position.x, position.z);
+    runtime.toSpawn -= 1;
+    runtime.alive += 1;
+  }
+}
+
+export function updateEncounters(world: SimWorld): void {
+  const player = getPlayer(world);
+  if (!isAlive(player)) return;
+
+  const ordered = world.dungeon.encounters;
+  const active = ordered.find(
+    (enc) => world.encounterRuntimes.get(enc.encounterId)?.status === 'active',
+  );
+  if (active) spawnEncounter(world, active.encounterId);
+
+  const allRegularCleared = ordered.every(
+    (enc) => world.encounterRuntimes.get(enc.encounterId)?.status === 'cleared',
+  );
+
+  if (!world.bossSpawned) {
+    for (let i = 0; i < ordered.length; i++) {
+      const encounter = ordered[i]!;
+      const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
+      if (runtime.status !== 'pending') continue;
+      const previous = i === 0 ? null : world.encounterRuntimes.get(ordered[i - 1]!.encounterId)!;
+      if (previous && previous.status !== 'cleared') continue;
+      const inside =
+        Math.hypot(player.x - runtime.zoneX, player.z - runtime.zoneZ) <= runtime.zoneRadius + 1;
+      if (!inside) continue;
+      runtime.status = 'active';
+      world.activeEncounterId = runtime.encounterId;
+      emit(world, {
+        kind: 'EncounterStarted',
+        tick: world.tick,
+        encounterId: runtime.encounterId,
+      });
+      spawnEncounter(world, runtime.encounterId);
+      break;
+    }
+
+    if (
+      allRegularCleared &&
+      Math.hypot(player.x - world.arena.x, player.z - world.arena.z) <= world.arena.radius - 0.5
+    ) {
+      activateArenaGate(world);
+      world.bossEncounterActive = true;
+      world.checkpointX = world.arena.x - world.arena.radius + 0.8;
+      world.checkpointZ = world.arena.z;
+      world.bossSpawned = true;
+      spawnBossEntity(world);
+      emit(world, {
+        kind: 'EncounterStarted',
+        tick: world.tick,
+        encounterId: 'boss',
+      });
+    }
+  }
+
+  for (const encounter of ordered) {
+    const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
+    if (runtime.status !== 'active') continue;
+    if (runtime.alive > 0 || runtime.toSpawn > 0) continue;
+    runtime.status = 'cleared';
+    if (world.runBonuses.length < 3) world.runBonuses.push(runtime.encounterId);
+    const hero = getPlayer(world);
+    hero.mana = Math.min(hero.maxMana, hero.mana + hero.maxMana * 0.1);
+    runtime.clearedAtTick = world.tick;
+    world.checkpointX = world.arena.x - world.arena.radius + 0.8;
+    world.checkpointZ = world.arena.z;
+    emit(world, {
+      kind: 'EncounterCleared',
+      tick: world.tick,
+      encounterId: runtime.encounterId,
+    });
+  }
+}
+
+export function encounterProgress(world: SimWorld): EncounterProgress[] {
+  return [...world.encounterRuntimes.values()].map((runtime) => ({
+    encounterId: runtime.encounterId,
+    status: runtime.status,
+    startedAtTick: runtime.status === 'active' ? world.tick : undefined,
+  }));
+}
+
+export function updateBossPhases(world: SimWorld): void {
+  const boss = world.bossEntityId ? world.entities.get(world.bossEntityId) : undefined;
+  if (!boss || !boss.boss || boss.dead) return;
+  const bossState = boss.boss;
+  const archetype = world.catalog.bosses[boss.archetypeId];
+  if (!archetype) return;
+  const hpPct = boss.maxHp > 0 ? boss.hp / boss.maxHp : 0;
+  let targetPhase: 1 | 2 | 3 = 1;
+  if (hpPct <= archetype.phaseThresholds[1]) targetPhase = 3;
+  else if (hpPct <= archetype.phaseThresholds[0]) targetPhase = 2;
+  if (targetPhase > bossState.phase) {
+    bossState.phase = (bossState.phase + 1) as 1 | 2 | 3;
+    bossState.phaseChangedAtTick = world.tick;
+    emit(world, {
+      kind: 'BossPhaseChanged',
+      tick: world.tick,
+      bossId: boss.id,
+      phase: bossState.phase,
+    });
+  }
+  if (bossState.staggerUntilTick === world.tick) {
+    emit(world, { kind: 'BossStaggerEnded', tick: world.tick, bossId: boss.id });
+  }
+}
+
+export function updateMapRules(world: SimWorld): void {
+  const hazardRule = world.dungeon.mapRules.find((r) => r.ruleId === 'hazard_periodic_pulse');
+  if (hazardRule) {
+    if (world.ruleRuntime.hazardZoneId) {
+      const existing = world.entities.get(world.ruleRuntime.hazardZoneId);
+      if (!existing || existing.removed) world.ruleRuntime.hazardZoneId = null;
+    }
+    if (!world.ruleRuntime.hazardZoneId && world.tick >= world.ruleRuntime.hazardNextTick) {
+      const source = world.entities.get(world.hazardSourceId);
+      if (source) {
+        const radius = hazardRule.parameters.radius ?? 2.5;
+        const zone = spawnZoneEntity(world, source, {
+          actionInstanceId: `rule:hazard:${world.tick}`,
+          skillId: 'rule.hazard_periodic_pulse',
+          x: hazardRule.parameters.centerX ?? 0,
+          z: hazardRule.parameters.centerZ ?? 0,
+          radius,
+          durationTicks: hazardRule.parameters.durationTicks ?? 60,
+          intervalTicks: 30,
+          damage: [{ type: 'chaos', baseAmount: hazardRule.parameters.damage ?? 6, tags: [] }],
+          avoidance: 'groundHazard',
+          maxTargets: 2,
+          maxHitsPerTarget: 3,
+          firstPulseOffsetTicks: 20,
+          danger: true,
+          hitSequenceBase: 900,
+        });
+        world.ruleRuntime.hazardZoneId = zone.id;
+        world.ruleRuntime.hazardNextTick = world.tick + (hazardRule.parameters.periodTicks ?? 300);
+        emit(world, {
+          kind: 'ZoneSpawned',
+          tick: world.tick,
+          sourceId: source.id,
+          zoneId: zone.id,
+          actionInstanceId: `rule:hazard:${world.tick}`,
+          center: { x: zone.x, z: zone.z },
+          radius,
+          danger: true,
+        });
+      }
+    }
+  }
+}
+
+function spawnOnKillZone(
+  world: SimWorld,
+  position: { x: number; z: number },
+  encounterId: string,
+): void {
+  const rule = world.dungeon.mapRules.find((r) => r.ruleId === 'on_kill_zone');
+  if (!rule) return;
+  const spawned = world.ruleRuntime.onKillSpawns[encounterId] ?? 0;
+  if (spawned >= (rule.parameters.maxSpawnsPerEncounter ?? 3)) return;
+  if (world.tick - world.ruleRuntime.onKillLastTick < (rule.parameters.minIntervalTicks ?? 60))
+    return;
+  const source = world.entities.get(world.hazardSourceId);
+  if (!source) return;
+  world.ruleRuntime.onKillSpawns[encounterId] = spawned + 1;
+  world.ruleRuntime.onKillLastTick = world.tick;
+  const zone = spawnZoneEntity(world, source, {
+    actionInstanceId: `rule:onkill:${world.tick}:${encounterId}`,
+    skillId: 'rule.on_kill_zone',
+    x: position.x,
+    z: position.z,
+    radius: rule.parameters.radius ?? 1.8,
+    durationTicks: rule.parameters.durationTicks ?? 60,
+    intervalTicks: 30,
+    damage: [{ type: 'blood', baseAmount: rule.parameters.damage ?? 5, tags: [] }],
+    avoidance: 'groundHazard',
+    maxTargets: 1,
+    maxHitsPerTarget: 2,
+    firstPulseOffsetTicks: 15,
+    danger: true,
+    hitSequenceBase: 950,
+  });
+  emit(world, {
+    kind: 'ZoneSpawned',
+    tick: world.tick,
+    sourceId: source.id,
+    zoneId: zone.id,
+    actionInstanceId: `rule:onkill:${world.tick}:${encounterId}`,
+    center: { x: zone.x, z: zone.z },
+    radius: rule.parameters.radius ?? 1.8,
+    danger: true,
+  });
+}
+
+/** Processes deaths, destructibles, attempts and victory in a stable order. */
+export function processDeaths(world: SimWorld): void {
+  const deadIds = [...world.pendingDeaths].sort();
+  world.pendingDeaths.clear();
+  for (const id of deadIds) {
+    const entity = world.entities.get(id);
+    if (!entity) continue;
+    cancelAction(world, entity, 'death');
+
+    if (entity.kind === 'destructible') {
+      if (entity.destructible && !entity.destructible.broken) {
+        entity.destructible.broken = true;
+        entity.hp = 0;
+        entity.dead = false;
+        breakDestructibleObstacle(world, entity.destructible.obstacleId);
+        emit(world, {
+          kind: 'ObjectDestroyed',
+          tick: world.tick,
+          entityId: entity.id,
+        });
+      }
+      continue;
+    }
+
+    if (entity.kind === 'player') {
+      handlePlayerDeath(world, entity);
+      continue;
+    }
+
+    if (entity.kind === 'mob') {
+      if (entity.encounterId) {
+        const runtime = world.encounterRuntimes.get(entity.encounterId);
+        if (runtime) {
+          runtime.alive = Math.max(0, runtime.alive - 1);
+          runtime.killed += 1;
+        }
+        spawnOnKillZone(world, { x: entity.x, z: entity.z }, entity.encounterId);
+      }
+      world.telemetry.timeToKillMobTicks.push(world.tick - entity.spawnTick);
+      world.telemetry.kills += 1;
+      emit(world, {
+        kind: 'EntityDied',
+        tick: world.tick,
+        entityId: entity.id,
+        sourceId: undefined,
+      });
+      removeEntity(world, entity, 'died');
+      continue;
+    }
+
+    if (entity.kind === 'boss') {
+      world.telemetry.timeToKillBossTicks = world.tick - entity.spawnTick;
+      emit(world, { kind: 'EntityDied', tick: world.tick, entityId: entity.id });
+      removeEntity(world, entity, 'died');
+      deactivateArenaGate(world);
+      world.outcome = 'victory';
+      emit(world, {
+        kind: 'RunCompleted',
+        tick: world.tick,
+        runId: world.setup.runId,
+        outcome: 'victory',
+      });
+      continue;
+    }
+
+    if (entity.kind === 'summon') {
+      emit(world, { kind: 'SummonDespawned', tick: world.tick, summonId: entity.id });
+      removeEntity(world, entity, 'died');
+      continue;
+    }
+
+    removeEntity(world, entity, 'died');
+  }
+}
+
+function handlePlayerDeath(world: SimWorld, player: EntityState): void {
+  if (world.outcome && world.outcome !== 'victory') return;
+  emit(world, { kind: 'EntityDied', tick: world.tick, entityId: player.id });
+  world.attemptsRemaining = Math.max(0, world.attemptsRemaining - 1);
+  world.telemetry.attemptsUsed += 1;
+  world.telemetry.deathReason = player.lastDamageSource ?? 'unknown';
+  emit(world, {
+    kind: 'PlayerDied',
+    tick: world.tick,
+    actorId: player.id,
+    attemptsRemaining: world.attemptsRemaining,
+  });
+  emit(world, {
+    kind: 'AttemptConsumed',
+    tick: world.tick,
+    actorId: player.id,
+    attemptsRemaining: world.attemptsRemaining,
+  });
+  // A boss killed on this tick wins a simultaneous trade, but both deaths count.
+  if (world.outcome === 'victory') return;
+  if (world.attemptsRemaining <= 0) {
+    world.outcome = 'defeat';
+    emit(world, {
+      kind: 'RunCompleted',
+      tick: world.tick,
+      runId: world.setup.runId,
+      outcome: 'defeat',
+    });
+    return;
+  }
+  resetAfterDeath(world);
+}
+
+export function resetAfterDeath(world: SimWorld): void {
+  despawnWhere(
+    world,
+    (e) => e.kind === 'mob' || e.kind === 'boss' || e.kind === 'summon',
+    'encounterReset',
+  );
+  despawnWhere(world, (e) => e.kind === 'projectile', 'encounterReset');
+  despawnWhere(world, (e) => e.kind === 'effect' && Boolean(e.zone), 'encounterReset');
+  deactivateArenaGate(world);
+  world.ruleRuntime.hazardZoneId = null;
+  world.ruleRuntime.onKillSpawns = {};
+  world.ruleRuntime.onKillLastTick = -9999;
+  world.ruleRuntime.hazardNextTick = world.tick + 240;
+  world.bossSpawned = false;
+  world.bossEntityId = null;
+  world.bossEncounterActive = false;
+  world.activeEncounterId = null;
+  for (const runtime of world.encounterRuntimes.values()) {
+    if (runtime.status === 'cleared') continue;
+    runtime.status = 'pending';
+    runtime.alive = 0;
+    runtime.toSpawn = runtime.total;
+    runtime.killed = 0;
+    runtime.clearedAtTick = null;
+  }
+  const player = getPlayer(world);
+  respawnEntity(world, player, world.checkpointX, world.checkpointZ);
+  emit(world, { kind: 'CheckpointReset', tick: world.tick, attempt: 3 - world.attemptsRemaining });
+}

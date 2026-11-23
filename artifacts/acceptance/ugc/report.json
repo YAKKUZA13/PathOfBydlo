@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "Real author account registered through browser",
+    "Unfinished playtest cannot publish",
+    "Author won exact draft using ordinary commands",
+    "Browser published after six class/seed trials",
+    "Second account won published revision and received one reward",
+    "Retry and second clear cannot duplicate cosmetic",
+    "Browser profile displays earned equipment, keys and equipped cosmetic",
+    "Restart retained account, progression, cosmetic and pinned catalog"
+  ],
+  "errors": []
+}

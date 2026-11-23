@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "tests": 139,
+  "testFiles": 21,
+  "uiChecks": 9,
+  "ugcChecks": 8,
+  "rendererCycles": 20,
+  "formSwitches": 40,
+  "replay": {
+    "ok": true,
+    "ticks": 6804,
+    "commandCount": 20993,
+    "checkpoints": 23,
+    "finalHash": "84bb52a08f7f7f6c",
+    "outcome": "victory",
+    "browser": "157.0.8103.79",
+    "comparison": "exact canonical dynamic state checksums (1e-4 number precision) and transport snapshot"
+  },
+  "clear": {
+    "ticks": 6804,
+    "attemptsUsed": 0,
+    "combos": 5
+  },
+  "workspace": {
+    "ok": true,
+    "url": "http://127.0.0.1:5173",
+    "api": {
+      "ok": true,
+      "demoAuth": false,
+      "catalogHash": "b7b48bc6fb78c481",
+      "version": "content-0.2.0",
+      "combatRulesetVersion": "combat-0.2"
+    },
+    "atlasCount": 4,
+    "oldRevisionsPreserved": 4,
+    "oldDraftsPreserved": 0,
+    "backup": "data\\backups\\before-upgrade-20261122-010306.json",
+    "newRevisions": 8
+  },
+  "notRun": [
+    "physical mobile device and gamepad",
+    "target-device performance and input latency",
+    "user balance and design acceptance"
+  ]
+}

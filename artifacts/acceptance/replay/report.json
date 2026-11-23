@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "ticks": 6804,
+  "commandCount": 20993,
+  "checkpoints": 23,
+  "finalHash": "84bb52a08f7f7f6c",
+  "outcome": "victory",
+  "browser": "157.0.8103.79",
+  "comparison": "exact canonical dynamic state checksums (1e-4 number precision) and transport snapshot"
+}

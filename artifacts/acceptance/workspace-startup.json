@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:5173",
+  "api": {
+    "ok": true,
+    "demoAuth": false,
+    "catalogHash": "b7b48bc6fb78c481",
+    "version": "content-0.2.0",
+    "combatRulesetVersion": "combat-0.2"
+  },
+  "atlasCount": 4,
+  "oldRevisionsPreserved": 4,
+  "oldDraftsPreserved": 0,
+  "backup": "data\\backups\\before-upgrade-20261122-010306.json",
+  "newRevisions": 8
+}

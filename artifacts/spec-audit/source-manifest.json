@@ -1,0 +1,517 @@
+﻿{
+    "auditDate":  "2026-11-21",
+    "workspace":  "D:\\projeckt\\PathOfBydlo",
+    "gitBaseline":  "Unavailable: no .git in root or voxkera-arpg",
+    "node":  "v24.13.0",
+    "npm":  "11.6.2",
+    "files":  [
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\SPEC.md",
+                      "sha256":  "442ab583ffddd59acb806220f6d81fe971b118a9426e80d00d243bee4f34fdd0"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\COMBAT_SYSTEM.md",
+                      "sha256":  "bf5d1afd0240d374cf227588ab765c616337652122f2ed559a5b1d88795751fa"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\package.json",
+                      "sha256":  "4b608bf631eb365dd54eecff75b8675b33b9737c18ab3d81075491119bba3acb"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\package-lock.json",
+                      "sha256":  "f08f3ee14ce1b1792e1ab93af7424e93d0e0ca982ae12b53c9b8f03f25077e73"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\vendor\\voxkera\\manifest.json",
+                      "sha256":  "58db5f7918f13d0f5476198e6528a3c51136494d049b394aa6dba75f109bf3c8"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\package.json",
+                      "sha256":  "ad30d6a2cad94313bdfd2aa9eba89c0882e84731dac3658c4e7c9d898506ddb9"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\index.ts",
+                      "sha256":  "92637a8d450eb07b964e474a7153eaf492a0283fba8fb1499ce23a87a0520d84"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\input\\gamepad.ts",
+                      "sha256":  "579b9138f03dde8efbfdea80a9c4773e71239069800ae4e55cb057ec40fe9ce3"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\input\\index.ts",
+                      "sha256":  "a8aa2ea3c389905cd09d3a3e831389f644c36997a18e0490ad095d5f2473254a"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\input\\keyboardMouse.ts",
+                      "sha256":  "9a2f34bbc8810b44b557f75bbd67a41332897423c488ab0578855909563a074b"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\input\\touch.ts",
+                      "sha256":  "f18e56a9a79255a1488466c4a94ae30344609d84628aafa72a4e341f6d09e7a8"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\input\\types.ts",
+                      "sha256":  "a2d740325edbdbba8dabe312434a69c3825884730a11dfb1bfd1a8887c47a597"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\presentation\\animation.ts",
+                      "sha256":  "7042e5330475e2ca97b6badc8f234e57d0dc47e8f09924aae148cd8f985dec65"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\presentation\\characters.ts",
+                      "sha256":  "30603072a1b6953c8dac5cd2ba76df9eac3c91e143294c66ff34302de59803f0"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\presentation\\prefabs.ts",
+                      "sha256":  "180a4e8c4929986cbf0cce0c9d44c027f597465df09e1036f32097304e847736"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\src\\presentation\\renderer.ts",
+                      "sha256":  "9832da3aaed9078628be9c4c2ef99e1477465fdff08ff15d0710d9e97085f03b"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\test\\animation.test.ts",
+                      "sha256":  "1ecc8c0d5fba0c7d7659c1b30ba6ed491b705e33e2d3f4f5fd45c6ffb4119d31"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\test\\characters.test.ts",
+                      "sha256":  "c90a18e00442715740e28705ec02f2fa23c1f5e198eab6fe19ab32e5a17a3cd3"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-client\\test\\prefabs.test.ts",
+                      "sha256":  "f71949b2581e48b34a76c718a8e851cab9b7a7c3a464f2ac4401c2d60a45f155"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\package.json",
+                      "sha256":  "2a80e5a77b2faedf56b61bb1ebecabf4c4dbf7a411be49a0bbd218043a627af7"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\bosses.ts",
+                      "sha256":  "cb18d7e65a345222e61b8d6141f89fa34a530f1b26ffea6e0adbfd4ed7e24ddf"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\catalog.ts",
+                      "sha256":  "5302cbbae86b62182e7b5391e4172a6290d7df7207931715d220a42c791e83d1"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\classes.ts",
+                      "sha256":  "fca6f654f7f245372e9b1c37ec638b5ffc927fdddff0c29a1bfb78b1df659c94"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\dungeons.ts",
+                      "sha256":  "0c638c25ce170339c828247e4c44b8977583c65f8caffe211b670d77ba85a367"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\index.ts",
+                      "sha256":  "98a2896dc5c73e5c7d97c650c1ae45ca0f6903b351e8179178d78678ff3d1383"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\map-rules.ts",
+                      "sha256":  "d1a25c48aa467e598de779e0b9261fa44fd4c8d5827ab6020bcf2b7e69321ec9"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\mobs.ts",
+                      "sha256":  "a031897e838a068680adbcb21f5c03f6d00c0d25c2c27e7b62a9e61d5786a268"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\passives.ts",
+                      "sha256":  "6c116ff76e908f8de160b9fdccca4cafad92da39e600ee9eece5c75d7e1cff17"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\prefabs.ts",
+                      "sha256":  "d71018c20f087f45e84fc3d2ceb6fd6bdf77ad5ae8d31c0e711cb3c6d65208ab"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\rewards.ts",
+                      "sha256":  "a384b25420ef80599735e227ded7986442598270a600015c3d1b9814393f6fc2"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\statuses.ts",
+                      "sha256":  "75292cf76796babbb20a6a68bf4913ca9d1b471b1bda219e4977f0b3ae7a83e0"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\templates.ts",
+                      "sha256":  "bcfb2b807de83856923fbe40ae3ba1ce6275bb046fb7877ad9baf7a2c17c68a2"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\skills\\boss.ts",
+                      "sha256":  "360f0f4428ca218be185a44e31c012f8cf678f23ce3f46da14f3279f7e11f5f4"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\skills\\classes.ts",
+                      "sha256":  "b7979465807e1e6b4107a6b760f56df61e91af5f15c61850b2222cd350581045"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\skills\\mobs.ts",
+                      "sha256":  "e1333ec7bfbd1f051bbd0f5f701f21758db6d584cd46b4037275c15f7d9f65d1"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\src\\skills\\witch.ts",
+                      "sha256":  "c13cdd5c60d16b854ed61dda2a3bb5057ee4bad5808c77642d95249907c9fc45"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-content\\test\\catalog.test.ts",
+                      "sha256":  "7ea7ce67a8f77df2684fe8a3665d8c48d19a0c2ea7255862d91a1a8f0d5ed30e"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\package.json",
+                      "sha256":  "c105d05a8ab9e87902ca2ad2437cc02fb70e9434885434e64d38074fdadb2f0b"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\index.ts",
+                      "sha256":  "4844c5d57acde217e79a923bccde857095fd4652922a40cf00cb555dfd306dd1"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\balance\\actions.ts",
+                      "sha256":  "bb12fbc1c9069c84135eed616e060a72a5ee0e992792d16156d1cccb6db06479"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\balance\\build.ts",
+                      "sha256":  "f972a57ec4d52285078b724302884c660aed4503e6cc94ee9834da8f0295f082"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\balance\\damage.ts",
+                      "sha256":  "d60a43f89f2bc245810eb530793edbdd1de7aaaf2ad337a67ebcb3cf91eae426"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\balance\\modifiers.ts",
+                      "sha256":  "2ea1be527bfa7518784b4be9d0cd6fa55cc8a6a96aa7eadc5ab11c05f800eb45"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\balance\\status.ts",
+                      "sha256":  "46f08adeaf28fda4c46ebdbcd0d656d946d3e8ecdefbb9651dc916c1681b4935"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\balance\\tuning.ts",
+                      "sha256":  "7b5e2028838fa87e387b900358ea48652a36be19ab5384aaa4af51a4810c3a04"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\ai.ts",
+                      "sha256":  "7a718641942b46222fe365a21042820bf868c019278f5d877d45e5fcbbc16410"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\catalog.ts",
+                      "sha256":  "96bc8338b5ec0faedb4dda53b09a86bb8602bd4202120768b588e0ec7c966c65"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\commands.ts",
+                      "sha256":  "5633f032bdb66dac5f7ed99b1ec4e2ee378a0710de6768e36763aeaff6693eb6"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\core.ts",
+                      "sha256":  "893bb41d88d6519a9a2828d1e82d9d213e5f5b18c5b2c8ec2c21e11491298df6"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\dungeon.ts",
+                      "sha256":  "0eade227dfe1dc5c4750b3fcdfe2b2e69057db3ad0e84d96c1633b9110739ca3"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\simulation.ts",
+                      "sha256":  "8baa47650dec0661d8e793ab4261882b100cd8622320545be6a9a4422e2cd65c"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\skills.ts",
+                      "sha256":  "a8deb84d4be24bcf95fbea057ba123568ab5a0dd0cf3d79dcb620103b8b9ca01"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\contracts\\stats.ts",
+                      "sha256":  "de6a59b7a9bf4af6a736df7c72a62d0de92b2f00fc2488928ae5e49acc55f9de"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\geometry\\nav.ts",
+                      "sha256":  "5c3fb4599d9379dc6ef3336792326d962697e248f89baa5acb61a87bd428ec29"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\geometry\\primitives.ts",
+                      "sha256":  "262559b89639ea2f88e5c03d85946588254fd43a47ab8a85c35e1f10263f2fb6"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\geometry\\spatial.ts",
+                      "sha256":  "f3e4f76be737d73a7aa09a0b54a539a93e7ebb138ebec83da85dda196cfef350"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\math\\hash.ts",
+                      "sha256":  "1ca381217eb3549e94c63ba525fd30304d241631880a9768c92459f3d69b3f39"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\src\\math\\rng.ts",
+                      "sha256":  "be4273ba07da6dc38cbbb618908024d8f73f7114928dc8dca562313191d66827"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\test\\core.test.ts",
+                      "sha256":  "0cbbc4a2f930e714a9ceb3bfaaf0f517709e2cef2fc07f13b5622e8bc5d11761"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\test\\damage.test.ts",
+                      "sha256":  "d3cf678c622d5722fa572991e5f4ae767e990bf0815b229f3deb11ede791925b"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-domain\\test\\geometry.test.ts",
+                      "sha256":  "7b596472e9416049dbda014cf78f0c107e8961694b17f195e444593bef54dd68"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-dungeon\\package.json",
+                      "sha256":  "cb835def31ee720f36afbb658184482842ef43b9d25146d37a2efe2641df3c24"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-dungeon\\src\\compile.ts",
+                      "sha256":  "05ab4f10d1201624918dc8ad315d0f7fc00ff942638811fa4374495c180b6bb4"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-dungeon\\src\\geometry.ts",
+                      "sha256":  "854da5d3abf3704813797c6579ec625f95873a1e99357d58f985fed818441a5c"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-dungeon\\src\\index.ts",
+                      "sha256":  "9353c74ed3c6478ebfdfdc8a50cddccca0a02e27544d3b32f5fe029d6b3fbb12"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-dungeon\\src\\schema.ts",
+                      "sha256":  "ded7c5cac93fc5f9355529d8895cc7dab8869cf3d1b6f84f21191d75e339f5c3"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-dungeon\\src\\validation.ts",
+                      "sha256":  "4c37eedd31d56ba68acc750f1a6d63b14eb2f91c4a34cfb015e48264a462be66"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-dungeon\\test\\validation.test.ts",
+                      "sha256":  "c6b97f46a7b7ade63c5c15cbb5fe16c8e538562f900dbec4f03e37db320a258f"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-editor\\package.json",
+                      "sha256":  "ae4a486eb0adbb1b647bc3159d80660d9506d01ca78a742a6df084d155c980f8"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-editor\\src\\index.ts",
+                      "sha256":  "2e1dc628e16dc35bb20d1fe71f99141b2b406edc49edb55d45be170dc87178dd"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-editor\\test\\editor.test.ts",
+                      "sha256":  "d4f03e24b4f045acc4423cea2e807077d18b9ab26cebd93b877a95300fadabae"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-protocol\\package.json",
+                      "sha256":  "df51841974e204602204232fe8db7a3743f2ebe2035e8fd7ac129e86216476b4"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-protocol\\src\\index.ts",
+                      "sha256":  "19a7a2ccc5d5ce100725c071af19948e4957c03d497368b66ceb4140c02e887f"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\package.json",
+                      "sha256":  "db80dd57f60b645d534d82ad99783ddf1a61d6d1368696bd0216a420c8996a44"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\actions.ts",
+                      "sha256":  "66ef6ff43e01d2170624f1f4a12e11ac56b0583373222996f4f3b3b90b5cfc92"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\ai.ts",
+                      "sha256":  "c5a9c6ad07a726a9d6e604c29f194daaafea598d6ae8d400ed88f5704b99f8fe"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\combat.ts",
+                      "sha256":  "fa34ffde32563c1f2e15d456469580097b57fb67945695401a61c6938790d5c9"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\commands.ts",
+                      "sha256":  "c0f027a20f3bfa5b0805df9620348dfedde535621e78511f5c466994e80cc1a2"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\despawn.ts",
+                      "sha256":  "b438d7657307f308667d7a1f1ceffac6cfb652dc07c4a8ba3713ec569fc20f0f"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\encounters.ts",
+                      "sha256":  "59987367c16595800bc2b367ac01ae1573a3638af49f4890b7e75a5b6a11af38"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\index.ts",
+                      "sha256":  "2c332565e796b4b2fa57ad8e3ade879a51f0e5d7a6a9576c3107333a8b90ef7a"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\movement.ts",
+                      "sha256":  "67e4e4031b26e7b0736e3e515937280ee50cd59412ce006024793846b7127f06"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\simulation.ts",
+                      "sha256":  "61bf3a69afbf0c9f2e24d5bbc74a12b307087eeb129b2b2196b9e10c8842d0e4"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\snapshot.ts",
+                      "sha256":  "d7e3c72e6fdbe7c46b285301c208e6b88f2bc09dd3d4e01a8ea3aee41267c593"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\state.ts",
+                      "sha256":  "ebad23da99e5ecc471441a13ce39ab0faf8e3e3951d2e0c412b7a11e532fc6a4"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\status.ts",
+                      "sha256":  "b591fda97ac8ce5bb857aa9f009d74e0d670a81974b6eb2e2fe1d6b916409e4a"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\src\\world.ts",
+                      "sha256":  "a04de2f771f0e7d4285e9c6c01733b01c82e7bfb19d57fde2dcb35dac218ed60"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\test\\ai-boss.test.ts",
+                      "sha256":  "6770bcd374a5d7d256b7c8c6c92866689d06017080e510e0ddc9dfb8f71a5d8e"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\test\\bootstrap.test.ts",
+                      "sha256":  "e0cb4b326d46151386069868eda5eac97074a0f442b37f68f726b6685005d2a1"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\test\\combat.test.ts",
+                      "sha256":  "94bf0c094ba24f4a8b9578b9a8095d535a9fba54c3fb8b563c236d7ab1ae4870"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\test\\determinism.test.ts",
+                      "sha256":  "ff250ed7e8294c5d95930b90a8865634d95c16529114e01043e8124095cc6a79"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\test\\flow.test.ts",
+                      "sha256":  "48b0ff09f767192c170ca02ee0a8b4d2b9685e73f8c6716c20e51894b48cb52c"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\test\\helpers.ts",
+                      "sha256":  "e18cddd3654f364f311347d64e20e6769d468371818db136890882d1d207115b"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\packages\\game-simulation\\test\\projectile-contact.test.ts",
+                      "sha256":  "76cc2f010f52d699443f4b5e60c6c3e7a8b8d61e771de1500db39c5a0b80e024"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\server\\package.json",
+                      "sha256":  "42186b4bd80207b206bc1050829f3574e4e594c118a5e91117136f956b1c1043"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\server\\src\\app.ts",
+                      "sha256":  "d22a39cbc5c2cad4abccb993bec1c05f2d37275bb54c3d860e40aa264805fa4e"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\server\\src\\errors.ts",
+                      "sha256":  "b837e899719a810746850bf941188927f6fbba04a3040dc6489a65a315604bf0"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\server\\src\\index.ts",
+                      "sha256":  "714514248cacbaeb8a1572264df1919a678a754b964c404dfe1860a7cac8a6cd"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\server\\src\\publishing.ts",
+                      "sha256":  "b5d58ac1193c5e17a2ef7735d5cf3b7303a33571331b1724a615f818e548c828"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\server\\src\\runs.ts",
+                      "sha256":  "f06d18757556aeb9ee94bb52f44b5d1c0a724434f4f1b1b11c75c891f24fc677"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\server\\src\\store.ts",
+                      "sha256":  "e468d6576b4c5429366270568fdbbbae70e5b47bdded1b164c30daf4270beb1a"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\package.json",
+                      "sha256":  "f9fdd30f036e278ab5d5b222a60662889931240c5ce7ec024d4ef35ed6ec09c8"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\tsconfig.json",
+                      "sha256":  "b91777e86661bbf9cc35ea2d38a066644c582278d55ab3621298f2a39ac40d20"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\vite.config.ts",
+                      "sha256":  "de351b8a3d60dcfae3c0820174fc33c446f81136aaf2b1d36a941c17a56c4422"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\api.ts",
+                      "sha256":  "1bbdc1f8e0e3b142c6a120ac70bc60ea105010a04a26d99e500e938b980aca7a"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\App.tsx",
+                      "sha256":  "94fa271e7322359952dc25ecb2c91500723f8d013303e1eb5994013d004e21ae"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\content.ts",
+                      "sha256":  "4b521c08882b1dedda1857af43f6c51ccef1b8ad2fd3a2859e314320289c15d8"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\env.d.ts",
+                      "sha256":  "29e7e89e9d8483a213a897db9f60b47c24c7964b2858f38f1a57a5cad18361b4"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\main.tsx",
+                      "sha256":  "47b4722f5d835e11dcae3e00267ca7a3607408dd8d850f382ed06a840ef111db"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\components\\Hud.tsx",
+                      "sha256":  "3fade56841ae262ca60fa9127408518ace0a4876e04a74a4710a503f61e39f56"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\components\\TouchControls.tsx",
+                      "sha256":  "ffb7a1a04fd3edb4fd548b234d5de431f4aa16b4cadecc3e470c09e0dd7fc776"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\editor\\EditorScene.ts",
+                      "sha256":  "3ff8b050468a364ebbf98e45f43de5ce3dcd70192386643555fb9812861297a5"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\views\\Atlas.tsx",
+                      "sha256":  "107ca0ac1881eba5165d96c6bbfcb8d610dc75bd6d56bf5eac45418fbca54365"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\views\\Dungeon.tsx",
+                      "sha256":  "d876928c87c44a3759efef80bb3f87df25a16541c8f24dadc19b2dabf8a528b3"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\views\\Editor.tsx",
+                      "sha256":  "8d5e05c0684b80e00e9beb2ab471c9df70697ae0af9891029456515485ddabca"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\views\\Leaderboard.tsx",
+                      "sha256":  "a6e2130b9aa6aff8d6531789ca340e6e8f1c3ab13965911cf9044c35274c90bb"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\views\\Login.tsx",
+                      "sha256":  "d965fdb5963c5d232b673f5ed0fa8cbb6f2a30a38ba1ef16e8164e403687b467"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\views\\Play.tsx",
+                      "sha256":  "fb11e4733ab4e681d1baf8755674f58a68e88dad9fb6c600bc544c299eefb071"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\apps\\web\\src\\views\\Profile.tsx",
+                      "sha256":  "1675916b1f4d151b2485358c9f790b4abcbcc28323530eb92b6e758335ac8ddf"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\audit-browser.ts",
+                      "sha256":  "44cc335c3c1d8c48492bf00ef9869fc515a73b75f6537fff48ad365dfc623cec"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\audit-game.ts",
+                      "sha256":  "506f090243b1fe500a3d7a67a378cc567828a67e9d2c760c7db50a7b9a5c32a3"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\check-boundaries.mjs",
+                      "sha256":  "a69189b90df1ec344b08dcb292918b098e89ca530aa5d64170766a84d51699c8"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\dev.mjs",
+                      "sha256":  "7adb8f1231a2336bf567209c0399d51c1e992090a9380d50283e9f8d8bc453c0"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\engine-browser-smoke.mjs",
+                      "sha256":  "544e5ea9411c1d8c30073d3db31ad9693ab9ce5568287d61bf0a9a87a0aee125"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\engine-preflight.ts",
+                      "sha256":  "4fc8b4aa2ccdc6e1a2d5d1a9ecf819b28799f2b21366e9c5c261f9df0e8e9177"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\generate-characters.mjs",
+                      "sha256":  "ed01da6a4cf69b7d87f126ca5888afac417547cd23dafab5be8dd5e112bf43d1"
+                  },
+                  {
+                      "path":  "D:\\projeckt\\PathOfBydlo\\voxkera-arpg\\scripts\\link-voxkera-artifacts.mjs",
+                      "sha256":  "5eb656ca4502b9093be0e2372fed8d5093e45993ab0d0b6f0b9fd27d6e0f021a"
+                  }
+              ]
+}

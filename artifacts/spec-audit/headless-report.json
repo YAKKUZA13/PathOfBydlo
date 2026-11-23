@@ -1,0 +1,204 @@
+{
+  "generatedAt": "2026-11-21T20:31:37.157Z",
+  "catalogHash": "30c1ce21b221b784",
+  "tempStore": "C:\\Users\\Yakuza\\AppData\\Local\\Temp\\arpg-spec-audit-XmCcsk",
+  "checks": [
+    {
+      "id": "status-expiration",
+      "pass": false,
+      "expected": "3-tick frozen must expire before tick 10",
+      "actual": {
+        "tick": 10,
+        "statuses": [
+          {
+            "statusId": "frozen",
+            "stacks": 1,
+            "remainingTicks": 3,
+            "sourceId": "system",
+            "appliedAtTick": 0,
+            "nextDotTick": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "knockback-away",
+      "pass": false,
+      "expected": "target north of attacker must be pushed north (+z)",
+      "actual": {
+        "x": 0,
+        "z": -1
+      }
+    },
+    {
+      "id": "retarget-during-windup",
+      "pass": false,
+      "expected": "allowRetarget basic must follow aim changed before activation",
+      "actual": {
+        "x": 1,
+        "z": 6.123233995736766e-17
+      }
+    },
+    {
+      "id": "combo-at-marked-enemy",
+      "pass": false,
+      "expected": "blood/abyss burst must hit a neighbor of marked enemy 6 units from caster",
+      "actual": {
+        "neighborHpBefore": 1000,
+        "neighborHpAfter": 1000,
+        "comboEvents": 1
+      }
+    },
+    {
+      "id": "projectile-action-multiplier",
+      "pass": false,
+      "expected": "projectiles must preserve their action damage multiplier",
+      "actual": {
+        "multiplier": 3,
+        "expected": 44.1,
+        "actual": 14.700000000000045
+      }
+    },
+    {
+      "id": "touch-continuous-movement",
+      "pass": false,
+      "expected": "held touch stick must keep moving when keyboard is idle",
+      "actual": {
+        "first": [
+          {
+            "kind": "move",
+            "tick": 0,
+            "actorId": "player",
+            "dir": {
+              "x": 1,
+              "z": 0
+            }
+          }
+        ],
+        "second": [
+          {
+            "kind": "move",
+            "tick": 1,
+            "actorId": "player",
+            "dir": {
+              "x": 0,
+              "z": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "touch-sprint-release",
+      "pass": false,
+      "expected": "touch sprint release must send enabled:false",
+      "actual": {
+        "released": []
+      }
+    },
+    {
+      "id": "catalog-hash-pins-skill-data",
+      "pass": false,
+      "expected": "changing skill damage must change catalog and dungeon revision hashes",
+      "actual": {
+        "oldDamage": 14,
+        "changedDamage": 114,
+        "catalogHashBefore": "30c1ce21b221b784",
+        "catalogHashAfter": "30c1ce21b221b784",
+        "dungeonHashBefore": "a3c74e766eda5e7e",
+        "dungeonHashAfter": "a3c74e766eda5e7e"
+      }
+    },
+    {
+      "id": "cancel-removes-telegraph",
+      "pass": false,
+      "expected": "dodge cancel must close active telegraph immediately",
+      "actual": {
+        "activeTelegraphs": 1,
+        "eventKinds": [
+          "ActionCancelled",
+          "DodgeStarted"
+        ]
+      }
+    },
+    {
+      "id": "checksum-includes-future-driving-state",
+      "pass": false,
+      "expected": "states with different movement intent must not have identical checksum",
+      "actual": {
+        "before": "39445a7ac88c798b",
+        "after": "39445a7ac88c798b"
+      }
+    },
+    {
+      "id": "split-bolt-adds-projectile",
+      "pass": false,
+      "expected": "Split Bolt must add a projectile to the basic bolt",
+      "actual": {
+        "actualProjectileCount": 1,
+        "damageMultiplier": 0.85
+      }
+    },
+    {
+      "id": "duplicate-passives",
+      "pass": false,
+      "expected": "duplicate passives must be rejected before ranked simulation",
+      "actual": {
+        "errors": [],
+        "warnings": [
+          {
+            "code": "BUILD_BUDGET_EXCEEDED",
+            "severity": "warning",
+            "message": "Build budget 200 exceeds level allowance 20.",
+            "path": "/level"
+          }
+        ],
+        "normalHp": 130,
+        "duplicateHp": 2120
+      }
+    },
+    {
+      "id": "enemy-skills-in-build",
+      "pass": false,
+      "expected": "player loadout must reject enemy-only skills",
+      "actual": []
+    },
+    {
+      "id": "real-authentication",
+      "pass": false,
+      "expected": "public user ID alone must not authenticate an account outside demo mode",
+      "actual": {
+        "status": 200,
+        "userId": "user_001"
+      }
+    },
+    {
+      "id": "publish-unplayed-map",
+      "pass": false,
+      "expected": "publish gate must require actual playtest evidence, not just registration",
+      "actual": {
+        "playtestStatus": 200,
+        "publishStatus": 200,
+        "runCount": 0
+      }
+    },
+    {
+      "id": "ranked-build-server-validation",
+      "pass": false,
+      "expected": "ranked API must reject repeated passives and enemy skills",
+      "actual": {
+        "status": 200,
+        "hp": 2120,
+        "maxHp": 2120
+      }
+    },
+    {
+      "id": "finished-session-disposed",
+      "pass": false,
+      "expected": "finished runs must release live simulation (persist final result separately)",
+      "actual": {
+        "liveSimulationRetained": true
+      }
+    }
+  ]
+}

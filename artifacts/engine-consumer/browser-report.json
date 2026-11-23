@@ -1,0 +1,5955 @@
+{
+  "ok": true,
+  "fixture": "production GameRenderer + Simulation",
+  "isolatedDependencies": true,
+  "cycles": [
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 11,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.045070384615384616,
+            0,
+            0.041875
+          ],
+          "upperArmR": [
+            -0.045070384615384616,
+            0,
+            -0.041875
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 10.111223458038424,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 33,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.06120000010728849,
+            0,
+            0
+          ],
+          "upperArmR": [
+            -0.06120000010728849,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 12.344662991063684,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 40,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.06764999997615814,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.8794499996900558,
+            0,
+            0.13529999995231629
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 17.03190643829118,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 43,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09254000000953676,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2627000000476838,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 34.029038116203814,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 110,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 32.37642995815682,
+          "spawnedVfxPeak": 2,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 843,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.043093050028753285,
+            0,
+            0.03981250002980233
+          ],
+          "upperArmR": [
+            -0.043093050028753285,
+            0,
+            -0.03981250002980233
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 47.09576134622134,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.14984999996423704,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.14984999996423704,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.451001053740782,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09734999996423722,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2655499995350838,
+            0,
+            0.19469999992847445
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.13240418118467,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07798000001907349,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.1899000000953674,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 25.88438308886971,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 113,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 25.113008537921694,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.04477240384615385,
+            0,
+            0.0415625
+          ],
+          "upperArmR": [
+            -0.04477240384615385,
+            0,
+            -0.0415625
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 45.11278195488722,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.02385000014305133,
+            0,
+            0
+          ],
+          "upperArmR": [
+            -0.02385000014305133,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 31.553114407497294,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.069,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.8970000000000001,
+            0,
+            0.138
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 30.86102252778955,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.0987800000190735,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2939000000953675,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 34.00974946518924,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 110,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 31.39060374437918,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 3,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.017335384615384614,
+            0,
+            0.015
+          ],
+          "upperArmR": [
+            -0.017335384615384614,
+            0,
+            -0.015
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 83.33333333333333,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.014699999928474483,
+            0,
+            0
+          ],
+          "upperArmR": [
+            -0.014699999928474483,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 32.56936067551267,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07079999995231628,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.9203999993801117,
+            0,
+            0.14159999990463257
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 31.175309156693913,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.0980800000190735,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2904000000953675,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 33.620979488507494,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 114,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 31.04947215744095,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.048542988447668,
+            0,
+            0.04556249998509884
+          ],
+          "upperArmR": [
+            -0.048542988447668,
+            0,
+            -0.04556249998509884
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 40.26845637583892,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.031200000107288295,
+            0,
+            0
+          ],
+          "upperArmR": [
+            -0.031200000107288295,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 32.35858101722374,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07005000001192094,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.9106500001549721,
+            0,
+            0.14010000002384188
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 31.652247311151402,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.0975,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2875,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 33.97123768909494,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 112,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 31.430068098480877,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.03961846153846153,
+            0,
+            0.03625
+          ],
+          "upperArmR": [
+            -0.03961846153846153,
+            0,
+            -0.03625
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 51.724137931034484,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.06944999992847428,
+            0,
+            0
+          ],
+          "upperArmR": [
+            -0.06944999992847428,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 33.96226415094339,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.06825,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.88725,
+            0,
+            0.1365
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 32.644178454842226,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09962000000476838,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2981000000238418,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 35.423308538014595,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 110,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 32.44997295835587,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 3,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.015591634615384615,
+            0,
+            0.0134375
+          ],
+          "upperArmR": [
+            -0.015591634615384615,
+            0,
+            -0.0134375
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 93.02325581395348,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.05399999999999994,
+            0,
+            0
+          ],
+          "upperArmR": [
+            -0.05399999999999994,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 33.48629542056911,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07625,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.99125,
+            0,
+            0.1525
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 31.46633102265485,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08796000001430512,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2398000000715257,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 32.56621797908088,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 108,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 30.994937494306196,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.05176471153846153,
+            0,
+            0.0490625
+          ],
+          "upperArmR": [
+            -0.05176471153846153,
+            0,
+            -0.0490625
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 38.21656050955414,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.12405000007152572,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.12405000007152572,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.491365778939173,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.0831500000357628,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.0809500004649164,
+            0,
+            0.1663000000715256
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 25.777625019897094,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09245999999046325,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2622999999523163,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.145229384249028,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 111,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.399155227586597,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.052292307692307693,
+            0,
+            0.05
+          ],
+          "upperArmR": [
+            -0.052292307692307693,
+            0,
+            -0.05
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.985507246376812,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.11820000010728843,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.11820000010728843,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.582652356731757,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08544999998807908,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.110849999845028,
+            0,
+            0.17089999997615815
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.29272567922875,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08458000001907348,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2229000000953674,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.525461052074746,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 115,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.654820079964466,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.05231076922416687,
+            0,
+            0.05
+          ],
+          "upperArmR": [
+            -0.05231076922416687,
+            0,
+            -0.05
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 36.014405731381146,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.08970000010728835,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.08970000010728835,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.7883718597532,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07905000001192093,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.0276500001549722,
+            0,
+            0.15810000002384186
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.459693068673207,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.086,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.23,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.137310071898604,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 112,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.344818156364997,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.048484799972248076,
+            0,
+            0.045499999970197685
+          ],
+          "upperArmR": [
+            -0.048484799972248076,
+            0,
+            -0.045499999970197685
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 41.208791235782805,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.10154999989271157,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.10154999989271157,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.962252846657517,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08290000003576278,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.0777000004649162,
+            0,
+            0.16580000007152557
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.077885950550264,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09285999999046327,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2642999999523163,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 29.1290416552039,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 113,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.903416733349992,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.047784738475480454,
+            0,
+            0.044750000014901176
+          ],
+          "upperArmR": [
+            -0.047784738475480454,
+            0,
+            -0.044750000014901176
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 41.89944132683016,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.08609999996423706,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.08609999996423706,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.305825244035233,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07455000001192093,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.9691500001549721,
+            0,
+            0.14910000002384186
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.84804009364605,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.0878,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.239,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.675205504332485,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 113,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.726432532347495,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.048135184573657695,
+            0,
+            0.045124999955296514
+          ],
+          "upperArmR": [
+            -0.048135184573657695,
+            0,
+            -0.045124999955296514
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 41.55124657855923,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.0988499999642371,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.0988499999642371,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.52574166648616,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08234999996423721,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.0705499995350838,
+            0,
+            0.16469999992847442
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.616981633719647,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09212000002861023,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.260600000143051,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.965916773266205,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 110,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.134587553684028,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.04625653846153847,
+            0,
+            0.043125000000000004
+          ],
+          "upperArmR": [
+            -0.04625653846153847,
+            0,
+            -0.043125000000000004
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 43.47826086956522,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.0954000000357626,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.0954000000357626,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.723585584414188,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07975,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.03675,
+            0,
+            0.1595
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 26.87931188904143,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 29,
+        "steppedTicks": 29,
+        "frames": 39,
+        "player": {
+          "x": -16.3075,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08336000001430512,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2168000000715256,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.89616644059152,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 117,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.034763105627132,
+          "spawnedVfxPeak": 2,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 841,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.046315603789835715,
+            0,
+            0.04318749994039536
+          ],
+          "upperArmR": [
+            -0.046315603789835715,
+            0,
+            -0.04318749994039536
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 43.41534014674978,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.07095000010728808,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.07095000010728808,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.695929429996976,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08075,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.04975,
+            0,
+            0.1615
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.63957987899297,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 29,
+        "steppedTicks": 29,
+        "frames": 39,
+        "player": {
+          "x": -16.3075,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08312000000476837,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2156000000238418,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 29.07822041492665,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 119,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.293879092095775,
+          "spawnedVfxPeak": 2,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 841,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.04619744998590947,
+            0,
+            0.04306249998509884
+          ],
+          "upperArmR": [
+            -0.04619744998590947,
+            0,
+            -0.04306249998509884
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 43.54136431114814,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.05925000000000008,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.05925000000000008,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.63202545068929,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.0831500000357628,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.0809500004649164,
+            0,
+            0.1663000000715256
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.462467958056557,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 29,
+        "steppedTicks": 29,
+        "frames": 39,
+        "player": {
+          "x": -16.3075,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08213999998569488,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2106999999284744,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 29.08103916179398,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 120,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.510316368638254,
+          "spawnedVfxPeak": 2,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 841,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.04655163461538461,
+            0,
+            0.043437500000000004
+          ],
+          "upperArmR": [
+            -0.04655163461538461,
+            0,
+            -0.043437500000000004
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 43.165467625899275,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 27,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.06224999999999986,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.06224999999999986,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.555738605162006,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 34,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07939999997615815,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.032199999690056,
+            0,
+            0.1587999999523163
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.267219449117015,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 37,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08588000001907349,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2294000000953675,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 29.055690072639216,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 112,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.95117860927309,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.04987495387364168,
+            0,
+            0.04700000002980233
+          ],
+          "upperArmR": [
+            -0.04987495387364168,
+            0,
+            -0.04700000002980233
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 38.659793802555136,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.04244999992847448,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.04244999992847448,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.991731989028704,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.17,
+            0,
+            0.18
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.35728615661841,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 38,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08990000000000001,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2495,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 30.024019213939493,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 111,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.84739626660001,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.049701911524701124,
+            0,
+            0.04681249998509884
+          ],
+          "upperArmR": [
+            -0.049701911524701124,
+            0,
+            -0.04681249998509884
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 40.05340455213548,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 28,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.07379999989271163,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.07379999989271163,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 28.49303503516323,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 35,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07925,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.03025,
+            0,
+            0.1585
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.744381763916547,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 29,
+        "steppedTicks": 29,
+        "frames": 39,
+        "player": {
+          "x": -16.3075,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.08397999999523162,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2198999999761582,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 29.495624814960948,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 118,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.919962773382977,
+          "spawnedVfxPeak": 2,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 841,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    },
+    {
+      "initial": {
+        "tick": 0,
+        "steppedTicks": 0,
+        "frames": 4,
+        "player": {
+          "x": -18,
+          "z": 0,
+          "locomotion": "idle"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            0.044951261581079774,
+            0,
+            0.041750000044703486
+          ],
+          "upperArmR": [
+            -0.044951261581079774,
+            0,
+            -0.041750000044703486
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 44.91017959263134,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "moved": {
+        "tick": 20,
+        "steppedTicks": 20,
+        "frames": 27,
+        "player": {
+          "x": -16.8,
+          "z": 0,
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            0,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -0.08129999989271158,
+            0,
+            0
+          ],
+          "upperArmR": [
+            0.08129999989271158,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 532,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.16823406478579,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 532,
+          "materials": 78,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "action": {
+        "tick": 25,
+        "steppedTicks": 25,
+        "frames": 34,
+        "player": {
+          "x": -16.517500000000002,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.07735000002384186,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.0055500003099442,
+            0,
+            0.15470000004768372
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 533,
+          "geometries": 217,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.080700488618263,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 533,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "progressed": {
+        "tick": 28,
+        "steppedTicks": 28,
+        "frames": 37,
+        "player": {
+          "x": -16.36,
+          "z": 0,
+          "action": "player:1",
+          "locomotion": "walk"
+        },
+        "rootY": 0,
+        "floorY": 0,
+        "rotations": {
+          "head": [
+            -0.09495999999046326,
+            0,
+            0
+          ],
+          "upperArmL": [
+            -1.2747999999523163,
+            0,
+            0.2
+          ],
+          "upperArmR": [
+            0,
+            0,
+            0
+          ]
+        },
+        "actors": 25,
+        "prefabs": 17,
+        "counts": {
+          "meshes": 534,
+          "geometries": 218,
+          "materials": 79,
+          "multiMaterials": 12,
+          "transformNodes": 375,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 30.039050768147156,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 0,
+          "rigs": 25,
+          "meshes": 534,
+          "materials": 79,
+          "particles": 0,
+          "characterLiveInstances": 25
+        },
+        "engines": 1
+      },
+      "pixels": {
+        "width": 1100,
+        "height": 680,
+        "sampledColors": 111,
+        "nonblank": true
+      },
+      "disposed": {
+        "disposed": true,
+        "counts": {
+          "meshes": 0,
+          "geometries": 0,
+          "materials": 0,
+          "multiMaterials": 0,
+          "transformNodes": 0,
+          "textures": 0,
+          "lights": 0,
+          "cameras": 0
+        },
+        "stats": {
+          "renderCpuMs": null,
+          "gpuFrameMs": null,
+          "fps": 27.798369161114227,
+          "spawnedVfxPeak": 0,
+          "sourceAssetBytes": 94712,
+          "disposedAssetsCount": 832,
+          "rigs": 0,
+          "meshes": 0,
+          "materials": 0,
+          "particles": 0,
+          "characterLiveInstances": 0
+        },
+        "engines": 0,
+        "engineBaseline": 0
+      }
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Desktop Chromium/WebGL software backend; no physical mobile/GPU performance acceptance.",
+    "25 real actors are deliberately debug-spawned above this authored dungeon alive cap.",
+    "Fixture controls dispatch simulation commands; this is not a complete game UI acceptance."
+  ],
+  "browser": "157.0.8103.79",
+  "graphics": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+  },
+  "publicCharacterContracts": {
+    "metadata": {
+      "size": [
+        0.7708333333333334,
+        1.85,
+        0.5395833333333333
+      ],
+      "ground": [
+        -5.551115123125783e-17,
+        0,
+        0
+      ],
+      "unitsPerVoxel": 0.07708333333333334
+    },
+    "groundY": 0,
+    "isolatedTint": true,
+    "sharedGeometry": true,
+    "clean": true
+  },
+  "forms": {
+    "switches": 40,
+    "samples": [
+      {
+        "form": "bear",
+        "counts": {
+          "meshes": 529,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 370,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        }
+      },
+      {
+        "form": "wolf",
+        "counts": {
+          "meshes": 529,
+          "geometries": 216,
+          "materials": 78,
+          "multiMaterials": 12,
+          "transformNodes": 370,
+          "textures": 1,
+          "lights": 3,
+          "cameras": 1
+        }
+      }
+    ],
+    "restored": true
+  },
+  "current": {
+    "initial": {
+      "tick": 0,
+      "steppedTicks": 0,
+      "frames": 4,
+      "player": {
+        "x": -18,
+        "z": 0,
+        "locomotion": "idle"
+      },
+      "rootY": 0,
+      "floorY": 0,
+      "rotations": {
+        "head": [
+          0,
+          0,
+          0
+        ],
+        "upperArmL": [
+          0.044951261581079774,
+          0,
+          0.041750000044703486
+        ],
+        "upperArmR": [
+          -0.044951261581079774,
+          0,
+          -0.041750000044703486
+        ]
+      },
+      "actors": 25,
+      "prefabs": 17,
+      "counts": {
+        "meshes": 532,
+        "geometries": 216,
+        "materials": 78,
+        "multiMaterials": 12,
+        "transformNodes": 375,
+        "textures": 1,
+        "lights": 3,
+        "cameras": 1
+      },
+      "stats": {
+        "renderCpuMs": null,
+        "gpuFrameMs": null,
+        "fps": 44.91017959263134,
+        "spawnedVfxPeak": 0,
+        "sourceAssetBytes": 94712,
+        "disposedAssetsCount": 0,
+        "rigs": 25,
+        "meshes": 532,
+        "materials": 78,
+        "particles": 0,
+        "characterLiveInstances": 25
+      },
+      "engines": 1
+    },
+    "moved": {
+      "tick": 20,
+      "steppedTicks": 20,
+      "frames": 27,
+      "player": {
+        "x": -16.8,
+        "z": 0,
+        "locomotion": "walk"
+      },
+      "rootY": 0,
+      "floorY": 0,
+      "rotations": {
+        "head": [
+          0,
+          0,
+          0
+        ],
+        "upperArmL": [
+          -0.08129999989271158,
+          0,
+          0
+        ],
+        "upperArmR": [
+          0.08129999989271158,
+          0,
+          0
+        ]
+      },
+      "actors": 25,
+      "prefabs": 17,
+      "counts": {
+        "meshes": 532,
+        "geometries": 216,
+        "materials": 78,
+        "multiMaterials": 12,
+        "transformNodes": 375,
+        "textures": 1,
+        "lights": 3,
+        "cameras": 1
+      },
+      "stats": {
+        "renderCpuMs": null,
+        "gpuFrameMs": null,
+        "fps": 27.16823406478579,
+        "spawnedVfxPeak": 0,
+        "sourceAssetBytes": 94712,
+        "disposedAssetsCount": 0,
+        "rigs": 25,
+        "meshes": 532,
+        "materials": 78,
+        "particles": 0,
+        "characterLiveInstances": 25
+      },
+      "engines": 1
+    },
+    "action": {
+      "tick": 25,
+      "steppedTicks": 25,
+      "frames": 34,
+      "player": {
+        "x": -16.517500000000002,
+        "z": 0,
+        "action": "player:1",
+        "locomotion": "walk"
+      },
+      "rootY": 0,
+      "floorY": 0,
+      "rotations": {
+        "head": [
+          -0.07735000002384186,
+          0,
+          0
+        ],
+        "upperArmL": [
+          -1.0055500003099442,
+          0,
+          0.15470000004768372
+        ],
+        "upperArmR": [
+          0,
+          0,
+          0
+        ]
+      },
+      "actors": 25,
+      "prefabs": 17,
+      "counts": {
+        "meshes": 533,
+        "geometries": 217,
+        "materials": 79,
+        "multiMaterials": 12,
+        "transformNodes": 375,
+        "textures": 1,
+        "lights": 3,
+        "cameras": 1
+      },
+      "stats": {
+        "renderCpuMs": null,
+        "gpuFrameMs": null,
+        "fps": 27.080700488618263,
+        "spawnedVfxPeak": 0,
+        "sourceAssetBytes": 94712,
+        "disposedAssetsCount": 0,
+        "rigs": 25,
+        "meshes": 533,
+        "materials": 79,
+        "particles": 0,
+        "characterLiveInstances": 25
+      },
+      "engines": 1
+    },
+    "progressed": {
+      "tick": 28,
+      "steppedTicks": 28,
+      "frames": 37,
+      "player": {
+        "x": -16.36,
+        "z": 0,
+        "action": "player:1",
+        "locomotion": "walk"
+      },
+      "rootY": 0,
+      "floorY": 0,
+      "rotations": {
+        "head": [
+          -0.09495999999046326,
+          0,
+          0
+        ],
+        "upperArmL": [
+          -1.2747999999523163,
+          0,
+          0.2
+        ],
+        "upperArmR": [
+          0,
+          0,
+          0
+        ]
+      },
+      "actors": 25,
+      "prefabs": 17,
+      "counts": {
+        "meshes": 534,
+        "geometries": 218,
+        "materials": 79,
+        "multiMaterials": 12,
+        "transformNodes": 375,
+        "textures": 1,
+        "lights": 3,
+        "cameras": 1
+      },
+      "stats": {
+        "renderCpuMs": null,
+        "gpuFrameMs": null,
+        "fps": 30.039050768147156,
+        "spawnedVfxPeak": 0,
+        "sourceAssetBytes": 94712,
+        "disposedAssetsCount": 0,
+        "rigs": 25,
+        "meshes": 534,
+        "materials": 79,
+        "particles": 0,
+        "characterLiveInstances": 25
+      },
+      "engines": 1
+    }
+  },
+  "frameCpuMilliseconds": [
+    12.700000047683716,
+    10.299999952316284,
+    13.5,
+    12.5,
+    13.5,
+    11.199999928474426,
+    10,
+    9.799999952316284,
+    12,
+    12.700000047683716,
+    13.100000023841858,
+    11.5,
+    13.200000047683716,
+    10.399999976158142,
+    10.5,
+    11,
+    10.200000047683716,
+    9.300000071525574,
+    10.700000047683716,
+    8.600000023841858,
+    8.300000071525574,
+    10.299999952316284,
+    11.300000071525574,
+    9.399999976158142,
+    12.199999928474426,
+    14.099999904632568,
+    10.200000047683716,
+    8.299999952316284,
+    15.600000023841858,
+    9.899999976158142,
+    23,
+    5.700000047683716,
+    7.200000047683716,
+    7.799999952316284,
+    7.200000047683716,
+    9.900000095367432,
+    9.299999952316284,
+    10.899999976158142,
+    13.300000071525574,
+    12.199999928474426,
+    11.700000047683716,
+    10.899999976158142,
+    9.699999928474426,
+    10.100000023841858,
+    13,
+    10.899999976158142,
+    11,
+    10.800000071525574,
+    8.5,
+    8.600000023841858,
+    11.700000047683716,
+    11,
+    9.099999904632568,
+    12.200000047683716,
+    12.700000047683716,
+    11.799999952316284,
+    11.199999928474426,
+    8.199999928474426,
+    9.5,
+    8.799999952316284,
+    12.5,
+    11.300000071525574,
+    10,
+    11,
+    14.299999952316284,
+    13.299999952316284,
+    9.699999928474426,
+    12.300000071525574,
+    10.299999952316284,
+    26.899999976158142,
+    7.299999952316284,
+    7,
+    12.600000023841858,
+    11.099999904632568,
+    7.799999952316284,
+    7.699999928474426,
+    11.100000023841858,
+    13.899999976158142,
+    12.399999976158142,
+    10.600000023841858,
+    10,
+    10.600000023841858,
+    11.200000047683716,
+    11.800000071525574,
+    14.600000023841858,
+    9,
+    10.100000023841858,
+    11.399999976158142,
+    7.699999928474426,
+    10.300000071525574,
+    8.899999976158142,
+    10.399999976158142,
+    10.5,
+    11.200000047683716,
+    10.399999976158142,
+    9.899999976158142,
+    10.799999952316284,
+    9,
+    6,
+    8.800000071525574,
+    11.399999976158142,
+    9.900000095367432,
+    8.899999976158142,
+    12.5,
+    10.5,
+    9.5,
+    9.199999928474426,
+    11.199999928474426,
+    18.200000047683716,
+    7.5,
+    4.399999976158142,
+    10.300000071525574,
+    5.5,
+    7,
+    7.699999928474426,
+    10.399999976158142,
+    10.100000023841858,
+    9,
+    10.100000023841858,
+    10.899999976158142,
+    8.100000023841858,
+    8.5,
+    9.5,
+    10,
+    9.299999952316284,
+    10.899999976158142,
+    12.5,
+    13.5,
+    10.799999952316284,
+    10.5,
+    10.799999952316284,
+    11,
+    10,
+    10.899999976158142,
+    9.899999976158142,
+    8.700000047683716,
+    8.899999976158142,
+    7.899999976158142,
+    10.400000095367432,
+    11.200000047683716,
+    12.200000047683716,
+    11,
+    13,
+    10.100000023841858,
+    7.5,
+    8,
+    10.100000023841858,
+    21.899999976158142,
+    6.799999952316284,
+    4,
+    11.299999952316284,
+    7.299999952316284,
+    5.200000047683716,
+    9.800000071525574,
+    6.899999976158142,
+    13.200000047683716,
+    12.400000095367432,
+    11.599999904632568,
+    11.800000071525574,
+    10.5,
+    10.399999976158142,
+    10.5,
+    9.600000023841858,
+    10.699999928474426,
+    10.600000023841858,
+    9.5,
+    9.699999928474426,
+    9.299999952316284,
+    9.600000023841858,
+    7.900000095367432,
+    10.699999928474426,
+    9.700000047683716,
+    8,
+    10.199999928474426,
+    12.700000047683716,
+    8.5,
+    8.400000095367432,
+    11.600000023841858,
+    7.899999976158142,
+    9.600000023841858,
+    9.100000023841858,
+    10.399999976158142,
+    10.600000023841858,
+    9,
+    11.5,
+    12.199999928474426,
+    22.899999976158142,
+    5.300000071525574,
+    3.399999976158142,
+    10.600000023841858,
+    7.700000047683716,
+    8.100000023841858,
+    8.100000023841858,
+    9.199999928474426,
+    9.300000071525574,
+    12.700000047683716,
+    10.799999952316284,
+    11.399999976158142,
+    12.100000023841858,
+    10.399999976158142,
+    10.600000023841858,
+    9.399999976158142,
+    9.399999976158142,
+    7.899999976158142,
+    9.399999976158142,
+    8.100000023841858,
+    8.799999952316284,
+    9.5,
+    8.699999928474426,
+    9.100000023841858,
+    11,
+    11.699999928474426,
+    11.399999976158142,
+    12.600000023841858,
+    11.399999976158142,
+    10,
+    11,
+    10.399999976158142,
+    10.100000023841858,
+    10.200000047683716,
+    12.399999976158142,
+    11.399999976158142,
+    10.5,
+    8.800000071525574,
+    10.399999976158142,
+    21.399999976158142,
+    5.199999928474426,
+    3.5,
+    10,
+    8.399999976158142,
+    6.5,
+    9.300000071525574,
+    10.399999976158142,
+    11,
+    12.5,
+    9.700000047683716,
+    11.600000023841858,
+    12.100000023841858,
+    10.199999928474426,
+    10.399999976158142,
+    10.800000071525574,
+    10.800000071525574,
+    8.199999928474426,
+    10.600000023841858,
+    8.899999976158142,
+    9.5,
+    10.399999976158142,
+    13.799999952316284,
+    9.299999952316284,
+    11.300000071525574,
+    12.200000047683716,
+    10.600000023841858,
+    11.199999928474426,
+    7.299999952316284,
+    7.799999952316284,
+    8.099999904632568,
+    9.199999928474426,
+    9.800000071525574,
+    9.600000023841858,
+    10.799999952316284,
+    11.200000047683716,
+    10.200000047683716,
+    9.899999976158142,
+    8.799999952316284,
+    13.600000023841858,
+    23.799999952316284,
+    4.700000047683716,
+    3.200000047683716,
+    9.5,
+    6.899999976158142,
+    5.700000047683716,
+    10.099999904632568,
+    8,
+    7.199999928474426,
+    9.399999976158142,
+    9.100000023841858,
+    9.100000023841858,
+    7.899999976158142,
+    9.800000071525574,
+    9.600000023841858,
+    9.100000023841858,
+    8.600000023841858,
+    9.399999976158142,
+    10,
+    9.600000023841858,
+    13.5,
+    10.699999928474426,
+    9,
+    10.399999976158142,
+    9,
+    8.600000023841858,
+    9,
+    8.399999976158142,
+    6,
+    7.899999976158142,
+    10,
+    8.399999976158142,
+    9.299999952316284,
+    10.399999976158142,
+    14.299999952316284,
+    10.199999928474426,
+    7.899999976158142,
+    9.399999976158142,
+    9.600000023841858,
+    12.5,
+    24,
+    5.100000023841858,
+    4,
+    9.199999928474426,
+    6.5,
+    7.699999928474426,
+    7.299999952316284,
+    7,
+    10.399999976158142,
+    9.399999976158142,
+    11.100000023841858,
+    9.799999952316284,
+    8.300000071525574,
+    9.200000047683716,
+    9.299999952316284,
+    8.599999904632568,
+    7.600000023841858,
+    9.100000023841858,
+    8.600000023841858,
+    8.299999952316284,
+    9.100000023841858,
+    11.100000023841858,
+    12.5,
+    9.899999976158142,
+    10.5,
+    10.5,
+    10.399999976158142,
+    8.799999952316284,
+    7.299999952316284,
+    9.300000071525574,
+    12,
+    12.100000023841858,
+    10.5,
+    10.900000095367432,
+    12.399999976158142,
+    10.299999952316284,
+    8.899999976158142,
+    9.800000071525574,
+    8.899999976158142,
+    13.699999928474426,
+    23.600000023841858,
+    3.9000000953674316,
+    3.5,
+    9.700000047683716,
+    8,
+    6.299999952316284,
+    5.799999952316284,
+    8.100000023841858,
+    10.700000047683716,
+    9.200000047683716,
+    8.5,
+    9.600000023841858,
+    9.600000023841858,
+    9.700000047683716,
+    9.399999976158142,
+    9.399999976158142,
+    10.899999976158142,
+    10.200000047683716,
+    9.100000023841858,
+    10.399999976158142,
+    10.600000023841858,
+    10.300000071525574,
+    10.300000071525574,
+    8.899999976158142,
+    11.600000023841858,
+    8.899999976158142,
+    8.799999952316284,
+    7.600000023841858,
+    7.200000047683716,
+    8.5,
+    10.700000047683716,
+    10.700000047683716,
+    11.699999928474426,
+    9.600000023841858,
+    10.5,
+    7.700000047683716,
+    9.299999952316284,
+    8.700000047683716,
+    17.799999952316284,
+    3.600000023841858,
+    7.899999976158142,
+    11.100000023841858,
+    6.900000095367432,
+    4.399999976158142,
+    8.399999976158142,
+    6.899999976158142,
+    8.899999976158142,
+    8.799999952316284,
+    9.899999976158142,
+    8.799999952316284,
+    10.800000071525574,
+    11.299999952316284,
+    8.5,
+    8.399999976158142,
+    10.5,
+    9.599999904632568,
+    9.600000023841858,
+    7.399999976158142,
+    8.600000023841858,
+    10.699999928474426,
+    9.5,
+    9.100000023841858,
+    10.600000023841858,
+    8.5,
+    8.100000023841858,
+    10.400000095367432,
+    7.5,
+    8.100000023841858,
+    7.599999904632568,
+    11,
+    10.600000023841858,
+    10.699999928474426,
+    10.5,
+    8.799999952316284,
+    9.300000071525574,
+    12.5,
+    10.399999976158142,
+    27.399999976158142,
+    4.5,
+    3.9000000953674316,
+    9.700000047683716,
+    7.899999976158142,
+    6.600000023841858,
+    7.5,
+    9,
+    8.700000047683716,
+    8.799999952316284,
+    9,
+    8.300000071525574,
+    7.900000095367432,
+    10.200000047683716,
+    8.799999952316284,
+    8.899999976158142,
+    9.799999952316284,
+    9.200000047683716,
+    9.899999976158142,
+    10,
+    10.700000047683716,
+    7.899999976158142,
+    7.799999952316284,
+    9.399999976158142,
+    9.5,
+    7.200000047683716,
+    8.099999904632568,
+    9.399999976158142,
+    7.700000047683716,
+    7.100000023841858,
+    8.799999952316284,
+    9.899999976158142,
+    10,
+    9.799999952316284,
+    13.399999976158142,
+    9.600000023841858,
+    8.299999952316284,
+    9.5,
+    8.700000047683716,
+    10.700000047683716,
+    21.899999976158142,
+    4.600000023841858,
+    8.799999952316284,
+    8,
+    6.799999952316284,
+    7.099999904632568,
+    6.799999952316284,
+    9.700000047683716,
+    11,
+    9.100000023841858,
+    11.800000071525574,
+    10,
+    8.799999952316284,
+    8.600000023841858,
+    8.700000047683716,
+    9.200000047683716,
+    9,
+    8.199999928474426,
+    9.299999952316284,
+    7.200000047683716,
+    11,
+    10,
+    10.5,
+    10.100000023841858,
+    8.800000071525574,
+    8.800000071525574,
+    9.899999976158142,
+    7.5,
+    6.100000023841858,
+    8.5,
+    9.699999928474426,
+    9.400000095367432,
+    9.599999904632568,
+    9.399999976158142,
+    10.300000071525574,
+    7.699999928474426,
+    8.399999976158142,
+    10.100000023841858
+  ]
+}

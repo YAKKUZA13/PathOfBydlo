@@ -1,0 +1,49 @@
+{
+  "name": "voxkera-arpg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voxkera ARPG: browser isometric voxel ARPG with a safe UGC dungeon pipeline.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "npm run dev --workspace @arpg/web",
+    "dev:server": "npm run dev --workspace @arpg/server",
+    "build": "npm run build --workspace @arpg/web",
+    "preview": "npm run preview --workspace @arpg/web",
+    "start:server": "npm run start --workspace @arpg/server",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint:boundaries": "node scripts/check-boundaries.mjs",
+    "verify": "npm run typecheck && npm run lint:boundaries && npm run test",
+    "smoke:engine": "tsx scripts/engine-preflight.ts",
+    "e2e": "tsx tests/e2e/ugc-flow.ts",
+    "test:ui": "tsx scripts/verify-ui.ts",
+    "test:replay": "tsx scripts/verify-replay.ts",
+    "test:renderer": "node scripts/engine-browser-smoke.mjs --require-isolated",
+    "test:clear": "tsx scripts/acceptance-run.ts",
+    "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"packages/*/{src,test}/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\"",
+    "format:check": "prettier --check \"apps/*/src/**/*.{ts,tsx,css}\" \"packages/*/{src,test}/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\"",
+    "test:debug": "tsx scripts/verify-debug.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "playwright": "1.56.1",
+    "prettier": "^3.6.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "8.3.6",
+    "vitest": "5.1.0",
+    "zod": "4.6.7"
+  }
+}

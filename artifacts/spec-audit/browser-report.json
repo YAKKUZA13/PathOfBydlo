@@ -1,0 +1,186 @@
+{
+  "errors": [],
+  "checks": [
+    {
+      "id": "desktop-keyboard-move",
+      "pass": true
+    },
+    {
+      "id": "auto-pause-on-blur",
+      "pass": false,
+      "actual": {
+        "before": 42,
+        "after": 63,
+        "pausedVisible": false
+      }
+    },
+    {
+      "id": "real-touch-adapter-hold",
+      "pass": false,
+      "actual": {
+        "first": [
+          {
+            "kind": "move",
+            "tick": 100000,
+            "actorId": "player",
+            "dir": {
+              "x": 1,
+              "z": 0
+            }
+          }
+        ],
+        "second": [
+          {
+            "kind": "move",
+            "tick": 100001,
+            "actorId": "player",
+            "dir": {
+              "x": 0,
+              "z": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-gamepad-adapter-hold",
+      "pass": false,
+      "actual": {
+        "first": [
+          {
+            "kind": "move",
+            "tick": 100002,
+            "actorId": "player",
+            "dir": {
+              "x": 1,
+              "z": 0
+            }
+          }
+        ],
+        "second": [
+          {
+            "kind": "move",
+            "tick": 100003,
+            "actorId": "player",
+            "dir": {
+              "x": 0,
+              "z": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "production-debug-mutations-hidden",
+      "pass": false
+    },
+    {
+      "id": "touch-sprint-control",
+      "pass": false
+    },
+    {
+      "id": "touch-guard-parry-controls",
+      "pass": false
+    },
+    {
+      "id": "ui-publish-without-completed-playtest",
+      "pass": false,
+      "actual": "Published revision 1 immediately after entering and leaving playtest"
+    }
+  ],
+  "limitations": [
+    "Desktop Chromium with software WebGL. No physical phone/gamepad acceptance.",
+    "Browser probes exercise production build with real DOM adapters and simulation."
+  ],
+  "browser": "157.0.8103.79",
+  "atlas": {
+    "heading": [
+      "Atlas of Ashes"
+    ],
+    "nodeCount": 4
+  },
+  "touchButtons": [
+    "Tonic",
+    "Bolt",
+    "Blood Sigil",
+    "Abyss Detonation",
+    "Summon Wisp",
+    "Roll",
+    "II"
+  ],
+  "combat": {
+    "tick": 170,
+    "entities": [
+      {
+        "id": "destructible_p-cracked",
+        "kind": "destructible",
+        "x": 3,
+        "z": -3.5,
+        "hp": 60
+      },
+      {
+        "id": "mob_0001",
+        "kind": "mob",
+        "x": -14.292900000000001,
+        "z": 0.14400000000000002,
+        "hp": 90
+      },
+      {
+        "id": "mob_0002",
+        "kind": "mob",
+        "x": -14.735600000000002,
+        "z": -0.7526,
+        "hp": 90
+      },
+      {
+        "id": "mob_0003",
+        "kind": "mob",
+        "x": -14.606800000000002,
+        "z": 1.0997000000000001,
+        "hp": 59.13
+      },
+      {
+        "id": "player",
+        "kind": "player",
+        "x": -15.2048,
+        "z": 0.0952,
+        "hp": 123.73790000000001
+      }
+    ],
+    "telemetry": {
+      "durationTicks": 170,
+      "hitAttempts": 4,
+      "hits": 4,
+      "misses": 0,
+      "dodgeAvoids": 0,
+      "dodgeFailed": 0,
+      "parrySuccess": 0,
+      "guardBlockedDamage": 0,
+      "basicUsage": 7,
+      "skillUsage": {},
+      "skillCancelledByDodge": 0,
+      "manaStarvationTicks": 0,
+      "comboTriggerRate": 0,
+      "comboDamageContribution": 0,
+      "bossStaggerCount": 0,
+      "damageTakenByType": {
+        "physical": 31.26206896551724,
+        "fire": 0,
+        "cold": 0,
+        "lightning": 0,
+        "chaos": 0,
+        "blood": 31.26206896551724,
+        "abyss": 0,
+        "nature": 0
+      },
+      "attemptsUsed": 0,
+      "projectilesAlivePeak": 2,
+      "hitChecks": 4,
+      "kills": 0
+    }
+  },
+  "editor": {
+    "route": "#/editor/copy-of-crypt-of-ashes-draft",
+    "title": "Copy of Crypt of Ashes"
+  }
+}

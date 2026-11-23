@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "renderer": {
+    "renderCpuMs": 2.0999999046325684,
+    "gpuFrameMs": 0.0007,
+    "fps": 24.547407181912416,
+    "spawnedVfxPeak": 0,
+    "sourceAssetBytes": 94712,
+    "disposedAssetsCount": 0,
+    "rigs": 1,
+    "meshes": 245,
+    "materials": 79,
+    "particles": 0,
+    "characterLiveInstances": 1
+  },
+  "performance": {
+    "aiDecisionMs": 0,
+    "navUpdateMs": 0.2999999523162842,
+    "simStepMs": 0,
+    "hitChecksPerTick": 0,
+    "stepHistory": [
+      1.3000000715255737,
+      0.10000002384185791,
+      0.10000002384185791,
+      0.20000004768371582,
+      0.20000004768371582,
+      0,
+      0,
+      0,
+      0.09999990463256836,
+      0.09999990463256836,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0
+    ],
+    "sparkline": "▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁"
+  },
+  "errors": []
+}

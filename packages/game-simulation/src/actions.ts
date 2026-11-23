@@ -1,0 +1,413 @@
+﻿import {
+  computeActionTiming,
+  DODGE_RULES,
+  stageRulesFor,
+  type ActionPhase,
+  type SkillDefinitionV1,
+  type Tick,
+  type Vec2,
+} from '@arpg/game-domain';
+import { emit, isAlive, type ActiveActionState, type EntityState, type SimWorld } from './state';
+import {
+  bossDamageType,
+  aimDirectionFor,
+  cancelAction,
+  getSkillFor,
+  resolveAimPoint,
+  spawnAttackForAction,
+} from './combat';
+import { summarizeStatuses } from './status';
+
+export function actionPhaseOf(action: ActiveActionState, tick: Tick): ActionPhase {
+  if (tick < action.activeStartTick) return 'windup';
+  if (tick < action.activeEndTick) return 'active';
+  return 'recovery';
+}
+
+export function isDodging(entity: EntityState): boolean {
+  return entity.dodge !== null;
+}
+
+export function tryStartDodge(world: SimWorld, entity: EntityState, requestedDir: Vec2): boolean {
+  if (!isAlive(entity)) return false;
+  if (entity.dodge) return false;
+  if (summarizeStatuses(world, entity).actionLocked) return false;
+  if (entity.hitReactionUntil > world.tick) return false;
+  if (entity.action) {
+    const phase = actionPhaseOf(entity.action, world.tick);
+    if (!stageRulesFor(entity.action.skill, phase).dodgeCancel) return false;
+    const cancelledSkill = entity.action.skillId;
+    cancelAction(world, entity, 'dodge');
+    world.telemetry.skillCancelledByDodge += 1;
+    void cancelledSkill;
+  }
+  const moveLen = Math.hypot(requestedDir.x, requestedDir.z);
+  const dir =
+    moveLen > 1e-4
+      ? { x: requestedDir.x / moveLen, z: requestedDir.z / moveLen }
+      : Math.hypot(entity.moveIntent.x, entity.moveIntent.z) > 1e-4
+        ? (() => {
+            const l = Math.hypot(entity.moveIntent.x, entity.moveIntent.z);
+            return { x: entity.moveIntent.x / l, z: entity.moveIntent.z / l };
+          })()
+        : entity.facing;
+
+  const startTick = world.tick;
+  entity.dodge = {
+    startTick,
+    direction: dir,
+    startX: entity.x,
+    startZ: entity.z,
+    avoidStartTick: startTick + DODGE_RULES.avoidStartOffset,
+    avoidEndTick: startTick + DODGE_RULES.avoidEndOffsetExclusive,
+    endTick: startTick + DODGE_RULES.durationTicks,
+    blocked: false,
+    distanceTravelled: 0,
+  };
+  entity.guard = false;
+  entity.sprint = false;
+  entity.vx = 0;
+  entity.vz = 0;
+  entity.locomotion = 'dodge';
+  entity.facing = dir;
+  emit(world, {
+    kind: 'DodgeStarted',
+    tick: startTick,
+    actorId: entity.id,
+    direction: dir,
+    avoidStartTick: entity.dodge.avoidStartTick,
+    avoidEndTick: entity.dodge.avoidEndTick,
+  });
+  return true;
+}
+
+export function tryStartParry(world: SimWorld, entity: EntityState): boolean {
+  if (!isAlive(entity) || !entity.canParry) return false;
+  if (entity.dodge) return false;
+  if (world.tick < entity.parryReadyAtTick) return false;
+  if (summarizeStatuses(world, entity).actionLocked) return false;
+  if (entity.action) {
+    cancelAction(world, entity, 'parry');
+  }
+  entity.parryActiveUntilTick = world.tick + 7;
+  entity.parryRecoveryUntilTick = world.tick + 12;
+  entity.parryReadyAtTick = world.tick + 18;
+  entity.guard = false;
+  return true;
+}
+
+export function setGuard(world: SimWorld, entity: EntityState, enabled: boolean): boolean {
+  if (!isAlive(entity) || !entity.canGuard) return false;
+  if (enabled) {
+    if (entity.dodge) return false;
+    if (entity.action) {
+      const phase = actionPhaseOf(entity.action, world.tick);
+      if (!stageRulesFor(entity.action.skill, phase).guardCancel) {
+        // Heavy commitment cannot be cancelled into guard.
+        if (entity.action.skill.movement.speedMultiplier <= 0.3) return false;
+      }
+      cancelAction(world, entity, 'guard');
+    }
+    entity.guard = true;
+    entity.sprint = false;
+  } else {
+    entity.guard = false;
+  }
+  return true;
+}
+
+export function setSprint(world: SimWorld, entity: EntityState, enabled: boolean): boolean {
+  if (!isAlive(entity)) return false;
+  if (enabled && entity.guard) return false;
+  if (enabled && entity.action && entity.action.skill.movement.speedMultiplier <= 0.3) return false;
+  entity.sprint = enabled;
+  return true;
+}
+
+export function availableActionIds(world: SimWorld, entity: EntityState): readonly string[] {
+  if (entity.kind === 'player') {
+    return [
+      world.setup.build.basicSkillId,
+      ...world.setup.build.skills.map((s) => s.id),
+      'witch.heal',
+      'witch.dodge',
+    ];
+  }
+  return entity.skillIds;
+}
+
+function resolveSkillForCommand(
+  world: SimWorld,
+  entity: EntityState,
+  actionId: string,
+): SkillDefinitionV1 | null {
+  if (entity.kind === 'player') {
+    const build = world.setup.build;
+    if (actionId === 'basic' || actionId === build.basicSkillId)
+      return entity.form
+        ? (world.catalog.skills[`druid.basic_${entity.form.kind}`] ?? build.basicSkill)
+        : build.basicSkill;
+    if (actionId === 'dodge') return world.catalog.skills['witch.dodge'] ?? null;
+    if (actionId === 'heal') return world.catalog.skills['witch.heal'] ?? null;
+    return build.skills.find((s) => s.id === actionId) ?? null;
+  }
+  const info = getSkillFor(world, entity, actionId);
+  return info?.skill ?? null;
+}
+
+export function startAction(world: SimWorld, entity: EntityState, actionId: string): boolean {
+  if (!isAlive(entity)) return false;
+  if (entity.dodge) return false;
+  const status = summarizeStatuses(world, entity);
+  if (status.actionLocked) return false;
+  if (entity.hitReactionUntil > world.tick) return false;
+  const skill = resolveSkillForCommand(world, entity, actionId);
+  if (!skill) return false;
+  if (
+    entity.kind === 'player' &&
+    (skill.cost.secondary ?? 0) > 0 &&
+    skill.secondaryResource &&
+    skill.secondaryResource !== world.setup.build.secondaryResource &&
+    !world.setup.build.convertsResources
+  )
+    return false;
+
+  if (skill.native === 'dodge') {
+    return tryStartDodge(world, entity, { x: 0, z: 0 });
+  }
+
+  if (entity.action) {
+    const phase = actionPhaseOf(entity.action, world.tick);
+    if (!stageRulesFor(entity.action.skill, phase).canStartOtherAction) return false;
+    cancelAction(world, entity, 'replaced');
+  }
+
+  if (entity.guard && skill.movement.speedMultiplier <= 0.3) return false;
+  if (world.tick < (entity.cooldowns.get(skill.id) ?? 0)) return false;
+
+  if (skill.id === 'witch.heal' || skill.native === 'heal') {
+    if (entity.healCharges <= 0) return false;
+  }
+
+  const costMana = skill.cost.mana ?? 0;
+  const costSecondary = skill.cost.secondary ?? 0;
+  if (entity.mana < costMana || entity.secondary < costSecondary) {
+    if (entity.kind === 'player') world.telemetry.manaStarvationTicks += 1;
+    return false;
+  }
+
+  entity.actionSeq += 1;
+  const instanceId = `${entity.id}:${entity.actionSeq}`;
+  const timing = computeActionTiming(skill, world.tick);
+  const aimPoint =
+    skill.targeting === 'self' ? { x: entity.x, z: entity.z } : resolveAimPoint(world, entity);
+  const direction = aimDirectionFor(entity, aimPoint);
+
+  let committedMana = 0;
+  let committedSecondary = 0;
+  if (skill.costPolicy === 'onStart') {
+    committedMana = costMana;
+    committedSecondary = costSecondary;
+    entity.mana = Math.max(0, entity.mana - costMana);
+    entity.secondary = Math.max(0, entity.secondary - costSecondary);
+  }
+  if (skill.id === 'witch.heal' || skill.native === 'heal') {
+    entity.healCharges = Math.max(0, entity.healCharges - 1);
+  }
+
+  const action: ActiveActionState = {
+    instanceId,
+    skill,
+    skillId: skill.id,
+    startTick: timing.startTick,
+    activeStartTick: timing.activeStartTick,
+    activeEndTick: timing.activeEndTick,
+    endTick: timing.endTick,
+    aimPoint,
+    direction,
+    committedMana,
+    committedSecondary,
+    cooldownTicksOverride: null,
+    costPolicy: skill.costPolicy,
+    activated: false,
+    effectsApplied: false,
+    grantsApplied: new Set(),
+    hitSequence: 0,
+    comboTargets: new Set(),
+    telegraphEmitted: false,
+    telegraphEnded: false,
+    cancelled: false,
+  };
+  entity.action = action;
+  entity.sprint = false;
+  if (entity.guard && skill.movement.speedMultiplier > 0.3) entity.guard = false;
+
+  world.actionCounter += 1;
+  world.actionRecords.set(instanceId, {
+    instanceId,
+    sourceId: entity.id,
+    skillId: skill.id,
+    damageMultiplier:
+      (getSkillFor(world, entity, skill.id)?.damageMultiplier ?? 1) *
+      (entity.kind === 'player' ? 1 + Math.min(3, world.runBonuses.length) * 0.05 : 1),
+    grantsApplied: new Set(),
+    comboTargets: new Set(),
+    sourceSnapshot: {
+      ...entity,
+      action: null,
+      projectile: null,
+      zone: null,
+      statuses: [],
+      cooldowns: new Map(),
+    },
+    increasedPct: entity.kind === 'player' ? world.setup.build.damagePct : 0,
+  });
+  if (entity.kind === 'player') {
+    if (skill.id === world.setup.build.basicSkillId) world.telemetry.basicUsage += 1;
+    else world.telemetry.skillUsage[skill.id] = (world.telemetry.skillUsage[skill.id] ?? 0) + 1;
+  }
+
+  emit(world, {
+    kind: 'ActionStarted',
+    tick: world.tick,
+    actorId: entity.id,
+    actionInstanceId: instanceId,
+    actionId: skill.id,
+  });
+
+  if (skill.telegraph) {
+    const telegraphStart = world.tick + (skill.telegraph.offsetTicks ?? 0);
+    if (telegraphStart <= world.tick) emitTelegraph(world, entity, action);
+  }
+
+  if (world.actionRecords.size > 5000) {
+    const oldest = world.actionRecords.keys().next().value;
+    if (oldest) world.actionRecords.delete(oldest);
+  }
+  return true;
+}
+
+function emitTelegraph(world: SimWorld, entity: EntityState, action: ActiveActionState): void {
+  const telegraph = action.skill.telegraph;
+  if (!telegraph) return;
+  const arc = action.skill.hit?.hitShape.kind === 'arcSector' ? action.skill.hit.hitShape : null;
+  const followCaster = Boolean(arc) || telegraph.followCaster;
+  const center = followCaster ? { x: entity.x, z: entity.z } : action.aimPoint;
+  action.telegraphEmitted = true;
+  world.telegraphsActive.set(action.instanceId, {
+    sourceId: entity.id,
+    endTick: action.activeStartTick,
+  });
+  emit(world, {
+    kind: 'TelegraphStarted',
+    tick: world.tick,
+    sourceId: entity.id,
+    actionInstanceId: action.instanceId,
+    telegraphId: action.skill.visual.telegraphPresetId ?? `${action.skill.id}:telegraph`,
+    followCaster,
+    direction: action.direction,
+    shape: arc ? 'sector' : telegraph.kind,
+    center,
+    radius: arc?.radius ?? telegraph.radius,
+    angleDeg: arc?.angleDeg ?? telegraph.angleDeg ?? 360,
+    endTick: action.activeStartTick,
+    colorKey:
+      (entity.kind === 'boss'
+        ? bossDamageType(world, action.skillId)
+        : entity.kind === 'mob'
+          ? world.dungeon.encounters.find((e) => e.encounterId === entity.encounterId)?.damageType
+          : null) ?? telegraph.colorKey,
+  });
+}
+
+/** Advances every action one tick: telegraphs, activation, cooldown, recovery end. */
+export function advanceActions(world: SimWorld): void {
+  for (const entity of world.entities.values()) {
+    if (entity.dead || entity.removed) continue;
+    const action = entity.action;
+    if (!action) continue;
+    if (!action.activated && stageRulesFor(action.skill, 'windup').allowRetarget) {
+      action.aimPoint = resolveAimPoint(world, entity);
+      action.direction = aimDirectionFor(entity, action.aimPoint);
+    }
+    if (!action.activated && action.skill.targeting === 'self')
+      action.aimPoint = { x: entity.x, z: entity.z };
+
+    if (summarizeStatuses(world, entity).actionLocked) {
+      cancelAction(world, entity, 'hardCC');
+      continue;
+    }
+
+    const telegraph = action.skill.telegraph;
+    if (telegraph && !action.telegraphEmitted) {
+      const telegraphStart = action.startTick + (telegraph.offsetTicks ?? 0);
+      if (world.tick >= telegraphStart) emitTelegraph(world, entity, action);
+    }
+
+    if (!action.activated && world.tick >= action.activeStartTick) {
+      if (action.costPolicy === 'atActive') {
+        const mana = action.skill.cost.mana ?? 0;
+        const secondary = action.skill.cost.secondary ?? 0;
+        if (entity.mana < mana || entity.secondary < secondary) {
+          cancelAction(world, entity, 'resource');
+          continue;
+        }
+        entity.mana = Math.max(0, entity.mana - mana);
+        entity.secondary = Math.max(0, entity.secondary - secondary);
+        action.committedMana = mana;
+        action.committedSecondary = secondary;
+      }
+      action.activated = true;
+      entity.cooldowns.set(
+        action.skillId,
+        Math.max(world.tick, action.activeStartTick) +
+          (action.cooldownTicksOverride ?? action.skill.cooldownTicks),
+      );
+      emit(world, {
+        kind: 'ActionActivated',
+        tick: world.tick,
+        actorId: entity.id,
+        actionInstanceId: action.instanceId,
+      });
+      if (action.telegraphEnded === false && action.skill.telegraph) {
+        action.telegraphEnded = true;
+        world.telegraphsActive.delete(action.instanceId);
+        emit(world, {
+          kind: 'TelegraphEnded',
+          tick: world.tick,
+          sourceId: entity.id,
+          actionInstanceId: action.instanceId,
+        });
+      }
+      spawnAttackForAction(world, entity, action);
+    }
+
+    if (world.tick >= action.endTick) {
+      if (action.skill.telegraph && !action.telegraphEnded) {
+        action.telegraphEnded = true;
+        world.telegraphsActive.delete(action.instanceId);
+        emit(world, {
+          kind: 'TelegraphEnded',
+          tick: world.tick,
+          sourceId: entity.id,
+          actionInstanceId: action.instanceId,
+        });
+      }
+      entity.action = null;
+    }
+  }
+}
+
+export function tryUseHeal(world: SimWorld, entity: EntityState): boolean {
+  if (entity.kind !== 'player') return false;
+  return startAction(world, entity, 'witch.heal');
+}
+
+export function cooldownSecondsRemaining(
+  world: SimWorld,
+  entity: EntityState,
+  skillId: string,
+): number {
+  const ready = entity.cooldowns.get(skillId) ?? 0;
+  return Math.max(0, (ready - world.tick) / 60);
+}

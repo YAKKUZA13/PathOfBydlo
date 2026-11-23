@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "Atlas nodes loaded",
+    "Atlas mobile page has no horizontal document overflow",
+    "Registered through UI",
+    "Saved persistent hero through UI",
+    "New draft and real editor viewport loaded",
+    "Production sandbox render, keyboard and attack controls loaded",
+    "Focus loss pauses local game",
+    "Landscape touch HUD exposes sprint, guard, parry and ground placement",
+    "Production does not expose simulation debug mutations"
+  ],
+  "errors": []
+}
