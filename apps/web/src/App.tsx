@@ -9,11 +9,21 @@ import { EditorView } from './views/Editor';
 import { ProfileView } from './views/Profile';
 import { LeaderboardView } from './views/Leaderboard';
 import { SettingsView } from './views/Settings';
+import { Expedition } from './views/Expedition';
+import { EXPEDITION_THEMES, type ExpeditionTheme } from '@arpg/game-dungeon';
 
 export type Route =
   | { name: 'atlas' }
   | { name: 'dungeon'; id: string }
-  | { name: 'play'; id: string; mode: PlayMode; classId: string }
+  | {
+      name: 'play';
+      id: string;
+      mode: PlayMode;
+      classId: string;
+      expeditionSeed?: number;
+      expeditionTheme?: ExpeditionTheme;
+    }
+  | { name: 'expedition' }
   | { name: 'editor'; id?: string }
   | { name: 'profile' }
   | { name: 'leaderboard' }
@@ -33,6 +43,20 @@ function parseRoute(hash: string): Route {
   if (segments.length === 0) return { name: 'atlas' };
   if (segments[0] === 'dungeon' && segments[1])
     return { name: 'dungeon', id: decodeURIComponent(segments[1]) };
+  if (segments[0] === 'expedition') {
+    const seed = segments[1] && /^\d+$/.test(segments[1]) ? Number(segments[1]) : undefined;
+    if (seed === undefined || seed > 0xffffffff) return { name: 'expedition' };
+    const theme = params.get('theme');
+    return {
+      name: 'play',
+      id: 'expedition',
+      mode: 'sandbox',
+      classId: params.get('class') ?? 'witch',
+      expeditionSeed: seed,
+      expeditionTheme:
+        theme && Object.hasOwn(EXPEDITION_THEMES, theme) ? (theme as ExpeditionTheme) : undefined,
+    };
+  }
   if (segments[0] === 'play' && segments[1]) {
     const mode =
       params.get('mode') === 'ranked'
@@ -127,6 +151,7 @@ export function App() {
         {route.name === 'settings' && <SettingsView />}
         {route.name === 'login' && <Login onLogin={onLogin} />}
         {route.name === 'atlas' && <Atlas session={session} />}
+        {route.name === 'expedition' && <Expedition />}
         {route.name === 'leaderboard' && <LeaderboardView session={session} />}
         {route.name === 'dungeon' && <DungeonView session={session} dungeonId={route.id} />}
         {route.name === 'play' && (
@@ -135,6 +160,8 @@ export function App() {
             dungeonId={route.id}
             mode={route.mode}
             classId={route.classId}
+            expeditionSeed={route.expeditionSeed}
+            expeditionTheme={route.expeditionTheme}
           />
         )}
         {route.name === 'editor' && <EditorView session={session} draftId={route.id} />}

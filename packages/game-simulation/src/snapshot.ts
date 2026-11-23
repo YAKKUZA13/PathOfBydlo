@@ -43,6 +43,7 @@ function entitySnapshot(entity: EntityState, tick: number): EntitySnapshot {
     energyShield: quantize(entity.energyShield),
     energyShieldMax: quantize(entity.energyShieldMax),
     locomotion: entity.locomotion,
+    dodgeStartTick: entity.dodge?.startTick,
     action: entity.action
       ? {
           instanceId: entity.action.instanceId,
@@ -150,6 +151,17 @@ export function createSnapshot(world: SimWorld, lastTick: number): FrameSnapshot
     outcome: world.outcome,
     bossHp: boss ? quantize(boss.hp) : undefined,
     bossMaxHp: boss ? quantize(boss.maxHp) : undefined,
+    expedition: world.dungeon.expedition
+      ? {
+          roomsRemaining: world.dungeon.encounters
+            .filter(
+              (encounter) =>
+                world.encounterRuntimes.get(encounter.encounterId)?.status !== 'cleared',
+            )
+            .map((encounter) => encounter.spawnZoneId),
+          exitUnlocked: world.bossSpawned && !world.bossEncounterActive,
+        }
+      : undefined,
   };
 }
 

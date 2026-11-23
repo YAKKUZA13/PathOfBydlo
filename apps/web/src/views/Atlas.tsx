@@ -1,37 +1,55 @@
-import { useEffect, useState } from 'react';
-import { api, type AtlasResponse } from '../api';
+import { useEffect, useMemo, useState } from 'react';
 import type { AuthorChain } from '@arpg/game-domain';
+import type { AtlasNodeDto } from '@arpg/game-protocol';
+import { api, type AtlasResponse } from '../api';
 import type { Session } from '../App';
+import { arrangeAtlas, AtlasGlyph, AtlasMap, locationGlyph } from '../components/AtlasMap';
+import './Atlas.css';
+
 export const difficultyLabel: Record<string, string> = {
   trivial: 'Лёгкая',
   standard: 'Обычная',
   hard: 'Сложная',
   extreme: 'Очень сложная',
 };
+const emptyNodes: readonly AtlasNodeDto[] = [];
+
 export function Atlas({ session }: { session: Session | null }) {
-  const [data, setData] = useState<AtlasResponse | null>(null),
-    [chains, setChains] = useState<AuthorChain[]>([]),
-    [selected, setSelected] = useState(''),
-    [search, setSearch] = useState(''),
-    [difficulty, setDifficulty] = useState(''),
-    [sort, setSort] = useState('new'),
-    [error, setError] = useState('');
-  const load = () => {
-    setError('');
+  const [data, setData] = useState<AtlasResponse | null>(null);
+  const [chains, setChains] = useState<AuthorChain[]>([]);
+  const [selected, setSelected] = useState('crypt-of-ashes');
+  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  const [activeChain, setActiveChain] = useState('');
+  const [search, setSearch] = useState('');
+  const [difficulty, setDifficulty] = useState('');
+  const [sort, setSort] = useState('new');
+  const [error, setError] = useState('');
+  const [request, setRequest] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
     Promise.all([api.atlas(), api.chains()])
-      .then(([a, c]) => {
-        setData(a);
-        setChains(c);
-        setSelected(a.nodes[0]?.id ?? '');
+      .then(([atlas, authorChains]) => {
+        if (cancelled) return;
+        setData(atlas);
+        setChains(authorChains);
       })
-      .catch((e) => setError(String(e)));
-  };
-  useEffect(load, []);
-  const nodes = (data?.nodes ?? [])
+      .catch((e) => {
+        if (!cancelled) setError(String(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
+
+  const allNodes = data?.nodes ?? emptyNodes;
+  const points = useMemo(() => arrangeAtlas(allNodes), [allNodes]);
+  const searchText = search.trim().toLowerCase();
+  const nodes = allNodes
     .filter(
-      (n) =>
-        (!difficulty || n.dungeon.difficultyTier === difficulty) &&
-        `${n.dungeon.title} ${n.dungeon.authorName}`.toLowerCase().includes(search.toLowerCase()),
+      (node) =>
+        (!difficulty || node.dungeon.difficultyTier === difficulty) &&
+        `${node.dungeon.title} ${node.dungeon.authorName}`.toLowerCase().includes(searchText),
     )
     .sort((a, b) =>
       sort === 'rating'
@@ -40,35 +58,57 @@ export function Atlas({ session }: { session: Session | null }) {
           ? b.dungeon.uniqueClears - a.dungeon.uniqueClears
           : b.dungeon.publishedAt.localeCompare(a.dungeon.publishedAt),
     );
-  const current = nodes.find((n) => n.id === selected) ?? nodes[0];
-  const point = (id: string) => {
-    const i = nodes.findIndex((n) => n.id === id);
-    return i < 0 ? null : { x: 145 + (i % 3) * 290, y: 85 + Math.floor(i / 3) * 130 };
+  const current = nodes.find((node) => node.id === selected) ?? nodes[0];
+  const currentChain = chains.find((chain) => chain.id === activeChain);
+  const filteredFocus = searchText || difficulty ? current?.id : undefined;
+  const focus = useMemo(() => {
+    const point = points.get(focusRequest?.id ?? filteredFocus ?? '');
+    return point && { ...point };
+  }, [points, focusRequest, filteredFocus]);
+  const locate = (id: string) => {
+    setSelected(id);
+    setFocusRequest({ id });
   };
+
   return (
     <section className="atlas-page">
-      <div className="page-heading">
-        <div>
-          <h1>Атлас подземелий</h1>
-          <p className="muted">{data ? `${data.total} карт` : 'Загрузка карт…'}</p>
+      <div className="atlas-heading">
+        <h1>Атлас подземелий</h1>
+        <div className="atlas-heading-actions">
+          <a className="button atlas-open" href="#/expedition">
+            Экспедиция
+          </a>
+          <a className="button atlas-create" href={session ? '#/editor' : '#/login'}>
+            <AtlasGlyph name="plus" />
+            Создать карту
+          </a>
         </div>
-        <a className="button primary" href={session ? '#/editor' : '#/login'}>
-          Создать карту
-        </a>
       </div>
-      <div className="toolbar">
-        <label className="search-label">
-          Поиск
+
+      <div className="atlas-filters">
+        <label className="atlas-search">
+          <span className="atlas-sr-only">Поиск карты</span>
+          <span aria-hidden="true" className="atlas-search-icon" />
           <input
+            type="search"
             placeholder="Название или автор"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setFocusRequest(null);
+            }}
           />
         </label>
         <label>
-          Сложность
-          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-            <option value="">Любая</option>
+          <span className="atlas-sr-only">Сложность</span>
+          <select
+            value={difficulty}
+            onChange={(e) => {
+              setDifficulty(e.target.value);
+              setFocusRequest(null);
+            }}
+          >
+            <option value="">Любая сложность</option>
             {Object.entries(difficultyLabel).map(([id, name]) => (
               <option value={id} key={id}>
                 {name}
@@ -76,79 +116,56 @@ export function Atlas({ session }: { session: Session | null }) {
             ))}
           </select>
         </label>
-        <label>
-          Порядок
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="new">Сначала новые</option>
-            <option value="rating">По оценке</option>
-            <option value="clears">По прохождениям</option>
-          </select>
-        </label>
+        {data && (
+          <span className="atlas-count">
+            {nodes.length === data.total
+              ? `Карт: ${data.total}`
+              : `Найдено: ${nodes.length} из ${data.total}`}
+          </span>
+        )}
       </div>
+
       {error && (
-        <div className="notice error">
+        <div className="notice error" role="alert">
           {error}
-          <button onClick={load}>Повторить</button>
+          <button
+            onClick={() => {
+              setError('');
+              setRequest((value) => value + 1);
+            }}
+          >
+            Повторить
+          </button>
         </div>
       )}
+
       <div className="atlas-layout">
-        <div className="atlas-scroll">
-          <div
-            className="atlas-map"
-            style={{ height: Math.max(430, Math.ceil(nodes.length / 3) * 130 + 100) }}
-          >
-            <svg
-              className="atlas-edges"
-              width="870"
-              height={Math.max(430, Math.ceil(nodes.length / 3) * 130 + 100)}
-              aria-hidden="true"
-            >
-              {chains.flatMap((c) =>
-                c.dungeonIds.slice(1).map((id, i) => {
-                  const a = point(c.dungeonIds[i]!),
-                    b = point(id);
-                  return a && b ? (
-                    <path
-                      key={`${c.id}-${id}`}
-                      d={`M${a.x},${a.y} C${a.x},${a.y + 65} ${b.x},${b.y - 65} ${b.x},${b.y}`}
-                    />
-                  ) : null;
-                }),
-              )}
-            </svg>
-            {nodes.map((n, i) => (
-              <button
-                className={`atlas-node ${current?.id === n.id ? 'selected' : ''}`}
-                style={{ left: 55 + (i % 3) * 290, top: 45 + Math.floor(i / 3) * 130 }}
-                key={n.id}
-                onClick={() => setSelected(n.id)}
-                aria-pressed={current?.id === n.id}
-              >
-                <span className={`difficulty-dot ${n.dungeon.difficultyTier}`} />
-                <strong>{n.dungeon.title}</strong>
-                <span>
-                  {difficultyLabel[n.dungeon.difficultyTier]} ·{' '}
-                  {n.dungeon.ratingCount
-                    ? n.dungeon.ratingAverage.toFixed(1) + ' / 5'
-                    : 'Нет оценок'}
-                </span>
-                <small>{n.dungeon.authorName}</small>
-              </button>
-            ))}
-            {!nodes.length && data && (
-              <p className="empty-state">Карты не найдены. Измените фильтры.</p>
-            )}
-          </div>
-        </div>
-        <aside className="atlas-detail panel">
+        <AtlasMap
+          nodes={nodes}
+          points={points}
+          chains={chains}
+          activeChain={activeChain}
+          selected={current?.id}
+          focus={focus}
+          onSelect={(id) => {
+            setSelected(id);
+            setFocusRequest(null);
+          }}
+        />
+        <aside className="atlas-detail" aria-label="Данные подземелья">
           {current ? (
             <>
+              <div className={`atlas-location-icon ${current.dungeon.difficultyTier}`}>
+                <AtlasGlyph name={locationGlyph(current.id)} />
+              </div>
               <h2>{current.dungeon.title}</h2>
-              <p className="muted">Автор: {current.dungeon.authorName}</p>
+              <p className="atlas-author">{current.dungeon.authorName}</p>
               <dl>
                 <div>
                   <dt>Сложность</dt>
-                  <dd>{difficultyLabel[current.dungeon.difficultyTier]}</dd>
+                  <dd className={`atlas-tier ${current.dungeon.difficultyTier}`}>
+                    {difficultyLabel[current.dungeon.difficultyTier]}
+                  </dd>
                 </div>
                 <div>
                   <dt>Прохождения</dt>
@@ -167,38 +184,89 @@ export function Atlas({ session }: { session: Session | null }) {
                   <dd>{current.dungeon.revision}</dd>
                 </div>
               </dl>
-              <a className="button primary" href={`#/dungeon/${current.id}`}>
-                Открыть подземелье
-              </a>
-              <a className="button" href={`#/play/${current.id}?mode=sandbox`}>
-                Быстрая тренировка
-              </a>
-              <p className="muted">В тренировке герой не получает постоянные награды.</p>
+              <div className="atlas-actions">
+                <a className="button atlas-open" href={`#/dungeon/${current.id}`}>
+                  Открыть подземелье
+                </a>
+                <a
+                  className="button"
+                  href={`#/play/${current.id}?mode=sandbox`}
+                  aria-describedby="atlas-training-note"
+                >
+                  Быстрая тренировка
+                </a>
+                <p id="atlas-training-note" className="atlas-training-note">
+                  Без постоянных наград
+                </p>
+              </div>
             </>
           ) : (
-            <p>Выберите карту на атласе.</p>
+            <p role="status">
+              {error
+                ? 'Не удалось загрузить подземелья.'
+                : data
+                  ? 'Карты не найдены. Измените фильтры.'
+                  : 'Загрузка карт…'}
+            </p>
+          )}
+          {nodes.length > 0 && (
+            <details className="atlas-index">
+              <summary>Список карт</summary>
+              <label>
+                <span className="atlas-sr-only">Порядок карт в списке</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                  <option value="new">Сначала новые</option>
+                  <option value="rating">По оценке</option>
+                  <option value="clears">По прохождениям</option>
+                </select>
+              </label>
+              <ul>
+                {nodes.map(({ id, dungeon }) => (
+                  <li key={id}>
+                    <button
+                      onClick={() => locate(id)}
+                      aria-current={current?.id === id || undefined}
+                    >
+                      {dungeon.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </aside>
       </div>
+
       {chains.length > 0 && (
-        <section className="section-block">
-          <h2>Цепочки авторов</h2>
-          <div className="chain-list">
-            {chains.map((c) => (
-              <article key={c.id} className="panel">
-                <h3>{c.title}</h3>
-                <ol>
-                  {c.dungeonIds.map((id) => (
-                    <li key={id}>
-                      <a href={`#/dungeon/${id}`}>
-                        {data?.nodes.find((n) => n.id === id)?.dungeon.title ?? id}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </article>
-            ))}
-          </div>
+        <section className="atlas-routes" aria-label="Цепочки авторов">
+          <label>
+            Цепочки авторов
+            <select value={activeChain} onChange={(e) => setActiveChain(e.target.value)}>
+              <option value="">Все цепочки</option>
+              {chains.map((chain) => (
+                <option key={chain.id} value={chain.id}>
+                  {chain.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {currentChain && (
+            <ol>
+              {currentChain.dungeonIds.map((id) => (
+                <li key={id}>
+                  <button
+                    onClick={() => {
+                      setDifficulty('');
+                      setSearch('');
+                      locate(id);
+                    }}
+                  >
+                    {allNodes.find((node) => node.id === id)?.dungeon.title ?? id}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
       )}
     </section>

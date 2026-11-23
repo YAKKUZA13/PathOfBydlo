@@ -17,6 +17,7 @@ export * from './schema';
 export * from './geometry';
 export * from './validation';
 export * from './compile';
+export * from './expedition';
 
 export interface ParseResult {
   readonly ok: boolean;

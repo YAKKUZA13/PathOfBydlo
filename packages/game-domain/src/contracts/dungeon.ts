@@ -182,6 +182,11 @@ export interface CompiledBoss {
 }
 
 export interface CompiledDungeon {
+  readonly expedition?: {
+    readonly seed: number;
+    readonly rooms: readonly ExpeditionRoom[];
+    readonly floor: readonly DungeonFloorSection[];
+  };
   readonly schemaVersion: 1;
   readonly id: string;
   readonly revision: number;
@@ -226,6 +231,18 @@ export interface CompiledDungeon {
   readonly difficulty: DifficultyAssessment;
   readonly attemptsPerRun: number;
   readonly maxAliveMobs: number;
+}
+
+export interface DungeonFloorSection {
+  readonly x: number;
+  readonly z: number;
+  readonly width: number;
+  readonly depth: number;
+}
+
+export interface ExpeditionRoom extends DungeonFloorSection {
+  readonly id: string;
+  readonly kind: 'entrance' | 'combat' | 'exit';
 }
 
 export interface EncounterProgress {

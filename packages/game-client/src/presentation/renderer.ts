@@ -19,11 +19,13 @@ import type {
   DamageType,
   EntityId,
   EntitySnapshot,
+  FixedWallDefinition,
   FrameSnapshot,
   SkillDefinitionV1,
   Tick,
   Vec2,
 } from '@arpg/game-domain';
+import { Rng, SIM_HZ } from '@arpg/game-domain';
 import { CharacterLibrary } from './characters';
 import type { CharacterPresentationAnimator } from './animation';
 import { PrefabMeshCache } from './prefabs';
@@ -37,6 +39,45 @@ const DAMAGE_COLORS: Record<DamageType, Color3> = {
   blood: Color3.FromHexString('#d43a3a'),
   abyss: Color3.FromHexString('#4fd6c8'),
   nature: Color3.FromHexString('#7bd45a'),
+};
+
+const ENVIRONMENTS = {
+  crypt: {
+    floor: '#251e2c',
+    grid: '#3a3046',
+    wall: '#3b3247',
+    trim: '#6a5334',
+    detail: '#33283c',
+    accent: '#8a5a35',
+    haze: '#100d16',
+  },
+  glacier: {
+    floor: '#355468',
+    grid: '#567689',
+    wall: '#537487',
+    trim: '#a4c4ca',
+    detail: '#466877',
+    accent: '#80d5e7',
+    haze: '#102331',
+  },
+  furnace: {
+    floor: '#392820',
+    grid: '#574033',
+    wall: '#50382d',
+    trim: '#a66a49',
+    detail: '#54392a',
+    accent: '#f8874b',
+    haze: '#221313',
+  },
+  grove: {
+    floor: '#304332',
+    grid: '#4d6640',
+    wall: '#56604a',
+    trim: '#77876a',
+    detail: '#465840',
+    accent: '#b1ce73',
+    haze: '#121e16',
+  },
 };
 
 export interface GameRendererOptions {
@@ -109,6 +150,7 @@ export class GameRenderer {
   private aimMarker: Mesh | null = null;
   private cosmetic: Mesh | null = null;
   private floorY: number;
+  private exitBeacon?: Mesh;
   private viewHeight = 15;
   private disposed = false;
   private lastAim: Vec2 | null = null;
@@ -126,10 +168,11 @@ export class GameRenderer {
       this.instrumentation = new EngineInstrumentation(this.engine);
       this.instrumentation.captureGPUFrameTime = true;
     }
-    this.scene.clearColor = new Color4(0.055, 0.045, 0.075, 1);
+    const haze = Color3.FromHexString(this.environment.haze);
+    this.scene.clearColor = new Color4(haze.r, haze.g, haze.b, 1);
     this.scene.fogMode = Scene.FOGMODE_EXP2;
     this.scene.fogDensity = 0.007;
-    this.scene.fogColor = new Color3(0.06, 0.05, 0.08);
+    this.scene.fogColor = haze;
     this.floorY = options.dungeon.floorY;
     this.camera = new ArcRotateCamera(
       'arpg-camera',
@@ -194,6 +237,12 @@ export class GameRenderer {
     return new GameRenderer(options);
   }
 
+  private get environment() {
+    return (
+      ENVIRONMENTS[this.options.dungeon.themeId as keyof typeof ENVIRONMENTS] ?? ENVIRONMENTS.crypt
+    );
+  }
+
   private material(color: Color3, alpha = 1, emissive = false): StandardMaterial {
     const key = `${color.toHexString()}:${alpha}:${emissive}`;
     const cached = this.materialCache.get(key);
@@ -221,33 +270,37 @@ export class GameRenderer {
     const depth = bounds.maxZ - bounds.minZ;
     const centerX = (bounds.minX + bounds.maxX) / 2;
     const centerZ = (bounds.minZ + bounds.maxZ) / 2;
+    const colors = this.environment;
 
-    const floor = MeshBuilder.CreateBox('floor', { width, height: 0.4, depth }, this.scene);
-    floor.position.set(centerX, this.floorY - 0.22, centerZ);
-    floor.material = this.material(Color3.FromHexString('#251e2c'));
-    floor.receiveShadows = true;
-    this.stage.addMesh(floor, false);
+    if (dungeon.expedition) this.buildExpeditionFloor(dungeon.expedition);
+    else {
+      const floor = MeshBuilder.CreateBox('floor', { width, height: 0.4, depth }, this.scene);
+      floor.position.set(centerX, this.floorY - 0.22, centerZ);
+      floor.material = this.material(Color3.FromHexString(colors.floor));
+      floor.receiveShadows = true;
+      this.stage.addMesh(floor, false);
 
-    const gridMaterial = this.material(Color3.FromHexString('#3a3046'));
-    for (let x = bounds.minX; x <= bounds.maxX; x += 2) {
-      const line = MeshBuilder.CreateBox(
-        `grid-x-${x}`,
-        { width: 0.03, height: 0.01, depth },
-        this.scene,
-      );
-      line.position.set(x, this.floorY + 0.005, centerZ);
-      line.material = gridMaterial;
-      line.isPickable = false;
-    }
-    for (let z = bounds.minZ; z <= bounds.maxZ; z += 2) {
-      const line = MeshBuilder.CreateBox(
-        `grid-z-${z}`,
-        { width, height: 0.01, depth: 0.03 },
-        this.scene,
-      );
-      line.position.set(centerX, this.floorY + 0.006, z);
-      line.material = gridMaterial;
-      line.isPickable = false;
+      const gridMaterial = this.material(Color3.FromHexString(colors.grid));
+      for (let x = bounds.minX; x <= bounds.maxX; x += 2) {
+        const line = MeshBuilder.CreateBox(
+          `grid-x-${x}`,
+          { width: 0.03, height: 0.01, depth },
+          this.scene,
+        );
+        line.position.set(x, this.floorY + 0.005, centerZ);
+        line.material = gridMaterial;
+        line.isPickable = false;
+      }
+      for (let z = bounds.minZ; z <= bounds.maxZ; z += 2) {
+        const line = MeshBuilder.CreateBox(
+          `grid-z-${z}`,
+          { width, height: 0.01, depth: 0.03 },
+          this.scene,
+        );
+        line.position.set(centerX, this.floorY + 0.006, z);
+        line.material = gridMaterial;
+        line.isPickable = false;
+      }
     }
 
     // Spawn dais: a surveyor's seal cut into the floor.
@@ -257,7 +310,7 @@ export class GameRenderer {
       this.scene,
     );
     dais.position.set(dungeon.spawn.x, this.floorY + 0.015, dungeon.spawn.z);
-    dais.material = this.material(Color3.FromHexString('#33283c'), 1);
+    dais.material = this.material(Color3.FromHexString(colors.detail), 1);
     dais.isPickable = false;
     const daisRing = MeshBuilder.CreateTorus(
       'spawn-dais-ring',
@@ -265,7 +318,7 @@ export class GameRenderer {
       this.scene,
     );
     daisRing.position.set(dungeon.spawn.x, this.floorY + 0.03, dungeon.spawn.z);
-    daisRing.material = this.material(Color3.FromHexString('#8a5a35'), 1, true);
+    daisRing.material = this.material(Color3.FromHexString(colors.accent), 1, true);
     daisRing.isPickable = false;
     for (let i = 0; i < 4; i++) {
       const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -279,7 +332,11 @@ export class GameRenderer {
         this.floorY + 0.2,
         dungeon.spawn.z + Math.sin(angle) * 1.9,
       );
-      candle.material = this.material(Color3.FromHexString('#ffb066'), 1, true);
+      candle.material = this.material(
+        Color3.FromHexString(dungeon.expedition ? colors.accent : '#ffb066'),
+        1,
+        true,
+      );
       candle.isPickable = false;
     }
 
@@ -292,7 +349,10 @@ export class GameRenderer {
       );
       disc.rotation.x = Math.PI / 2;
       disc.position.set(arena.x, this.floorY + 0.01, arena.z);
-      disc.material = this.material(Color3.FromHexString('#2b1d28'), 1);
+      disc.material = this.material(
+        Color3.FromHexString(dungeon.expedition ? colors.detail : '#2b1d28'),
+        1,
+      );
       disc.isPickable = false;
       const ring = MeshBuilder.CreateTorus(
         `arena-ring:${arena.id}`,
@@ -300,16 +360,24 @@ export class GameRenderer {
         this.scene,
       );
       ring.position.set(arena.x, this.floorY + 0.02, arena.z);
-      ring.material = this.material(Color3.FromHexString('#8f3b3b'), 1, true);
+      ring.material = this.material(
+        Color3.FromHexString(dungeon.expedition ? colors.accent : '#8f3b3b'),
+        1,
+        true,
+      );
       ring.isPickable = false;
       this.stage.addMesh(ring, false);
     }
 
     const template = this.options.catalog.templates[dungeon.templateId];
     if (template) {
-      const wallMaterial = this.material(Color3.FromHexString('#3b3247'));
-      const trimMaterial = this.material(Color3.FromHexString('#6a5334'));
+      const wallMaterial = this.material(Color3.FromHexString(colors.wall));
+      const trimMaterial = this.material(Color3.FromHexString(colors.trim));
       for (const wall of template.fixedWalls) {
+        if (dungeon.expedition && wall.id.startsWith('feature-')) {
+          this.buildExpeditionFeature(wall);
+          continue;
+        }
         const mesh = MeshBuilder.CreateBox(
           `wall:${wall.id}`,
           { width: wall.width, height: wall.height, depth: wall.depth },
@@ -381,6 +449,217 @@ export class GameRenderer {
     }
   }
 
+  private buildExpeditionFloor(expedition: NonNullable<CompiledDungeon['expedition']>): void {
+    const colors = this.environment;
+    const theme = this.options.dungeon.themeId;
+    const floorMeshes = expedition.floor.map((strip) => {
+      const mesh = MeshBuilder.CreateBox(
+        'floor-strip',
+        { width: strip.width, height: 0.48, depth: strip.depth },
+        this.scene,
+      );
+      mesh.position.set(strip.x, this.floorY - 0.25, strip.z);
+      return mesh;
+    });
+    const floor = Mesh.MergeMeshes(floorMeshes, true);
+    if (floor) {
+      floor.name = 'expedition-floor';
+      floor.material = this.material(Color3.FromHexString(colors.floor));
+      floor.receiveShadows = true;
+      floor.isPickable = false;
+      this.stage.addMesh(floor, false);
+    }
+    const inlay = this.material(Color3.FromHexString(colors.grid));
+    const rng = new Rng(expedition.seed);
+    const cracks: Vector3[][] = [];
+    const moss: Mesh[] = [];
+    expedition.rooms.forEach((room, index) => {
+      const plaque = MeshBuilder.CreateBox(
+        'room-floor-inlay',
+        { width: room.width - 1, depth: room.depth - 1, height: 0.018 },
+        this.scene,
+      );
+      plaque.position.set(room.x, this.floorY, room.z);
+      plaque.material = inlay;
+      plaque.receiveShadows = true;
+      plaque.isPickable = false;
+      const minX = room.x - room.width / 2 + 0.82;
+      const maxX = room.x + room.width / 2 - 0.82;
+      const minZ = room.z - room.depth / 2 + 0.82;
+      const maxZ = room.z + room.depth / 2 - 0.82;
+      const floorPoint = (x: number, z: number) => new Vector3(x, this.floorY + 0.02, z);
+      if (theme === 'furnace') {
+        for (let z = minZ, row = 0; z + 1.7 < maxZ; z += 1.7, row++) {
+          cracks.push([floorPoint(minX, z), floorPoint(maxX, z)]);
+          for (let x = minX + (row % 2 ? 1.35 : 2.7); x < maxX; x += 2.7)
+            cracks.push([floorPoint(x, z), floorPoint(x, z + 1.7)]);
+        }
+      } else if (theme === 'glacier') {
+        for (let crack = 0; crack < 13; crack++) {
+          const x = rng.range(minX + 1.4, maxX - 1.4);
+          const z = rng.range(minZ + 1.4, maxZ - 1.4);
+          const bend = rng.range(-0.55, 0.55);
+          cracks.push([
+            floorPoint(x - 1.05, z - 0.25),
+            floorPoint(x, z + bend),
+            floorPoint(x + 1.12, z + 0.24),
+          ]);
+        }
+      } else {
+        for (let patch = 0; patch < 12; patch++) {
+          const disc = MeshBuilder.CreateDisc(
+            'moss-patch',
+            { radius: rng.range(0.45, 1.4), tessellation: 6 },
+            this.scene,
+          );
+          disc.rotation.x = Math.PI / 2;
+          disc.scaling.x = rng.range(0.7, 1.3);
+          disc.position.set(
+            rng.range(minX + 1.4, maxX - 1.4),
+            this.floorY + 0.018,
+            rng.range(minZ + 1.4, maxZ - 1.4),
+          );
+          moss.push(disc);
+        }
+      }
+      for (let side = -1; side <= 1; side += 2) {
+        const x = room.x + side * (room.width / 2 + 0.65);
+        const z = room.z + side * (room.depth / 2 - 1.5);
+        const variant = ((expedition.seed >>> (index * 3)) + index) % 3;
+        const height = (theme === 'grove' ? 2.1 : 1.3) + variant * 0.35;
+        const feature = MeshBuilder.CreateCylinder(
+          'expedition-rock',
+          {
+            diameterTop: theme === 'glacier' ? 0.06 : theme === 'grove' ? 0.42 : 0.96,
+            diameterBottom: theme === 'grove' ? 0.64 : 1.28,
+            height,
+            tessellation: theme === 'glacier' ? 5 : 6,
+          },
+          this.scene,
+        );
+        feature.position.set(x, this.floorY + height / 2, z);
+        feature.rotation.z = theme === 'glacier' ? side * 0.22 : 0;
+        feature.material = this.material(
+          Color3.FromHexString(theme === 'grove' ? '#4b382a' : colors.trim),
+        );
+        feature.isPickable = false;
+        if (theme === 'grove') {
+          const canopy = MeshBuilder.CreateIcoSphere(
+            'grove-canopy',
+            { radius: 0.95, subdivisions: 1 },
+            this.scene,
+          );
+          canopy.position.set(x, this.floorY + height, z);
+          canopy.scaling.y = 0.7;
+          canopy.material = this.material(
+            Color3.FromHexString(variant === 0 ? '#728c49' : '#526c3c'),
+          );
+          canopy.isPickable = false;
+        }
+      }
+    });
+    if (cracks.length) {
+      const seams = MeshBuilder.CreateLineSystem(
+        'expedition-floor-seams',
+        { lines: cracks },
+        this.scene,
+      );
+      seams.color = Color3.FromHexString(theme === 'glacier' ? '#abc5cb' : '#433024');
+      seams.alpha = theme === 'glacier' ? 0.32 : 0.46;
+      seams.isPickable = false;
+    }
+    if (moss.length) {
+      const mossLayer = Mesh.MergeMeshes(moss, true);
+      if (mossLayer) {
+        mossLayer.material = this.material(Color3.FromHexString('#6e8050'));
+        mossLayer.isPickable = false;
+        mossLayer.receiveShadows = true;
+      }
+    }
+    const exit = this.options.dungeon.exit;
+    const ring = MeshBuilder.CreateTorus(
+      'expedition-exit',
+      { diameter: 2.1, thickness: 0.14, tessellation: 36 },
+      this.scene,
+    );
+    ring.position.set(exit.x, this.floorY + 0.06, exit.z);
+    ring.material = this.material(Color3.FromHexString(colors.trim));
+    ring.isPickable = false;
+    this.exitBeacon = MeshBuilder.CreateCylinder(
+      'unlocked-exit',
+      { diameterTop: 0.6, diameterBottom: 1.8, height: 2.0, tessellation: 12 },
+      this.scene,
+    );
+    this.exitBeacon.position.set(exit.x, this.floorY + 1, exit.z);
+    this.exitBeacon.material = this.material(Color3.FromHexString(colors.accent), 0.35, true);
+    this.exitBeacon.isPickable = false;
+    this.exitBeacon.setEnabled(false);
+  }
+
+  private buildExpeditionFeature(feature: FixedWallDefinition): void {
+    const theme = this.options.dungeon.themeId;
+    const colors = this.environment;
+    const put = (mesh: Mesh, height: number, color: string, glow = false) => {
+      mesh.position.set(feature.x, this.floorY + height, feature.z);
+      mesh.material = this.material(Color3.FromHexString(color), 1, glow);
+      mesh.isPickable = false;
+      mesh.receiveShadows = !glow;
+      this.stage.addMesh(mesh, !glow);
+    };
+    const base = MeshBuilder.CreateBox(
+      feature.id,
+      { width: feature.width, depth: feature.depth, height: 0.36 },
+      this.scene,
+    );
+    put(base, 0.18, colors.wall);
+    if (theme === 'furnace') {
+      const grate = MeshBuilder.CreateBox(
+        'coal-grate',
+        { width: 1.33, depth: 1.33, height: 0.52 },
+        this.scene,
+      );
+      put(grate, 0.59, '#2f2422');
+      const coals = MeshBuilder.CreateBox(
+        'glowing-coals',
+        { width: 0.98, depth: 0.98, height: 0.07 },
+        this.scene,
+      );
+      put(coals, 0.87, '#e5733d', true);
+      for (let offset = -0.32; offset <= 0.33; offset += 0.32) {
+        const bar = MeshBuilder.CreateBox(
+          'grate-bar',
+          { width: 0.1, depth: 1.24, height: 0.12 },
+          this.scene,
+        );
+        put(bar, 0.91, '#49372a');
+        bar.position.x += offset;
+      }
+    } else if (theme === 'glacier') {
+      const height = feature.height - 0.2;
+      const ice = MeshBuilder.CreateCylinder(
+        'ice-spire',
+        { diameterBottom: 1.45, diameterTop: 0.15, height, tessellation: 5 },
+        this.scene,
+      );
+      put(ice, 0.2 + height / 2, '#99c6d6');
+      ice.rotation.z = 0.19;
+    } else {
+      const trunk = MeshBuilder.CreateCylinder(
+        'grove-trunk',
+        { diameterBottom: 0.93, diameterTop: 0.54, height: 2, tessellation: 6 },
+        this.scene,
+      );
+      put(trunk, 1.25, '#5b4932');
+      const crown = MeshBuilder.CreateIcoSphere(
+        'grove-leaves',
+        { radius: 1.5, subdivisions: 1 },
+        this.scene,
+      );
+      put(crown, 2.45, '#668848');
+      crown.scaling.y = 0.78;
+    }
+  }
+
   resize(): void {
     this.engine.resize();
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
@@ -423,6 +702,9 @@ export class GameRenderer {
           if (!template) continue;
           try {
             const rig = template.instantiate();
+            const mob =
+              entity.kind === 'mob' ? this.options.catalog.mobs[entity.archetypeId] : undefined;
+            if (mob) rig.root.scaling.scaleInPlace(mob.visualScale);
             rig.root.position.set(entity.pose.position.x, this.floorY, entity.pose.position.z);
             for (const mesh of this.collectRigMeshes(rig)) this.stage.addMesh(mesh, true);
             this.rigs.set(entity.id, {
@@ -495,6 +777,8 @@ export class GameRenderer {
   private characterIdFor(entity: EntitySnapshot): string {
     if (entity.form) return `druid-${entity.form}`;
     if (entity.kind === 'summon') return 'abyss-wisp';
+    if (entity.kind === 'mob')
+      return this.options.catalog.mobs[entity.archetypeId]?.characterId ?? entity.archetypeId;
     return entity.archetypeId;
   }
 
@@ -721,9 +1005,14 @@ export class GameRenderer {
     const dt = paused ? 0 : Math.min(0.05, this.engine.getDeltaTime() / 1000);
     if (this.options.reducedMotion) this.shake = 0;
     this.renderTime += dt;
-    const alpha = this.previous
-      ? Math.min(1, (performance.now() - this.snapshotAt) / (1000 / 60))
-      : 1;
+    const alpha =
+      this.previous && !paused
+        ? Math.min(
+            1,
+            (performance.now() - this.snapshotAt) /
+              ((Math.max(1, (this.current?.tick ?? 0) - this.previous.tick) * 1000) / SIM_HZ),
+          )
+        : 1;
     this.updateRigs(dt, alpha);
     this.updateEffects(dt);
     this.updateCamera(dt);
@@ -740,17 +1029,35 @@ export class GameRenderer {
     for (const entity of this.current.entities) {
       const entry = this.rigs.get(entity.id);
       if (!entry) continue;
-      const before = previous?.entities.find((e) => e.id === entity.id);
+      const prior = previous?.entities.find((e) => e.id === entity.id);
+      const before =
+        prior &&
+        Math.hypot(
+          prior.pose.position.x - entity.pose.position.x,
+          prior.pose.position.z - entity.pose.position.z,
+        ) < 2
+          ? prior
+          : undefined;
       const x = before
         ? before.pose.position.x + (entity.pose.position.x - before.pose.position.x) * alpha
         : entity.pose.position.x;
       const z = before
         ? before.pose.position.z + (entity.pose.position.z - before.pose.position.z) * alpha
         : entity.pose.position.z;
+      const distance = Math.hypot(x - entry.rig.root.position.x, z - entry.rig.root.position.z);
       entry.rig.root.position.set(x, this.floorY, z);
       entry.rig.root.rotation.y = Math.atan2(entity.pose.facing.x, entity.pose.facing.z);
 
-      const frame = entry.animator.advance(entity, dt);
+      const tick = this.current.tick;
+      const renderTick = before && previous ? previous.tick + (tick - previous.tick) * alpha : tick;
+      const rollSeconds =
+        entity.dodgeStartTick === undefined
+          ? undefined
+          : Math.max(0, (renderTick - entity.dodgeStartTick) / SIM_HZ);
+      const frame = entry.animator.advance(entity, dt, {
+        distance: dt && distance < 0.8 ? distance : 0,
+        rollSeconds,
+      });
       entry.rig.applyPose(frame.pose);
       if (frame.hurt !== entry.hurtTint) {
         if (frame.hurt) entry.rig.setMaterialOverrides({ all: { tint: [1, 0.55, 0.55] } });
@@ -815,6 +1122,7 @@ export class GameRenderer {
   private updateGate(): void {
     const boss = this.current?.entities.some((entity) => entity.kind === 'boss' && entity.hp > 0);
     for (const mesh of this.gateMeshes) mesh.setEnabled(Boolean(boss));
+    this.exitBeacon?.setEnabled(Boolean(this.current?.expedition?.exitUnlocked));
   }
 
   private updateTelegraphs(): void {

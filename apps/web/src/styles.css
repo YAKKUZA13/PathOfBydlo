@@ -373,91 +373,8 @@ dd {
 .auth-box details button {
   margin: 8px 8px 0 0;
 }
-.atlas-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 20px;
-}
-.atlas-scroll {
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #1b2430;
-}
-.atlas-map {
-  position: relative;
-  min-width: 870px;
-  background-image: radial-gradient(#415064 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-.atlas-edges {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.atlas-edges path {
-  stroke: #6894a0;
-  stroke-width: 2;
-  fill: none;
-}
-.atlas-node {
-  position: absolute;
-  display: grid;
-  grid-template-columns: 10px 1fr;
-  width: 205px;
-  min-height: 85px;
-  text-align: left;
-  justify-content: start;
-  padding: 12px 14px;
-  background: #263342;
-  border-radius: 6px;
-  gap: 4px 10px;
-}
-.atlas-node strong {
-  font-size: 14px;
-  line-height: 1.3;
-}
-.atlas-node > span:not(.difficulty-dot),
-.atlas-node > small {
-  grid-column: 2;
-  font-size: 11px;
-  color: var(--muted);
-}
-.atlas-node.selected {
-  border: 2px solid var(--accent);
-  background: #2b3d4a;
-}
-.difficulty-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #b2bdca;
-  align-self: center;
-}
-.difficulty-dot.hard {
-  background: #d5b374;
-}
-.difficulty-dot.extreme {
-  background: #dc9299;
-}
-.difficulty-dot.trivial {
-  background: #9ccca7;
-}
-.atlas-detail .button {
-  display: flex;
-  margin-top: 10px;
-}
-.atlas-detail > p:last-child {
-  margin-top: 18px;
-  font-size: 12px;
-}
 .section-block {
   margin-top: 30px;
-}
-.chain-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 16px;
 }
 .hero-layout {
   display: grid;
@@ -1069,97 +986,50 @@ body:has(.play-view) .app-main {
   font: 11px var(--mono);
   pointer-events: none;
 }
-.rotate-warning {
-  display: none;
-}
-.touch-controls {
-  position: absolute;
-  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
-    max(12px, env(safe-area-inset-left));
-  height: 140px;
-  display: grid;
-  grid-template-columns: 140px 1fr 100px;
-  gap: 15px;
-  align-items: end;
-  pointer-events: none;
-  z-index: 14;
-}
-.touch-controls button,
-.touch-stick {
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-}
-.touch-left {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.touch-left .touch-stick {
-  grid-column: 1/3;
-  justify-self: center;
-}
-.touch-stick {
-  width: 94px;
-  height: 94px;
-  border-radius: 50%;
-  background: #17212bc9;
-  border: 2px solid #6b879b;
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.touch-stick > span {
-  display: block;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #9ab2bf;
-  background: #627c8d99;
-}
-.touch-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.expedition-setup {
   max-width: 520px;
-  justify-self: center;
+  margin-inline: auto;
 }
-.touch-actions > div {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
+.expedition-setup h1 {
+  margin-top: 14px;
 }
-.touch-actions button {
-  font-size: 11px;
-  min-height: 40px;
-  padding: 5px 10px;
-  background: #263748ed;
+.expedition-setup form button {
+  width: 100%;
+  margin-top: 8px;
 }
-.has-touch .touch-toggle {
-  bottom: auto;
-  top: 65px;
-  right: 12px;
-}
-.has-touch .tutorial {
-  bottom: 165px;
-}
-.ground-target-surface {
+.expedition-map {
   position: absolute;
-  inset: 0;
-  z-index: 12;
-  touch-action: none;
-  cursor: crosshair;
-}
-.ground-target-surface > span {
-  position: absolute;
-  top: 160px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1d3040ef;
-  padding: 8px 12px;
-  border-radius: 5px;
-  font-size: 12px;
+  top: 70px;
+  right: 20px;
+  width: 150px;
+  padding: 7px;
+  border: 1px solid #706279;
+  border-radius: 4px;
+  background: #191524e6;
+  color: #f5e8d6;
   pointer-events: none;
+}
+.expedition-map svg {
+  display: block;
+  width: 100%;
+}
+.expedition-map p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+.has-touch .expedition-map {
+  top: calc(var(--touch-top) + var(--touch-key) + 68px);
+  right: var(--touch-right);
+  width: 112px;
+  padding: 4px;
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .has-touch .expedition-map {
+    top: calc(var(--touch-top) + var(--touch-key) + 50px);
+    width: 84px;
+  }
 }
 @media (max-width: 1100px) {
   .app-header {
@@ -1187,9 +1057,6 @@ body:has(.play-view) .app-main {
   }
   .app-main {
     padding: 24px 20px 40px;
-  }
-  .atlas-layout {
-    grid-template-columns: minmax(0, 1fr) 260px;
   }
 }
 @media (max-width: 760px) {
@@ -1239,32 +1106,11 @@ body:has(.play-view) .app-main {
     min-width: 130px;
     flex: 1;
   }
-  .atlas-layout,
   .hero-layout,
   .settings-grid,
   .dungeon-layout,
   .ledger-columns {
     grid-template-columns: 1fr;
-  }
-  .atlas-detail {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .atlas-detail h2,
-  .atlas-detail p,
-  .atlas-detail dl {
-    grid-column: 1/3;
-    margin: 0;
-  }
-  .atlas-detail .button {
-    margin: 0;
-    font-size: 12px;
-  }
-  .atlas-detail dl {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 18px;
   }
   .workshop-grid {
     height: auto;
@@ -1367,54 +1213,12 @@ body:has(.play-view) .app-main {
     top: 10px;
     width: 260px;
   }
-  .touch-controls {
-    height: 132px;
-    grid-template-columns: 115px 1fr 94px;
-    gap: 10px;
-  }
-  .touch-actions button {
-    font-size: 10px;
-    padding: 5px 8px;
-    min-height: 36px;
-  }
-  .touch-left button {
-    min-height: 28px;
-    font-size: 10px;
-    padding: 3px;
-  }
-  .has-touch .tutorial {
-    bottom: 155px;
-    font-size: 10px;
-  }
   .tutorial {
     padding: 6px 10px;
     max-width: 400px;
   }
-  .has-touch .touch-toggle {
-    top: 49px;
-    font-size: 10px;
-    min-height: 24px;
-  }
   .status-list {
     font-size: 9px;
-  }
-  .ground-target-surface > span {
-    top: 135px;
-    font-size: 10px;
-  }
-}
-@media (orientation: portrait) and (pointer: coarse) {
-  .rotate-warning {
-    display: flex;
-    position: absolute;
-    inset: 0;
-    z-index: 50;
-    background: var(--bg);
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    text-align: center;
-    padding: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

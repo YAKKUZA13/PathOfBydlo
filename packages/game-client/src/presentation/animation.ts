@@ -2,10 +2,12 @@ import type { CharacterRecipeV1 } from '@voxkera/engine-recipe';
 import {
   CharacterAnimator,
   blendCharacterPoses,
+  sampleCharacterClip,
   type CharacterAnimationEvent,
   type CharacterPartPose,
 } from '@voxkera/voxel-core';
 import type { EntitySnapshot } from '@arpg/game-domain';
+import { playerLocomotion } from './player-locomotion';
 
 /** Game-owned clip selection; the engine only samples and composes rigid poses. */
 export function actionAnimationClip(actionId: string): string {
@@ -32,6 +34,8 @@ export class CharacterPresentationAnimator {
   private readonly clips: Set<string>;
   private readonly upperBody: string[];
   private readonly hurtParts: string[];
+  private readonly playerClips: ReturnType<typeof playerLocomotion>;
+  private rollElapsed = 0;
   private baseClip = '';
   private actionKey = '';
   private lastHp: number | undefined;
@@ -39,7 +43,11 @@ export class CharacterPresentationAnimator {
 
   constructor(recipe: CharacterRecipeV1) {
     const parts = recipe.parts.map((part) => part.id);
-    this.base = new CharacterAnimator(recipe.clips, parts);
+    this.playerClips = playerLocomotion(recipe);
+    const clips = this.playerClips
+      ? recipe.clips.map((clip) => (clip.id === 'walk' ? this.playerClips!.walk : clip))
+      : recipe.clips;
+    this.base = new CharacterAnimator(clips, parts);
     this.action = new CharacterAnimator(recipe.clips, parts);
     this.hurt = new CharacterAnimator(recipe.clips, parts);
     this.clips = new Set(recipe.clips.map((clip) => clip.id));
@@ -70,6 +78,7 @@ export class CharacterPresentationAnimator {
   advance(
     entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>,
     dt: number,
+    motion?: { distance: number; rollSeconds?: number },
   ): CharacterPresentationFrame {
     if (!Number.isFinite(dt) || dt < 0 || dt > 1)
       throw new Error('Presentation dt must be in [0,1] seconds');
@@ -81,9 +90,13 @@ export class CharacterPresentationAnimator {
     }
     this.lastHp = entity.hp;
     const requestedBase = dead
-      ? 'die'
+      ? this.clips.has('die')
+        ? 'die'
+        : 'death'
       : dodging
-        ? 'dodge'
+        ? this.playerClips
+          ? 'idle'
+          : 'dodge'
         : entity.locomotion === 'walk' || entity.locomotion === 'sprint'
           ? 'walk'
           : 'idle';
@@ -112,10 +125,19 @@ export class CharacterPresentationAnimator {
       if (actionKey) this.action.play(actionClip, { restart: true, fadeSeconds: 0.08 });
       else this.action.stop();
     }
-    const base = this.base.advance(!dead && entity.locomotion === 'sprint' ? dt * 1.35 : dt);
+    const base = this.base.advance(
+      this.playerClips && baseClip === 'walk' && motion
+        ? (motion.distance / 2.15) * this.playerClips.walk.duration
+        : !dead && entity.locomotion === 'sprint'
+          ? dt * 1.35
+          : dt,
+    );
     const action = this.action.advance(dt),
       hurt = this.hurt.advance(dt);
     let pose = base.pose;
+    this.rollElapsed = dodging ? (motion?.rollSeconds ?? this.rollElapsed + dt) : 0;
+    if (!dead && dodging && this.playerClips)
+      pose = sampleCharacterClip(this.playerClips.roll, this.rollElapsed);
     if (actionKey) pose = blendCharacterPoses(pose, action.pose, { mask: this.upperBody });
     const hurtActive = !dead && !dodging && this.hurtRemaining > 0;
     if (hurtActive)

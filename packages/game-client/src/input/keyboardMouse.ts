@@ -27,12 +27,14 @@ export class KeyboardMouseInput implements InputSource {
   private readonly bindings: KeyBindings;
   private basicHoldTick = 0;
   private pendingBasic = false;
+  private pendingDodge: Vec2 | null = null;
   private disposed = false;
   reset(): void {
     this.pressed.clear();
     this.mouse.left = false;
     this.mouse.right = false;
     this.pendingBasic = false;
+    this.pendingDodge = null;
     this.sprint = false;
     this.guard = false;
     this.aimDirty = true;
@@ -51,6 +53,7 @@ export class KeyboardMouseInput implements InputSource {
         event.preventDefault();
       if (event.repeat) return;
       this.pressed.add(event.code);
+      if (event.code === this.bindings.dodge) this.pendingDodge = this.movementIntent();
       if (event.code === this.bindings.pause) options.onPause?.();
       if (event.code === this.bindings.debug) options.onDebug?.();
     };
@@ -126,13 +129,18 @@ export class KeyboardMouseInput implements InputSource {
     ].includes(code);
   }
 
+  private movementIntent(): Vec2 {
+    const b = this.bindings;
+    const forward = Number(this.pressed.has(b.moveForward)) - Number(this.pressed.has(b.moveBack));
+    const right = Number(this.pressed.has(b.moveRight)) - Number(this.pressed.has(b.moveLeft));
+    return moveVector(forward, right);
+  }
+
   sample(tick: number, actorId: string): CombatCommand[] {
     if (this.disposed) return [];
     const commands: CombatCommand[] = [];
     const b = this.bindings;
-    const forward = Number(this.pressed.has(b.moveForward)) - Number(this.pressed.has(b.moveBack));
-    const right = Number(this.pressed.has(b.moveRight)) - Number(this.pressed.has(b.moveLeft));
-    const move = moveVector(forward, right);
+    const move = this.movementIntent();
     commands.push({ kind: 'move', tick, actorId, dir: move });
 
     if (this.aimPoint && (this.aimDirty || !sameAim(this.lastAim, this.aimPoint))) {
@@ -180,8 +188,9 @@ export class KeyboardMouseInput implements InputSource {
       commands.push({ kind: 'action-start', tick, actorId, actionId: 'skill2' });
     if (consume(b.skill3))
       commands.push({ kind: 'action-start', tick, actorId, actionId: 'skill3' });
-    if (consume(b.dodge)) {
-      commands.push({ kind: 'dodge', tick, actorId, dir: move });
+    if (this.pendingDodge) {
+      commands.push({ kind: 'dodge', tick, actorId, dir: this.pendingDodge });
+      this.pendingDodge = null;
     }
     if (consume(b.parry)) commands.push({ kind: 'parry', tick, actorId });
     if (consume(b.heal)) commands.push({ kind: 'use-heal', tick, actorId });

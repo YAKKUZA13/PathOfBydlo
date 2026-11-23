@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { compileDungeon } from '@arpg/game-dungeon';
+import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/game-dungeon';
 import { Simulation } from '@arpg/game-simulation';
 import {
+  defaultBuildFor,
   resolveBuild,
   type CombatCommand,
   type CombatEvent,
+  type CompiledDungeon,
   type DungeonDefinitionV1,
   type FrameSnapshot,
   type ResolvedBuild,
@@ -21,9 +23,10 @@ import {
 import type { RunResultDto, StartRunResponse } from '@arpg/game-protocol';
 import { api, ApiError } from '../api';
 import type { Session } from '../App';
-import { CATALOG, CHARACTER_RECIPES, buildForClass } from '../content';
+import { CATALOG, CHARACTER_RECIPES } from '../content';
 import { Hud } from '../components/Hud';
 import { TouchControls } from '../components/TouchControls';
+import { ExpeditionMap } from '../components/ExpeditionMap';
 import { readPreferences } from './Settings';
 export type PlayMode = 'sandbox' | 'ranked' | 'playtest';
 interface PlaytestPayload {
@@ -39,16 +42,27 @@ const hints = [
   'Space — бесплатный перекат',
   '1, 2, 3 — активные навыки. Кровавая печать усиливает взрыв Бездны',
 ];
+const touchHints = [
+  'Левый стик — движение',
+  'Потяните кнопку атаки, чтобы прицелиться',
+  'Попадите атакой, чтобы восстановить ресурс',
+  'Двойная стрелка — перекат',
+  'Круглые кнопки слева от атаки — навыки',
+];
 export function PlayView({
   session,
   dungeonId,
   mode,
   classId,
+  expeditionSeed,
+  expeditionTheme,
 }: {
   session: Session | null;
   dungeonId: string;
   mode: PlayMode;
   classId: string;
+  expeditionSeed?: number;
+  expeditionTheme?: ExpeditionTheme;
 }) {
   const debugEnabled = useRef(false);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -60,6 +74,7 @@ export function PlayView({
     done = useRef(false),
     tutorialStep = useRef(0);
   const [snapshot, setSnapshot] = useState<FrameSnapshot | null>(null),
+    [expeditionDungeon, setExpeditionDungeon] = useState<CompiledDungeon | null>(null),
     [build, setBuild] = useState<ResolvedBuild | null>(null),
     [result, setResult] = useState<RunResultDto | null>(null),
     [error, setError] = useState(''),
@@ -75,6 +90,10 @@ export function PlayView({
     pause.current = !pause.current;
     reset.current();
     setPaused(pause.current);
+  };
+  const toggleTouch = () => {
+    reset.current();
+    setTouch((v) => !v);
   };
   useEffect(() => {
     let cancelled = false,
@@ -212,10 +231,15 @@ export function PlayView({
           location.hash = '/login';
           return;
         }
-        let definition: DungeonDefinitionV1,
+        let definition: DungeonDefinitionV1 | undefined,
+          compiled: CompiledDungeon | undefined,
           catalog = CATALOG,
           started: StartRunResponse | undefined;
-        if (mode === 'playtest') {
+        if (expeditionSeed !== undefined) {
+          const generated = generateExpedition(expeditionSeed, catalog, expeditionTheme);
+          catalog = generated.catalog;
+          compiled = generated.dungeon;
+        } else if (mode === 'playtest') {
           const raw = sessionStorage.getItem('arpg.playtest');
           if (!raw) throw new Error('Сначала откройте проверку карты из редактора.');
           payload = JSON.parse(raw) as PlaytestPayload;
@@ -235,14 +259,14 @@ export function PlayView({
           if (runId) void api.abandonRun(runId).catch(() => {});
           return;
         }
-        const compiled = compileDungeon(definition, catalog);
+        compiled ??= compileDungeon(definition!, catalog);
+        setExpeditionDungeon(compiled.expedition ? compiled : null);
         const saved = session ? await api.hero() : null;
         const candidate = mode === 'ranked' ? saved?.builds[classId] : null;
-        const resolved = started?.build
-          ? resolveBuild(catalog, started.build)
-          : candidate
-            ? resolveBuild(catalog, candidate)
-            : buildForClass(classId).resolved;
+        const resolved = resolveBuild(
+          catalog,
+          started?.build ?? candidate ?? defaultBuildFor(catalog, classId),
+        );
         setBuild(resolved);
         if (cancelled) {
           if (runId) void api.abandonRun(runId).catch(() => {});
@@ -280,16 +304,20 @@ export function PlayView({
         observer = new ResizeObserver(() => {
           if (host.current && renderer) {
             const r = host.current.getBoundingClientRect();
+            if (!r.width || !r.height) return;
             renderer.engine.setSize(r.width, r.height);
-            renderer.resize();
+            renderer.setViewHeight(Math.max(15, (11 * r.height) / r.width));
           }
         });
         if (host.current) observer.observe(host.current);
         if (mode === 'sandbox') {
           sim = new Simulation({
             runId: `sandbox-${Date.now()}`,
-            seed: 42,
-            catalog,
+            seed: expeditionSeed ?? 42,
+            catalog:
+              catalog.dodgeTravelProfile === 'roll'
+                ? catalog
+                : { ...catalog, dodgeTravelProfile: 'roll' },
             dungeon: compiled,
             build: resolved,
             rulesetVersion: catalog.combatRulesetVersion,
@@ -471,20 +499,22 @@ export function PlayView({
       window.removeEventListener('keydown', enableSound);
       if (import.meta.env.DEV) delete (window as unknown as { __arpg?: unknown }).__arpg;
     };
-  }, [session, dungeonId, mode, classId, retry]);
+  }, [session, dungeonId, mode, classId, retry, expeditionSeed, expeditionTheme]);
   const leave =
-    mode === 'playtest'
-      ? (() => {
-          try {
-            const p = JSON.parse(
-              sessionStorage.getItem('arpg.playtest') ?? '{}',
-            ) as PlaytestPayload;
-            return `#/editor/${p.draftId}`;
-          } catch {
-            return '#/editor';
-          }
-        })()
-      : '#/atlas';
+    expeditionSeed !== undefined
+      ? '#/expedition'
+      : mode === 'playtest'
+        ? (() => {
+            try {
+              const p = JSON.parse(
+                sessionStorage.getItem('arpg.playtest') ?? '{}',
+              ) as PlaytestPayload;
+              return `#/editor/${p.draftId}`;
+            } catch {
+              return '#/editor';
+            }
+          })()
+        : '#/atlas';
   if (error)
     return (
       <section className="empty-state">
@@ -496,13 +526,36 @@ export function PlayView({
         </a>
       </section>
     );
+  const player = snapshot?.entities.find((entity) => entity.kind === 'player');
+  const activeHint = tutorial < 5 && snapshot && !paused && !result && (
+    <div className={showTouch ? 'touch-hint' : 'tutorial'}>
+      <span>{(showTouch ? touchHints : hints)[tutorial]}</span>
+      <button
+        aria-label="Скрыть подсказки"
+        onClick={() => {
+          tutorialStep.current = 5;
+          setTutorial(5);
+          localStorage.setItem('arpg.tutorial.done', '1');
+        }}
+      >
+        ×
+      </button>
+    </div>
+  );
   return (
     <section className={`play-view ${showTouch ? 'has-touch' : ''}`}>
       <div className="play-stage" ref={host}>
         <canvas ref={canvas} className="play-canvas" aria-label="Игровое поле" tabIndex={0} />
-        <a className="play-exit" href={leave}>
-          ← {mode === 'playtest' ? 'Редактор' : 'Атлас'}
-        </a>
+        {!showTouch && (
+          <a className="play-exit" href={leave}>
+            ←{' '}
+            {expeditionSeed !== undefined
+              ? 'Экспедиции'
+              : mode === 'playtest'
+                ? 'Редактор'
+                : 'Атлас'}
+          </a>
+        )}
         {!snapshot && <div className="play-loading">Загрузка подземелья…</div>}
         {snapshot && build && (
           <Hud
@@ -515,22 +568,16 @@ export function PlayView({
             onHeal={() => touch.current?.press('heal')}
             onAction={(action) => touch.current?.press(action)}
             touch={showTouch}
+            hint={showTouch ? activeHint : undefined}
           />
         )}
-        {tutorial < 5 && snapshot && !paused && !result && (
-          <div className="tutorial">
-            <span>{hints[tutorial]}</span>
-            <button
-              aria-label="Скрыть подсказки"
-              onClick={() => {
-                tutorialStep.current = 5;
-                setTutorial(5);
-                localStorage.setItem('arpg.tutorial.done', '1');
-              }}
-            >
-              ×
-            </button>
-          </div>
+        {!showTouch && activeHint}
+        {expeditionDungeon && snapshot?.expedition && player && !paused && !result && (
+          <ExpeditionMap
+            dungeon={expeditionDungeon}
+            progress={snapshot.expedition}
+            player={player.pose.position}
+          />
         )}
         {paused && !result && (
           <div className="game-dialog">
@@ -539,6 +586,7 @@ export function PlayView({
               Продолжить
             </button>
             <button onClick={() => setRetry((v) => v + 1)}>Начать заново</button>
+            {showTouch && <button onClick={toggleTouch}>Скрыть сенсорное управление</button>}
             <a className="button" href={leave}>
               Выйти из забега
             </a>
@@ -561,33 +609,29 @@ export function PlayView({
               </p>
             )}
             <a className="button primary" href={leave}>
-              Вернуться {mode === 'playtest' ? 'в редактор' : 'в атлас'}
+              {expeditionSeed !== undefined
+                ? 'Новая экспедиция'
+                : mode === 'playtest'
+                  ? 'Вернуться в редактор'
+                  : 'Вернуться в атлас'}
             </a>
             <button onClick={() => setRetry((v) => v + 1)}>Пройти ещё раз</button>
           </div>
         )}
         {import.meta.env.DEV && debug && <pre className="debug-overlay">{diagnostics}</pre>}
-        {showTouch && touch.current && build && !paused && !result && (
+        {showTouch && touch.current && build && player && !paused && !result && (
           <TouchControls
             input={touch.current}
-            onPause={togglePause}
-            skillNames={build.skills.map((s) => s.title)}
+            build={build}
+            player={player}
             toWorld={(x, y) => rendererRef.current?.screenToWorld(x, y) ?? null}
           />
         )}
-        <button
-          className="touch-toggle"
-          onClick={() => {
-            reset.current();
-            setTouch((v) => !v);
-          }}
-        >
-          {showTouch ? 'Скрыть touch' : 'Touch'}
-        </button>
-        <div className="rotate-warning">
-          <h2>Поверните устройство</h2>
-          <p>Игра рассчитана на горизонтальное положение экрана.</p>
-        </div>
+        {!showTouch && !result && (
+          <button className="touch-toggle" onClick={toggleTouch}>
+            Touch
+          </button>
+        )}
       </div>
     </section>
   );

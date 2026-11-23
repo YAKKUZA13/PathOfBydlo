@@ -22,8 +22,13 @@ const DODGE_FAST_PHASE = DODGE_RULES.fastPhaseTicks;
 const DODGE_DURATION = DODGE_RULES.durationTicks;
 const DODGE_FAST_SHARE = 0.82;
 
-function dodgeProgress(tickOffset: number): number {
+function dodgeProgress(tickOffset: number, roll: boolean): number {
   if (tickOffset <= 0) return 0;
+  if (roll) {
+    // Push off, rotate while moving, then plant the feet during recovery.
+    const progress = Math.min(1, tickOffset / (DODGE_DURATION - 5));
+    return progress * progress * (3 - 2 * progress);
+  }
   if (tickOffset <= DODGE_FAST_PHASE) {
     const u = tickOffset / DODGE_FAST_PHASE;
     return DODGE_FAST_SHARE * (1 - Math.pow(1 - u, 3));
@@ -135,8 +140,9 @@ function updateDodge(world: SimWorld, entity: EntityState): void {
     entity.locomotion = 'idle';
     return;
   }
-  const before = dodgeProgress(offset);
-  const after = dodgeProgress(offset + 1);
+  const roll = world.catalog.dodgeTravelProfile === 'roll';
+  const before = dodgeProgress(offset, roll);
+  const after = dodgeProgress(offset + 1, roll);
   const step = (after - before) * DODGE_RULES.distance;
   const move = moveWithCollision(world, entity, dodge.direction.x * step, dodge.direction.z * step);
   dodge.distanceTravelled += Math.hypot(move.movedX, move.movedZ);

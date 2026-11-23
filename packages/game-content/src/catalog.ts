@@ -476,6 +476,7 @@ function buildCatalog(): ContentCatalog {
     ],
   });
   const withoutHash = {
+    dodgeTravelProfile: 'roll',
     rulesetHash,
     assetManifestHash,
     items: ITEMS,

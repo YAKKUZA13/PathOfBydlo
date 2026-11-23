@@ -69,6 +69,72 @@ export const MOBS: Record<string, MobDefinitionV1> = {
   },
 };
 
+const stalker = MOBS['ash-stalker']!;
+const channeler = MOBS['crypt-channeler']!;
+
+function variant(
+  base: MobDefinitionV1,
+  id: string,
+  title: string,
+  characterId: string,
+  visualScale: number,
+  skill: string,
+  stats: MobDefinitionV1['stats'],
+): MobDefinitionV1 {
+  return {
+    ...base,
+    id,
+    title,
+    characterId,
+    visualScale,
+    stats,
+    skillIds: [skill],
+    ai: { ...base.ai, id: `${id}-ai`, abilityIds: [skill] },
+  };
+}
+
+MOBS['rime-sentry'] = variant(
+  channeler,
+  'rime-sentry',
+  'Инейный дозорный',
+  'frost-warden',
+  0.61,
+  'mob.rime_shard',
+  {
+    ...channeler.stats,
+    maxHp: 80,
+    resistances: { ...emptyResistances(0), cold: 0.38, fire: -0.12 },
+  },
+);
+MOBS['cinder-spider'] = variant(
+  stalker,
+  'cinder-spider',
+  'Пепельный паук',
+  'ember-widow',
+  0.73,
+  'mob.ember_bite',
+  {
+    ...stalker.stats,
+    maxHp: 67,
+    armor: 15,
+    resistances: { ...emptyResistances(0), fire: 0.32 },
+  },
+);
+MOBS['grove-guardian'] = variant(
+  stalker,
+  'grove-guardian',
+  'Страж рощи',
+  'chaos-construct',
+  0.59,
+  'mob.root_slam',
+  {
+    ...stalker.stats,
+    maxHp: 135,
+    armor: 57,
+    resistances: { ...emptyResistances(0), nature: 0.28, physical: 0.14 },
+  },
+);
+
 export const SUMMONS: Record<string, SummonDefinitionV1> = {
   'summon.wisp': {
     schemaVersion: 1,

@@ -316,6 +316,7 @@ export interface RewardDefinitionV1 {
 }
 
 export interface ContentCatalog {
+  readonly dodgeTravelProfile?: 'roll';
   readonly rulesetHash?: string;
   readonly assetManifestHash?: string;
   readonly items?: Readonly<Record<string, import('./progression').ItemDefinition>>;

@@ -45,6 +45,7 @@ export interface EntitySnapshot {
   readonly energyShield: number;
   readonly energyShieldMax: number;
   readonly locomotion: LocomotionState;
+  readonly dodgeStartTick?: Tick;
   readonly action?: Readonly<ActionInstance>;
   readonly statusIds: readonly string[];
   readonly statusStacks: Readonly<Record<string, number>>;
@@ -76,6 +77,10 @@ export interface EntitySnapshot {
 }
 
 export interface FrameSnapshot {
+  readonly expedition?: {
+    readonly roomsRemaining: readonly string[];
+    readonly exitUnlocked: boolean;
+  };
   readonly tick: Tick;
   readonly runId: string;
   readonly rngStateHash: string;

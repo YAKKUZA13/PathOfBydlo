@@ -77,10 +77,20 @@ export function updateEncounters(world: SimWorld): void {
   if (!isAlive(player)) return;
 
   const ordered = world.dungeon.encounters;
+  const expedition = world.dungeon.expedition;
   const active = ordered.find(
-    (enc) => world.encounterRuntimes.get(enc.encounterId)?.status === 'active',
+    (encounter) => world.encounterRuntimes.get(encounter.encounterId)?.status === 'active',
   );
   if (active) spawnEncounter(world, active.encounterId);
+  if (
+    expedition &&
+    world.bossSpawned &&
+    !world.bossEncounterActive &&
+    Math.hypot(player.x - world.dungeon.exit.x, player.z - world.dungeon.exit.z) <= 1.5
+  ) {
+    completeRun(world);
+    return;
+  }
 
   const allRegularCleared = ordered.every(
     (enc) => world.encounterRuntimes.get(enc.encounterId)?.status === 'cleared',
@@ -134,14 +144,24 @@ export function updateEncounters(world: SimWorld): void {
     const hero = getPlayer(world);
     hero.mana = Math.min(hero.maxMana, hero.mana + hero.maxMana * 0.1);
     runtime.clearedAtTick = world.tick;
-    world.checkpointX = world.arena.x - world.arena.radius + 0.8;
-    world.checkpointZ = world.arena.z;
+    world.checkpointX = expedition ? runtime.zoneX : world.arena.x - world.arena.radius + 0.8;
+    world.checkpointZ = expedition ? runtime.zoneZ : world.arena.z;
     emit(world, {
       kind: 'EncounterCleared',
       tick: world.tick,
       encounterId: runtime.encounterId,
     });
   }
+}
+
+function completeRun(world: SimWorld): void {
+  world.outcome = 'victory';
+  emit(world, {
+    kind: 'RunCompleted',
+    tick: world.tick,
+    runId: world.setup.runId,
+    outcome: 'victory',
+  });
 }
 
 export function encounterProgress(world: SimWorld): EncounterProgress[] {
@@ -319,13 +339,8 @@ export function processDeaths(world: SimWorld): void {
       emit(world, { kind: 'EntityDied', tick: world.tick, entityId: entity.id });
       removeEntity(world, entity, 'died');
       deactivateArenaGate(world);
-      world.outcome = 'victory';
-      emit(world, {
-        kind: 'RunCompleted',
-        tick: world.tick,
-        runId: world.setup.runId,
-        outcome: 'victory',
-      });
+      if (world.dungeon.expedition) world.bossEncounterActive = false;
+      else completeRun(world);
       continue;
     }
 
@@ -385,7 +400,9 @@ export function resetAfterDeath(world: SimWorld): void {
   world.ruleRuntime.onKillSpawns = {};
   world.ruleRuntime.onKillLastTick = -9999;
   world.ruleRuntime.hazardNextTick = world.tick + 240;
-  world.bossSpawned = false;
+  world.bossSpawned = Boolean(
+    world.dungeon.expedition && world.bossSpawned && !world.bossEncounterActive,
+  );
   world.bossEntityId = null;
   world.bossEncounterActive = false;
   world.activeEncounterId = null;

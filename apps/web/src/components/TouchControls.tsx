@@ -1,127 +1,242 @@
-import { useState, useRef } from 'react';
+import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { TouchInput } from '@arpg/game-client';
-import type { Vec2 } from '@arpg/game-domain';
+import type { EntitySnapshot, ResolvedBuild, Vec2 } from '@arpg/game-domain';
+import { TouchIcon } from './TouchArtwork';
+
+const skillButtons = [
+  ['skill1', 'rune'],
+  ['skill2', 'spark'],
+  ['skill3', 'strike'],
+] as const;
+
 export function TouchControls({
   input,
-  onPause,
-  skillNames,
+  build,
+  player,
   toWorld,
 }: {
   input: TouchInput;
-  onPause: () => void;
-  skillNames: readonly string[];
-  toWorld?: (x: number, y: number) => Vec2 | null;
+  build: ResolvedBuild;
+  player: Readonly<EntitySnapshot>;
+  toWorld: (x: number, y: number) => Vec2 | null;
 }) {
-  const [move, setMove] = useState({ x: 0, y: 0 }),
-    [aim, setAim] = useState({ x: 0, y: 0 }),
-    [placement, setPlacement] = useState(false);
-  const ids = useRef<Record<string, number | null>>({ move: null, aim: null });
-  const stick = (name: 'move' | 'aim') => ({
-    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
-      ids.current[name] = e.pointerId;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    },
-    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
-      if (ids.current[name] !== e.pointerId) return;
-      const r = e.currentTarget.getBoundingClientRect(),
-        dx = (e.clientX - r.left - r.width / 2) / 44,
-        dy = (e.clientY - r.top - r.height / 2) / 44,
-        length = Math.max(1, Math.hypot(dx, dy)),
-        x = dx / length,
-        y = dy / length;
-      (name === 'move' ? setMove : setAim)({ x, y });
-      if (name === 'move') input.setMove(x, -y);
-      else {
-        input.setAim(x, -y);
-        setPlacement(false);
-      }
-    },
-    onPointerUp: () => {
-      ids.current[name] = null;
-      (name === 'move' ? setMove : setAim)({ x: 0, y: 0 });
-      if (name === 'move') input.setMove(0, 0);
-    },
-    onPointerCancel: () => {
-      ids.current[name] = null;
-      if (name === 'move') {
-        input.setMove(0, 0);
-        setMove({ x: 0, y: 0 });
-      }
-    },
-  });
-  const hold = (action: 'sprint' | 'guard' | 'basic') => ({
-    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      if (action === 'sprint') input.setSprint(true);
-      else if (action === 'guard') input.setGuard(true);
-      else input.setBasicHeld(true);
-    },
-    onPointerUp: () => {
-      if (action === 'sprint') input.setSprint(false);
-      else if (action === 'guard') input.setGuard(false);
-      else input.setBasicHeld(false);
-    },
-    onPointerCancel: () => {
-      if (action === 'sprint') input.setSprint(false);
-      else if (action === 'guard') input.setGuard(false);
-      else input.setBasicHeld(false);
-    },
-  });
-  const skillOrigin = useRef({ x: 0, y: 0 });
-  const point = (e: React.PointerEvent) => {
-    const p = toWorld?.(e.clientX, e.clientY);
-    if (p) input.setAimPoint(p);
+  const [move, setMove] = useState({ x: 0, y: 0 });
+  const [placement, setPlacement] = useState(false);
+  const movementPointer = useRef<number | null>(null);
+  const attackOrigin = useRef<{ id: number; x: number; y: number } | null>(null);
+  const skillOrigins = useRef(new Map<HTMLButtonElement, { id: number; x: number; y: number }>());
+  const heldPointers = useRef(new Map<HTMLButtonElement, number>());
+
+  const updateMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (movementPointer.current !== e.pointerId) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const radius = rect.width * 0.38;
+    const dx = e.clientX - rect.left - rect.width / 2;
+    const dy = e.clientY - rect.top - rect.height / 2;
+    const distance = Math.max(radius, Math.hypot(dx, dy));
+    input.setMove(dx / distance, -dy / distance);
+    setMove({ x: (dx / distance) * radius, y: (dy / distance) * radius });
   };
+  const releaseMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (movementPointer.current !== e.pointerId) return;
+    movementPointer.current = null;
+    input.setMove(0, 0);
+    setMove({ x: 0, y: 0 });
+  };
+  const releaseAttack = (e: PointerEvent<HTMLButtonElement>) => {
+    if (attackOrigin.current?.id !== e.pointerId) return;
+    attackOrigin.current = null;
+    input.setBasicHeld(false);
+    e.currentTarget.removeAttribute('data-held');
+  };
+  const hold = (setHeld: (held: boolean) => void) => {
+    const release = (e: PointerEvent<HTMLButtonElement>) => {
+      if (heldPointers.current.get(e.currentTarget) !== e.pointerId) return;
+      heldPointers.current.delete(e.currentTarget);
+      e.currentTarget.removeAttribute('data-held');
+      setHeld(false);
+    };
+    return {
+      onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+        if (e.button !== 0 || heldPointers.current.has(e.currentTarget)) return;
+        heldPointers.current.set(e.currentTarget, e.pointerId);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.setAttribute('data-held', '');
+        setHeld(true);
+      },
+      onPointerUp: release,
+      onPointerCancel: release,
+      onLostPointerCapture: release,
+    };
+  };
+  const point = (e: PointerEvent) => {
+    const target = toWorld(e.clientX, e.clientY);
+    if (target) input.setAimPoint(target);
+  };
+  const releaseSkill = (e: PointerEvent<HTMLButtonElement>) => {
+    if (skillOrigins.current.get(e.currentTarget)?.id !== e.pointerId) return false;
+    skillOrigins.current.delete(e.currentTarget);
+    return true;
+  };
+  const pressImmediately = (action: 'dodge' | 'parry') => ({
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+      if (e.button === 0) input.press(action);
+    },
+    onClick: (e: MouseEvent<HTMLButtonElement>) => {
+      if (e.detail === 0) input.press(action);
+    },
+  });
+
   return (
     <>
       <div className="touch-controls">
         <div className="touch-left">
-          <div className="touch-stick" aria-label="Движение" {...stick('move')}>
-            <span style={{ transform: `translate(${move.x * 30}px,${move.y * 30}px)` }} />
+          <div
+            className="touch-stick"
+            aria-label="Движение"
+            onPointerDown={(e) => {
+              if (e.button !== 0 || movementPointer.current !== null) return;
+              movementPointer.current = e.pointerId;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              updateMove(e);
+            }}
+            onPointerMove={updateMove}
+            onPointerUp={releaseMove}
+            onPointerCancel={releaseMove}
+            onLostPointerCapture={releaseMove}
+          >
+            <span style={{ transform: `translate(${move.x}px, ${move.y}px)` }} />
           </div>
-          <button {...hold('sprint')}>Бег</button>
-          <button {...hold('guard')}>Блок</button>
+          <button
+            className="touch-button touch-sprint"
+            aria-label="Бег"
+            title="Бег"
+            {...hold((held) => input.setSprint(held))}
+          >
+            <TouchIcon name="sprint" />
+          </button>
+          <button
+            className="touch-button touch-target"
+            aria-label="Точка"
+            aria-pressed={placement}
+            title="Прицел на земле"
+            onClick={() => setPlacement((active) => !active)}
+          >
+            <TouchIcon name="target" />
+          </button>
         </div>
         <div className="touch-actions">
-          <div>
-            {skillNames.map((name, i) => (
+          <button
+            className="touch-button touch-basic"
+            aria-label="Атака"
+            title={build.basicSkill.title}
+            onPointerDown={(e) => {
+              if (e.button !== 0 || attackOrigin.current) return;
+              attackOrigin.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+              e.currentTarget.setPointerCapture(e.pointerId);
+              e.currentTarget.setAttribute('data-held', '');
+              input.press('basic');
+              input.setBasicHeld(true);
+            }}
+            onPointerMove={(e) => {
+              const origin = attackOrigin.current;
+              if (origin?.id !== e.pointerId) return;
+              const dx = e.clientX - origin.x;
+              const dy = e.clientY - origin.y;
+              const distance = Math.hypot(dx, dy);
+              if (distance < 8) return;
+              input.setAim(dx / distance, -dy / distance);
+              setPlacement(false);
+            }}
+            onPointerUp={releaseAttack}
+            onPointerCancel={releaseAttack}
+            onLostPointerCapture={releaseAttack}
+            onClick={(e) => {
+              if (e.detail === 0) input.press('basic');
+            }}
+          >
+            <TouchIcon name="attack" />
+          </button>
+          {build.canGuard && (
+            <button
+              className="touch-button touch-guard"
+              aria-label="Блок"
+              title="Блок"
+              {...hold((held) => input.setGuard(held))}
+            >
+              <TouchIcon name="guard" />
+            </button>
+          )}
+          {build.canParry && (
+            <button
+              className="touch-button touch-parry"
+              aria-label="Парировать"
+              title="Парировать"
+              {...pressImmediately('parry')}
+            >
+              <TouchIcon name="parry" />
+            </button>
+          )}
+          <button
+            className="touch-button touch-dodge"
+            aria-label="Перекат"
+            title="Перекат"
+            {...pressImmediately('dodge')}
+          >
+            <TouchIcon name="dodge" />
+          </button>
+          {skillButtons.map(([slot, icon], i) => {
+            const skill = build.skills[i];
+            if (!skill) return null;
+            const cooldown = player.cooldowns?.[skill.id] ?? 0;
+            const unavailable =
+              cooldown > 0 ||
+              player.mana < (skill.cost.mana ?? 0) ||
+              player.secondary < (skill.cost.secondary ?? 0);
+            const cast = () => {
+              if (unavailable) return;
+              input.press(slot);
+              setPlacement(false);
+            };
+            return (
               <button
-                key={i}
+                className={`touch-button touch-skill touch-${slot}`}
+                key={skill.id}
+                aria-label={skill.title}
+                aria-disabled={unavailable}
+                title={skill.title}
                 onPointerDown={(e) => {
-                  skillOrigin.current = { x: e.clientX, y: e.clientY };
+                  if (e.button !== 0 || unavailable || skillOrigins.current.has(e.currentTarget))
+                    return;
+                  skillOrigins.current.set(e.currentTarget, {
+                    id: e.pointerId,
+                    x: e.clientX,
+                    y: e.clientY,
+                  });
                   e.currentTarget.setPointerCapture(e.pointerId);
                 }}
                 onPointerMove={(e) => {
+                  const origin = skillOrigins.current.get(e.currentTarget);
                   if (
-                    e.buttons &&
-                    Math.hypot(
-                      e.clientX - skillOrigin.current.x,
-                      e.clientY - skillOrigin.current.y,
-                    ) > 10
+                    origin?.id === e.pointerId &&
+                    Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 10
                   )
                     point(e);
                 }}
-                onPointerUp={() => {
-                  input.press(`skill${i + 1}` as 'skill1');
-                  setPlacement(false);
+                onPointerUp={(e) => {
+                  if (releaseSkill(e)) cast();
+                }}
+                onPointerCancel={releaseSkill}
+                onLostPointerCapture={releaseSkill}
+                onClick={(e) => {
+                  if (e.detail === 0) cast();
                 }}
               >
-                {name}
+                <TouchIcon name={icon} />
+                {cooldown > 0 && <span className="touch-cooldown">{Math.ceil(cooldown / 60)}</span>}
               </button>
-            ))}
-          </div>
-          <div>
-            <button {...hold('basic')}>Атака</button>
-            <button onPointerDown={() => input.press('dodge')}>Перекат</button>
-            <button onPointerDown={() => input.press('parry')}>Парировать</button>
-            <button aria-pressed={placement} onClick={() => setPlacement(!placement)}>
-              Точка
-            </button>
-            <button onClick={onPause}>Пауза</button>
-          </div>
-        </div>
-        <div className="touch-stick touch-aim" aria-label="Прицеливание" {...stick('aim')}>
-          <span style={{ transform: `translate(${aim.x * 30}px,${aim.y * 30}px)` }} />
+            );
+          })}
         </div>
       </div>
       {placement && (
@@ -135,7 +250,7 @@ export function TouchControls({
             if (e.buttons) point(e);
           }}
         >
-          <span>Перетащите прицел на землю и нажмите навык</span>
+          <span>Коснитесь земли, затем нажмите навык</span>
         </div>
       )}
     </>

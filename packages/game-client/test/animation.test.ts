@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import type { CharacterRecipeV1 } from '@voxkera/engine-recipe';
 import type { ActionInstance } from '@arpg/game-domain';
+import { DODGE_RULES, SIM_HZ } from '@arpg/game-domain';
 import { CharacterPresentationAnimator } from '../src/presentation/animation';
 
 const recipe = JSON.parse(
@@ -22,6 +23,26 @@ const action = (instanceId = 'strike-1'): ActionInstance => ({
 });
 
 describe('real asset pose composition', () => {
+  it('plants the Witch’s feet during travel and turns her pelvis through a full forward roll', () => {
+    const witch = JSON.parse(
+      readFileSync('assets/characters/witch.json', 'utf8'),
+    ) as CharacterRecipeV1;
+    const animator = new CharacterPresentationAnimator(witch);
+    const walk = { hp: 100, locomotion: 'walk' } as const;
+    const moving = animator.advance(walk, 0.1, { distance: 0.54 });
+    const left = moving.pose.find((part) => part.part === 'footL')!;
+    const right = moving.pose.find((part) => part.part === 'footR')!;
+    expect(left.translation[1]).not.toEqual(right.translation[1]);
+    expect(animator.advance(walk, 0.1, { distance: 0 }).pose).toEqual(moving.pose);
+
+    const duration = DODGE_RULES.durationTicks / SIM_HZ;
+    const roll = { hp: 100, locomotion: 'dodge' } as const;
+    const midway = animator.advance(roll, 1 / 60, { distance: 0.1, rollSeconds: duration / 2 });
+    expect(midway.pose.find((part) => part.part === 'hips')!.rotation[0]).toBeGreaterThan(Math.PI);
+    expect(midway.pose.find((part) => part.part === 'head')!.rotation[0]).toBeGreaterThan(0);
+    const landing = animator.advance(roll, 1 / 60, { distance: 0, rollSeconds: duration });
+    expect(landing.pose.find((part) => part.part === 'hips')!.rotation[0]).toBeCloseTo(Math.PI * 2);
+  });
   it('does not restart an action on every windup frame or a phase boundary', () => {
     const animator = new CharacterPresentationAnimator(recipe);
     let starts = 0,
