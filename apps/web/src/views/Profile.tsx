@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  resolveBuild,
+  defaultBuildFor,
   validateBuild,
   xpForLevel,
   type HeroProgression,
@@ -9,117 +9,264 @@ import {
 import { api, type ProfileResponse } from '../api';
 import type { Session } from '../App';
 import { CATALOG } from '../content';
-const classNames: Record<string, string> = {
-  witch: 'Ведьма',
-  druid: 'Друид',
-  ranger: 'Дальнобойный боец',
-};
+import { HeroPortrait } from '../components/TouchArtwork';
+import { HeroEquipment } from '../components/hero/HeroEquipment';
+import { HeroSkills } from '../components/hero/HeroSkills';
+import { HeroPassives } from '../components/hero/HeroPassives';
+import { HeroAuthorTools, type AuthorTab } from '../components/hero/HeroAuthorTools';
+import { SigilArt } from '../components/hero/HeroArt';
+import { classes, getStats, number, spentPoints } from '../components/hero/hero-model';
+import './Hero.css';
+
+const heroTabs = [
+  ['equipment', 'Снаряжение'],
+  ['skills', 'Навыки'],
+  ['passives', 'Пассивы'],
+  ['collection', 'Коллекция'],
+] as const;
+type HeroTab = (typeof heroTabs)[number][0];
+type Tab = HeroTab | AuthorTab;
+
 export function ProfileView({ session }: { session: Session | null }) {
-  const [hero, setHero] = useState<HeroProgression | null>(null),
-    [profile, setProfile] = useState<ProfileResponse | null>(null),
-    [classId, setClass] = useState('witch'),
-    [build, setBuild] = useState<PlayerBuildV1 | null>(null),
-    [error, setError] = useState(''),
-    [notice, setNotice] = useState(''),
-    [tab, setTab] = useState('build'),
-    [chainTitle, setChainTitle] = useState(''),
-    [chainMaps, setChainMaps] = useState<string[]>([]),
-    [reports, setReports] = useState<
-      { id: string; dungeonId: string; reason: string; status: string }[]
-    >([]);
-  useEffect(() => {
-    if (!session) return;
-    Promise.all([api.hero(), api.profile()])
-      .then(([h, p]) => {
-        setHero(h);
-        setProfile(p);
-        setBuild(h.builds.witch ?? null);
-      })
-      .catch((e) => setError(String(e)));
-    if (session.user.role === 'moderator')
-      api
-        .moderation()
-        .then(setReports)
-        .catch(() => undefined);
-  }, [session]);
   if (!session)
     return (
       <section className="empty-state">
         <h1>Герой</h1>
         <p>Войдите, чтобы сохранять навыки, экипировку и прогресс.</p>
-        <a className="button primary" href="#/login">
+        <a className="button primary" href="#/login?returnTo=/profile">
           Войти
         </a>
       </section>
     );
-  if (!hero || !build)
+  return <HeroPage key={session.user.id} session={session} />;
+}
+
+function HeroPage({ session }: { session: Session }) {
+  const [hero, setHero] = useState<HeroProgression | null>(null);
+  const [profile, setProfile] = useState<ProfileResponse | null>(null);
+  const [classId, setClass] = useState('witch');
+  const [drafts, setDrafts] = useState<Partial<Record<string, PlayerBuildV1>>>({});
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [tab, setTab] = useState<Tab>('equipment');
+  const [saving, setSaving] = useState(false);
+  const [cosmeticBusy, setCosmeticBusy] = useState(false);
+  const [request, setRequest] = useState(0);
+  useEffect(() => {
+    let current = true;
+    Promise.all([api.hero(), api.profile()])
+      .then(([hero, profile]) => {
+        if (!current) return;
+        setHero(hero);
+        setProfile(profile);
+      })
+      .catch((e) => {
+        if (current) setError(String(e));
+      });
+    return () => {
+      current = false;
+    };
+  }, [request]);
+
+  if (!hero || !profile)
     return (
-      <section>
+      <section className="empty-state">
         <h1>Герой</h1>
-        <p>{error || 'Загрузка…'}</p>
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button
+              onClick={() => {
+                setError('');
+                setRequest((value) => value + 1);
+              }}
+            >
+              Повторить
+            </button>
+          </>
+        ) : (
+          <p role="status">Загрузка…</p>
+        )}
       </section>
     );
-  const diagnostics = validateBuild(CATALOG, build),
-    errors = diagnostics.filter((d) => d.severity === 'error');
-  let stats: ReturnType<typeof resolveBuild> | null = null;
-  try {
-    stats = resolveBuild(CATALOG, build);
-  } catch {}
+
+  const moderator = session.user.role === 'moderator';
+  const authorTabs: readonly (readonly [AuthorTab, string])[] = [
+    ['maps', 'Мои карты'],
+    ['chains', 'Цепочки'],
+    ...(moderator ? [['moderation', 'Жалобы'] as const] : []),
+  ];
+  const authorTab = authorTabs.find(([id]) => id === tab)?.[0];
+  const editing = tab === 'equipment' || tab === 'skills' || tab === 'passives';
+  const saved = hero.builds[classId] ?? { ...defaultBuildFor(CATALOG, classId), level: hero.level };
+  const build = drafts[classId] ?? saved;
+  const invalid = validateBuild(CATALOG, build).filter((d) => d.severity === 'error');
+  const stats = invalid.length ? null : getStats(build);
+  const dirty = !!drafts[classId];
+  const levelFloor = xpForLevel(hero.level);
+  const levelSpan = xpForLevel(Math.min(50, hero.level + 1)) - levelFloor;
+  const xp = hero.level < 50 ? Math.max(0, Math.min(levelSpan, hero.xp - levelFloor)) : 0;
+
   const update = (patch: Partial<PlayerBuildV1>) => {
-    setBuild({ ...build, ...patch });
+    setDrafts((previous) => ({
+      ...previous,
+      [classId]: { ...(previous[classId] ?? saved), ...patch },
+    }));
     setNotice('');
   };
-  const points =
-    build.passiveIds.reduce((n, id) => n + (CATALOG.passives[id]?.cost ?? 0), 0) +
-    build.modifierIds.reduce((n, id) => n + (CATALOG.modifiers[id]?.budgetCost ?? 0), 0);
-  const skills = Object.values(CATALOG.skills).filter(
-    (s) =>
-      s.slot === 'active' &&
-      (s.playerAvailable ||
-        Object.values(CATALOG.classes).some((c) => c.defaultSkillIds.includes(s.id))),
-  );
-  const selectClass = (id: string) => {
-    setClass(id);
-    setBuild(hero.builds[id]!);
+  const chooseTab = (next: Tab) => {
+    setTab(next);
+    setError('');
     setNotice('');
   };
   const save = async () => {
+    if (saving || invalid.length) return;
+    setSaving(true);
+    setError('');
     try {
-      setError('');
-      await api.saveBuild(build);
-      setHero(await api.hero());
-      setNotice('Герой сохранён. Выбранный набор будет использован в следующем забеге.');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const updated = await api.saveBuild(build);
+      setHero(
+        (current) =>
+          current && { ...current, builds: { ...current.builds, [build.classId]: updated } },
+      );
+      setDrafts((previous) =>
+        previous[build.classId] === build ? { ...previous, [build.classId]: undefined } : previous,
+      );
+      setNotice(
+        `Набор «${classes[build.classId] ?? build.classId}» сохранён для следующего рейтингового забега.`,
+      );
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
     }
   };
+  const equipCosmetic = async (id: string | null) => {
+    if (cosmeticBusy) return;
+    setCosmeticBusy(true);
+    setError('');
+    try {
+      await api.equipCosmetic(id);
+      setHero((current) => current && { ...current, equippedCosmetic: id ?? undefined });
+      setNotice(id ? 'Украшение выбрано.' : 'Украшение снято.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setCosmeticBusy(false);
+    }
+  };
+
   return (
     <section className="hero-page">
-      <div className="page-heading">
+      <header className="hero-page-head">
         <div>
-          <h1>{session.user.displayName}</h1>
-          <p className="muted">
-            Уровень {hero.level} · {hero.xp} опыта · следующий уровень:{' '}
-            {xpForLevel(Math.min(50, hero.level + 1))}
+          <h1>Герой</h1>
+          <p>
+            {session.user.displayName} <span>· Уровень {hero.level}</span>
           </p>
         </div>
-        <a className="button primary" href="#/atlas">
-          Выбрать подземелье
+        <div className="hero-xp">
+          {levelSpan ? (
+            <>
+              <span>До уровня {hero.level + 1}</span>
+              <progress aria-label="Опыт до следующего уровня" value={xp} max={levelSpan} />
+              <small>
+                {number.format(xp)} / {number.format(levelSpan)} опыта
+              </small>
+            </>
+          ) : (
+            <span>Максимальный уровень</span>
+          )}
+        </div>
+        <a className="button hero-atlas-link" href="#/atlas">
+          В атлас <span aria-hidden="true">↗</span>
         </a>
+      </header>
+
+      <div className="hero-navigation">
+        <div
+          className="hero-nav"
+          role="tablist"
+          aria-label="Разделы героя"
+          onKeyDown={(e) => {
+            if (
+              e.key !== 'ArrowLeft' &&
+              e.key !== 'ArrowRight' &&
+              e.key !== 'Home' &&
+              e.key !== 'End'
+            )
+              return;
+            const current = heroTabs.findIndex(([id]) => id === tab);
+            const index =
+              e.key === 'Home'
+                ? 0
+                : e.key === 'End'
+                  ? heroTabs.length - 1
+                  : (current + (e.key === 'ArrowLeft' ? -1 : 1) + heroTabs.length) %
+                    heroTabs.length;
+            const id = heroTabs[index]![0];
+            e.preventDefault();
+            chooseTab(id);
+            e.currentTarget.querySelector<HTMLButtonElement>(`#hero-tab-${id}`)?.focus();
+          }}
+        >
+          {heroTabs.map(([id, label], index) => (
+            <button
+              role="tab"
+              key={id}
+              id={`hero-tab-${id}`}
+              aria-controls={`hero-panel-${id}`}
+              aria-selected={tab === id}
+              tabIndex={tab === id || (authorTab && index === 0) ? 0 : -1}
+              onClick={() => chooseTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <details className="hero-author-nav">
+          <summary>{authorTabs.find(([id]) => id === tab)?.[1] ?? 'Карты автора'}</summary>
+          <div>
+            {authorTabs.map(([id, label]) => (
+              <button
+                key={id}
+                aria-current={tab === id || undefined}
+                onClick={(e) => {
+                  e.currentTarget.closest('details')?.removeAttribute('open');
+                  chooseTab(id);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </details>
       </div>
-      <div className="tabs" role="tablist">
-        {[
-          ['build', 'Навыки и экипировка'],
-          ['inventory', 'Инвентарь'],
-          ['maps', 'Мои карты'],
-          ['chains', 'Цепочки'],
-          ...(session.user.role === 'moderator' ? [['moderation', 'Жалобы']] : []),
-        ].map(([id, label]) => (
-          <button role="tab" aria-selected={tab === id} key={id} onClick={() => setTab(id!)}>
-            {label}
-          </button>
-        ))}
-      </div>
+
+      {editing && (
+        <div className="hero-classes" role="group" aria-label="Класс героя">
+          {Object.values(CATALOG.classes).map((cls) => (
+            <button
+              key={cls.id}
+              className={cls.id}
+              aria-pressed={classId === cls.id}
+              onClick={() => {
+                setClass(cls.id);
+                setError('');
+                setNotice('');
+              }}
+            >
+              <HeroPortrait classId={cls.id} />
+              <span>
+                {classes[cls.id] ?? cls.title}
+                {drafts[cls.id] && (
+                  <span aria-label="Есть несохранённые изменения" className="hero-dirty-dot" />
+                )}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       {error && (
         <p className="notice error" role="alert">
           {error}
@@ -130,375 +277,102 @@ export function ProfileView({ session }: { session: Session | null }) {
           {notice}
         </p>
       )}
-      {tab === 'build' && (
-        <>
-          <div className="toolbar">
-            <label>
-              Класс
-              <select value={classId} onChange={(e) => selectClass(e.target.value)}>
-                {Object.keys(CATALOG.classes).map((id) => (
-                  <option key={id} value={id}>
-                    {classNames[id]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span>
-              Потрачено очков: {points} / {hero.level * 2}
-            </span>
-            <button
-              className="button primary"
-              disabled={errors.length > 0}
-              onClick={() => void save()}
-            >
-              Сохранить героя
-            </button>
-          </div>
-          <div className="hero-layout">
-            <section className="panel">
-              <h2>Активные навыки</h2>
-              <p className="muted">
-                Класс не запрещает чужие навыки. Для чужого ресурса нужен Confluence или Beast
-                Within.
-              </p>
-              {([0, 1, 2] as const).map((i) => (
-                <label key={i}>
-                  Навык {i + 1}
-                  <select
-                    value={build.skillIds[i]}
-                    onChange={(e) => {
-                      const ids = [...build.skillIds] as [string, string, string];
-                      ids[i] = e.target.value;
-                      update({ skillIds: ids });
-                    }}
+
+      <div
+        role={authorTab ? undefined : 'tabpanel'}
+        id={`hero-panel-${tab}`}
+        aria-labelledby={authorTab ? undefined : `hero-tab-${tab}`}
+      >
+        {tab === 'equipment' && (
+          <HeroEquipment key={classId} hero={hero} build={build} stats={stats} update={update} />
+        )}
+        {tab === 'skills' && (
+          <HeroSkills key={classId} build={build} stats={stats} update={update} />
+        )}
+        {tab === 'passives' && <HeroPassives key={classId} build={build} update={update} />}
+        {tab === 'collection' && (
+          <div className="hero-collection">
+            <section className="hero-box">
+              <div className="hero-section-head">
+                <h2>Украшения</h2>
+                {hero.equippedCosmetic && (
+                  <button disabled={cosmeticBusy} onClick={() => void equipCosmetic(null)}>
+                    Снять
+                  </button>
+                )}
+              </div>
+              <div className="hero-collection-grid">
+                {profile.rewards.map((reward) => (
+                  <button
+                    key={reward.rewardId + reward.grantedAt}
+                    aria-pressed={hero.equippedCosmetic === reward.cosmeticId}
+                    disabled={cosmeticBusy || hero.equippedCosmetic === reward.cosmeticId}
+                    onClick={() => void equipCosmetic(reward.cosmeticId)}
                   >
-                    {skills.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-              <h2>Модификаторы</h2>
-              {Object.values(CATALOG.modifiers)
-                .filter((m) => m.kind === 'skill')
-                .map((m) => (
-                  <label className="check-label" key={m.id}>
-                    <input
-                      type="checkbox"
-                      checked={build.modifierIds.includes(m.id)}
-                      onChange={(e) =>
-                        update({
-                          modifierIds: e.target.checked
-                            ? [...build.modifierIds, m.id]
-                            : build.modifierIds.filter((id) => id !== m.id),
-                        })
-                      }
-                    />
-                    {m.title}
-                    <small>{m.budgetCost} очк.</small>
-                  </label>
+                    <SigilArt name="star" />
+                    <span>{reward.title}</span>
+                    <small>
+                      {hero.equippedCosmetic === reward.cosmeticId ? 'Выбрано' : 'Использовать'}
+                    </small>
+                  </button>
                 ))}
-              <h2>Экипировка</h2>
-              {(['weapon', 'armor', 'charm'] as const).map((slot) => (
-                <label key={slot}>
-                  {{ weapon: 'Оружие', armor: 'Броня', charm: 'Талисман' }[slot]}
-                  <select
-                    value={
-                      (build.equipmentIds ?? []).find((id) => CATALOG.items?.[id]?.slot === slot) ??
-                      ''
-                    }
-                    onChange={(e) =>
-                      update({
-                        equipmentIds: [
-                          ...(build.equipmentIds ?? []).filter(
-                            (id) => CATALOG.items?.[id]?.slot !== slot,
-                          ),
-                          ...(e.target.value ? [e.target.value] : []),
-                        ],
-                      })
-                    }
-                  >
-                    <option value="">Без предмета</option>
-                    {hero.inventory
-                      .filter((id) => CATALOG.items?.[id]?.slot === slot)
-                      .map((id) => (
-                        <option
-                          key={id}
-                          value={id}
-                          disabled={CATALOG.items![id]!.requiredLevel > hero.level}
-                        >
-                          {CATALOG.items![id]!.title}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              ))}
-              {stats && (
-                <dl className="stat-grid">
-                  <div>
-                    <dt>Здоровье</dt>
-                    <dd>{Math.round(stats.stats.maxHp)}</dd>
-                  </div>
-                  <div>
-                    <dt>Мана</dt>
-                    <dd>{stats.stats.maxMana}</dd>
-                  </div>
-                  <div>
-                    <dt>Броня</dt>
-                    <dd>{stats.stats.armor}</dd>
-                  </div>
-                  <div>
-                    <dt>Щит</dt>
-                    <dd>{stats.stats.energyShieldMax}</dd>
-                  </div>
-                </dl>
+              </div>
+              {!profile.rewards.length && (
+                <p className="hero-muted">Украшения выдаются за первые прохождения.</p>
               )}
             </section>
-            <section className="panel passive-panel">
-              <h2>Пассивные навыки</h2>
-              <p className="muted">Выбирайте связанные узлы от начального. Сброс бесплатный.</p>
-              <div className="passive-scroll">
-                <div className="passive-tree">
-                  <svg width="600" height="520" aria-hidden="true">
-                    {Object.values(CATALOG.passives).flatMap((n) =>
-                      n.connections.map((id) => {
-                        const to = CATALOG.passives[id];
-                        return to ? (
-                          <line
-                            key={n.id + id}
-                            x1={300 + n.position.x * 105}
-                            y1={260 + n.position.y * 95}
-                            x2={300 + to.position.x * 105}
-                            y2={260 + to.position.y * 95}
-                          />
-                        ) : null;
-                      }),
-                    )}
-                  </svg>
-                  {Object.values(CATALOG.passives).map((n) => (
-                    <button
-                      key={n.id}
-                      title={n.description}
-                      className={build.passiveIds.includes(n.id) ? 'allocated' : ''}
-                      aria-pressed={build.passiveIds.includes(n.id)}
-                      style={{ left: 250 + n.position.x * 105, top: 230 + n.position.y * 95 }}
-                      onClick={() =>
-                        update({
-                          passiveIds: build.passiveIds.includes(n.id)
-                            ? build.passiveIds.filter((id) => id !== n.id)
-                            : [...build.passiveIds, n.id],
-                        })
-                      }
-                    >
-                      <strong>{n.title}</strong>
-                      <small>{n.cost} очк.</small>
-                    </button>
-                  ))}
-                </div>
+            <section className="hero-box">
+              <div className="hero-section-head">
+                <h2>Ключи авторов</h2>
+                <span>{hero.keys.length}</span>
               </div>
-              <button
-                onClick={() =>
-                  update({
-                    passiveIds: [...CATALOG.classes[classId]!.startingPassiveIds],
-                    modifierIds: [],
-                  })
-                }
-              >
-                Сбросить пассивы и модификаторы
-              </button>
+              <div className="hero-collection-grid">
+                {hero.keys.map((key) => (
+                  <div key={key}>
+                    <SigilArt name="key" />
+                    <span>{key.replace('author-key:', '')}</span>
+                  </div>
+                ))}
+              </div>
+              {!hero.keys.length && (
+                <p className="hero-muted">Первые прохождения открывают шаги авторских цепочек.</p>
+              )}
             </section>
           </div>
-          {diagnostics.length > 0 && (
-            <div className="diagnostics">
-              {diagnostics.map((d, i) => (
-                <p key={i} className={d.severity === 'error' ? 'error-text' : 'muted'}>
-                  {d.message}
-                </p>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-      {tab === 'inventory' && (
-        <>
-          <h2>Предметы</h2>
-          <div className="inventory-list">
-            {hero.inventory.map((id) => {
-              const item = CATALOG.items?.[id];
-              return (
-                <article className="panel" key={id}>
-                  <h3>{item?.title ?? id}</h3>
-                  <p>{item?.description}</p>
-                  <small>Уровень {item?.requiredLevel ?? 1}</small>
-                </article>
-              );
-            })}
+        )}
+        <HeroAuthorTools
+          tab={authorTab}
+          profile={profile}
+          moderator={moderator}
+          setError={setError}
+          setNotice={setNotice}
+        />
+      </div>
+
+      {editing && (
+        <div className={`hero-savebar ${dirty ? 'has-changes' : ''}`}>
+          <div>
+            <strong>{dirty ? 'Есть изменения' : 'Набор сохранён'}</strong>
+            <span>Свободно очков: {hero.level * 2 - spentPoints(build)}</span>
           </div>
-          <h2>Ключи авторов</h2>
-          <ul>
-            {hero.keys.map((key) => (
-              <li key={key}>{key}</li>
-            ))}
-          </ul>
-          {!hero.keys.length && (
-            <p className="muted">
-              Ключ выдаётся за первое прохождение карты и открывает следующий шаг авторской цепочки.
-            </p>
-          )}
-          <h2>Коллекция</h2>
-          {hero.equippedCosmetic && (
-            <button
-              onClick={() =>
-                void api
-                  .equipCosmetic(null)
-                  .then(() => api.hero())
-                  .then(setHero)
-              }
-            >
-              Снять украшение
-            </button>
-          )}
-          <ul>
-            {profile?.rewards.map((r) => (
-              <li key={r.rewardId + r.grantedAt}>
-                {r.title}{' '}
-                <button
-                  disabled={hero.equippedCosmetic === r.cosmeticId}
-                  onClick={() =>
-                    void api
-                      .equipCosmetic(r.cosmeticId)
-                      .then(() => api.hero())
-                      .then(setHero)
-                      .catch((e) => setError(String(e)))
-                  }
-                >
-                  {hero.equippedCosmetic === r.cosmeticId ? 'Выбрано' : 'Использовать'}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!profile?.rewards.length && (
-            <p className="muted">Здесь появятся награды за первые прохождения.</p>
-          )}
-        </>
-      )}
-      {tab === 'maps' && (
-        <>
-          <h2>Опубликованные карты</h2>
-          <div className="map-list">
-            {profile?.dungeons.map((d) => (
-              <a className="panel" key={d.id} href={`#/dungeon/${d.id}`}>
-                <strong>{d.title}</strong>
-                <span>
-                  {d.uniqueClears} прохождений · версия {d.revision}
-                </span>
-              </a>
-            ))}
-          </div>
-          <a className="button primary" href="#/editor">
-            Открыть редактор
-          </a>
-        </>
-      )}
-      {tab === 'chains' && (
-        <section className="panel">
-          <h2>Новая цепочка</h2>
-          <label>
-            Название
-            <input
-              value={chainTitle}
-              onChange={(e) => setChainTitle(e.target.value)}
-              maxLength={80}
-            />
-          </label>
-          <label>
-            Добавить карту
-            <select
-              value=""
-              onChange={(e) => {
-                if (e.target.value) setChainMaps([...chainMaps, e.target.value]);
-              }}
-            >
-              <option value="">Выберите свою карту</option>
-              {profile?.dungeons
-                .filter((d) => !chainMaps.includes(d.id))
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.title}
-                  </option>
+          {invalid.length > 0 && (
+            <details>
+              <summary>Исправить набор</summary>
+              <ul>
+                {invalid.map((d, i) => (
+                  <li key={i}>{d.message}</li>
                 ))}
-            </select>
-          </label>
-          <ol>
-            {chainMaps.map((id, i) => (
-              <li key={id}>
-                {profile?.dungeons.find((d) => d.id === id)?.title}
-                <button
-                  aria-label="Поднять карту"
-                  disabled={!i}
-                  onClick={() => {
-                    const next = [...chainMaps];
-                    [next[i - 1], next[i]] = [next[i]!, next[i - 1]!];
-                    setChainMaps(next);
-                  }}
-                >
-                  ↑
-                </button>
-                <button onClick={() => setChainMaps(chainMaps.filter((x) => x !== id))}>
-                  Убрать
-                </button>
-              </li>
-            ))}
-          </ol>
+              </ul>
+            </details>
+          )}
           <button
-            className="button primary"
-            disabled={chainMaps.length < 2 || chainTitle.trim().length < 2}
-            onClick={() =>
-              void api
-                .createChain(chainTitle, chainMaps)
-                .then(() => {
-                  setNotice('Цепочка опубликована в атласе.');
-                  setChainMaps([]);
-                  setChainTitle('');
-                })
-                .catch((e) => setError(String(e)))
-            }
+            className="primary"
+            disabled={saving || invalid.length > 0}
+            onClick={() => void save()}
           >
-            Опубликовать цепочку
+            {saving ? 'Сохранение…' : 'Сохранить героя'}
           </button>
-        </section>
-      )}
-      {tab === 'moderation' && (
-        <section>
-          <h2>Жалобы на карты</h2>
-          {reports.map((r) => (
-            <article className="panel" key={r.id}>
-              <a href={`#/dungeon/${r.dungeonId}`}>{r.dungeonId}</a>
-              <p>{r.reason}</p>
-              <p>{r.status === 'open' ? 'Ожидает решения' : 'Решена'}</p>
-              {[
-                ['unlist', 'Скрыть карту'],
-                ['restore', 'Восстановить'],
-                ['dismiss', 'Отклонить'],
-              ].map(([action, label]) => (
-                <button
-                  key={action}
-                  onClick={() =>
-                    void api
-                      .moderate(r.id, action!)
-                      .then(() => api.moderation())
-                      .then(setReports)
-                      .catch((e) => setError(String(e)))
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </article>
-          ))}
-        </section>
+        </div>
       )}
     </section>
   );

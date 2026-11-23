@@ -5,6 +5,7 @@ import {
   EditorSession,
   addPlacementCommand,
   copyDraft,
+  createStarterDraft,
   normalizeRotation,
   snapToGrid,
 } from '../src/index';
@@ -15,6 +16,50 @@ function session(): EditorSession {
 }
 
 describe('editor commands and undo/redo', () => {
+  it('moves an inherited enemy zone, keeps its encounter link and restores it with one undo', () => {
+    const draft = createStarterDraft(CONTENT_CATALOG, 'author', 'map', 'New map');
+    const editor = new EditorSession(draft, { catalog: CONTENT_CATALOG, authorId: 'author' });
+    const result = editor.execute({
+      kind: 'update-spawn-zone',
+      zoneId: 'zone-1',
+      patch: { x: -10.26, z: 4.26, radius: 3.25 },
+    });
+    expect(result.changed).toBe(true);
+    expect(editor.getDraft().spawnZones?.[0]).toEqual({
+      id: 'zone-1',
+      x: -10.5,
+      z: 4.5,
+      radius: 3.5,
+    });
+    expect(editor.compile().encounters[0]?.spawnZone).toEqual({ x: -10.5, z: 4.5, radius: 3.5 });
+    expect(editor.execute({ kind: 'remove-spawn-zone', zoneId: 'zone-1' }).changed).toBe(false);
+    expect(editor.historySize().undo).toBe(1);
+    expect(editor.undo()).toBe(true);
+    expect(editor.getDraft().spawnZones).toBeUndefined();
+    expect(editor.compile().encounters[0]?.spawnZone).toEqual({ x: -11, z: 0, radius: 4 });
+    expect(editor.redo()).toBe(true);
+    expect(parseDungeon(editor.getDraft()).ok).toBe(true);
+  });
+
+  it('bounds new zones and lets authors reorder groups without changing their zones', () => {
+    const editor = session();
+    const before = editor.getDraft().encounters;
+    editor.execute({
+      kind: 'add-spawn-zone',
+      zone: { id: 'new-zone', x: 200, z: -200, radius: 2 },
+    });
+    expect(editor.getDraft().spawnZones?.at(-1)).toEqual({
+      id: 'new-zone',
+      x: 20,
+      z: -14,
+      radius: 2,
+    });
+    editor.execute({ kind: 'remove-spawn-zone', zoneId: 'new-zone' });
+    editor.execute({ kind: 'move-encounter', encounterId: before[1]!.id, offset: -1 });
+    expect(editor.getDraft().encounters.slice(0, 2)).toEqual([before[1], before[0]]);
+    editor.undo();
+    expect(editor.getDraft().encounters).toEqual(before);
+  });
   it('moves a placement on the 0.5 grid and restores exact JSON on undo', () => {
     const editor = session();
     const before = JSON.stringify(editor.getDraft());

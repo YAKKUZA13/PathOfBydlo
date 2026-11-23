@@ -1,6 +1,7 @@
 ﻿import {
   clamp,
   hashData,
+  templateForDungeon,
   type CompiledDungeon,
   type ContentCatalog,
   type DungeonDefinitionV1,
@@ -13,9 +14,26 @@
 import { compileDungeon, validateDungeon } from '@arpg/game-dungeon';
 
 export const GRID_SNAP = 0.5;
+export const SPAWN_ZONE_LIMIT = 6;
+type SpawnZone = NonNullable<DungeonDefinitionV1['spawnZones']>[number];
 
 export function snapToGrid(value: number, step = GRID_SNAP): number {
   return Math.round(value / step) * step;
+}
+
+export function fitEditorPoint(
+  x: number,
+  z: number,
+  bounds: { minX: number; minZ: number; maxX: number; maxZ: number },
+  margin = 0,
+): { x: number; z: number } {
+  const fit = (value: number, min: number, max: number) =>
+    clamp(
+      snapToGrid(value),
+      Math.ceil((min + margin) / GRID_SNAP) * GRID_SNAP,
+      Math.floor((max - margin) / GRID_SNAP) * GRID_SNAP,
+    );
+  return { x: fit(x, bounds.minX, bounds.maxX), z: fit(z, bounds.minZ, bounds.maxZ) };
 }
 
 export function normalizeRotation(rotation: number): 0 | 90 | 180 | 270 {
@@ -39,6 +57,13 @@ export type EditorCommand =
   | { readonly kind: 'remove-placement'; readonly placementId: string }
   | { readonly kind: 'set-spawn'; readonly position: readonly [number, number, number] }
   | { readonly kind: 'set-exit'; readonly position: readonly [number, number, number] }
+  | { readonly kind: 'add-spawn-zone'; readonly zone: SpawnZone }
+  | {
+      readonly kind: 'update-spawn-zone';
+      readonly zoneId: string;
+      readonly patch: Partial<Omit<SpawnZone, 'id'>>;
+    }
+  | { readonly kind: 'remove-spawn-zone'; readonly zoneId: string }
   | { readonly kind: 'add-encounter'; readonly encounter: EncounterDefinitionV1 }
   | {
       readonly kind: 'update-encounter';
@@ -46,6 +71,7 @@ export type EditorCommand =
       readonly patch: Partial<EncounterDefinitionV1>;
     }
   | { readonly kind: 'remove-encounter'; readonly encounterId: string }
+  | { readonly kind: 'move-encounter'; readonly encounterId: string; readonly offset: -1 | 1 }
   | {
       readonly kind: 'set-boss-ability';
       readonly slot: 0 | 1 | 2;
@@ -133,6 +159,44 @@ export function applyEditorCommand(
         ...draft,
         exit: { position: [snapToGrid(command.position[0]), 0, snapToGrid(command.position[2])] },
       };
+    case 'add-spawn-zone':
+    case 'update-spawn-zone':
+    case 'remove-spawn-zone': {
+      const template = templateForDungeon(draft, catalog);
+      if (!template) return draft;
+      const zones = template.spawnZones;
+      if (command.kind === 'remove-spawn-zone') {
+        if (
+          !zones.some((zone) => zone.id === command.zoneId) ||
+          draft.encounters.some((encounter) => encounter.spawnZoneId === command.zoneId)
+        )
+          return draft;
+        return { ...draft, spawnZones: zones.filter((zone) => zone.id !== command.zoneId) };
+      }
+      const index =
+        command.kind === 'add-spawn-zone'
+          ? -1
+          : zones.findIndex((zone) => zone.id === command.zoneId);
+      const before = zones[index];
+      if (
+        command.kind === 'add-spawn-zone' &&
+        (zones.length >= SPAWN_ZONE_LIMIT || zones.some((zone) => zone.id === command.zone.id))
+      )
+        return draft;
+      if (command.kind === 'update-spawn-zone' && !before) return draft;
+      const values =
+        command.kind === 'add-spawn-zone' ? command.zone : { ...before!, ...command.patch };
+      if (![values.x, values.z, values.radius].every(Number.isFinite)) return draft;
+      const radius = clamp(snapToGrid(values.radius), 2, 5);
+      const zone = {
+        id: values.id,
+        ...fitEditorPoint(values.x, values.z, template.bounds, radius),
+        radius,
+      };
+      if (before && before.x === zone.x && before.z === zone.z && before.radius === zone.radius)
+        return draft;
+      return { ...draft, spawnZones: index < 0 ? [...zones, zone] : replace(zones, index, zone) };
+    }
     case 'add-encounter': {
       if (draft.encounters.some((e) => e.id === command.encounter.id)) return draft;
       return { ...draft, encounters: [...draft.encounters, command.encounter] };
@@ -156,6 +220,14 @@ export function applyEditorCommand(
     }
     case 'remove-encounter':
       return { ...draft, encounters: draft.encounters.filter((e) => e.id !== command.encounterId) };
+    case 'move-encounter': {
+      const index = draft.encounters.findIndex((e) => e.id === command.encounterId);
+      const next = index + command.offset;
+      if (index < 0 || next < 0 || next >= draft.encounters.length) return draft;
+      const encounters = [...draft.encounters];
+      [encounters[index], encounters[next]] = [encounters[next]!, encounters[index]!];
+      return { ...draft, encounters };
+    }
     case 'set-boss-ability': {
       const selected = [...draft.boss.selectedAbilityIds] as [string, string, string];
       selected[command.slot] = command.abilityId;
@@ -283,6 +355,7 @@ export class EditorSession {
   private readonly catalog: ContentCatalog;
   private readonly authorId: string;
   private readonly maxHistory: number;
+  private cachedValidation?: ValidationResult;
 
   constructor(draft: DungeonDefinitionV1, options: EditorSessionOptions) {
     this.draft = JSON.parse(JSON.stringify(draft)) as DungeonDefinitionV1;
@@ -314,7 +387,8 @@ export class EditorSession {
     this.undoStack.push({ command, before, after });
     if (this.undoStack.length > this.maxHistory) this.undoStack.shift();
     this.redoStack.length = 0;
-    const validation = validateDungeon(after, this.catalog);
+    this.cachedValidation = undefined;
+    const validation = this.validate();
     return {
       changed: true,
       diagnostics: validation.diagnostics.filter((d) => d.severity === 'error'),
@@ -325,6 +399,7 @@ export class EditorSession {
     const entry = this.undoStack.pop();
     if (!entry) return false;
     this.draft = entry.before;
+    this.cachedValidation = undefined;
     this.redoStack.push(entry);
     return true;
   }
@@ -333,6 +408,7 @@ export class EditorSession {
     const entry = this.redoStack.pop();
     if (!entry) return false;
     this.draft = entry.after;
+    this.cachedValidation = undefined;
     this.undoStack.push(entry);
     return true;
   }
@@ -350,7 +426,7 @@ export class EditorSession {
   }
 
   validate(): ValidationResult {
-    return validateDungeon(this.draft, this.catalog);
+    return (this.cachedValidation ??= validateDungeon(this.draft, this.catalog));
   }
 
   compile(): CompiledDungeon {
@@ -364,6 +440,7 @@ export class EditorSession {
 
   replaceDraft(draft: DungeonDefinitionV1): void {
     this.draft = JSON.parse(JSON.stringify(draft)) as DungeonDefinitionV1;
+    this.cachedValidation = undefined;
     this.undoStack.length = 0;
     this.redoStack.length = 0;
   }

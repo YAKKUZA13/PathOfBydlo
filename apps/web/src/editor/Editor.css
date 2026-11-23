@@ -1,0 +1,475 @@
+.workshop-view {
+  --editor-bg: #171c20;
+  --editor-panel: #1e262b;
+  --editor-control: #263239;
+  --editor-line: #465258;
+  --editor-accent: #a2ded1;
+  --editor-text: #eee9df;
+  --editor-muted: #b7c2c4;
+  color: var(--editor-text);
+}
+
+body:has(.workshop-view) {
+  background: radial-gradient(ellipse at 48% 0%, #232e31, #141a1e 67%);
+}
+
+body:has(.workshop-view) .app-header {
+  background: #1b252a;
+  border-color: #344247;
+}
+
+body:has(.workshop-view) .app-header nav a[aria-current='page'] {
+  border-color: #9bdacc;
+}
+
+.workshop-view :is(button, input, select) {
+  background-color: var(--editor-control);
+  color: var(--editor-text);
+  border-color: var(--editor-line);
+  border-radius: 4px;
+}
+
+.workshop-view button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  border-color: var(--editor-accent);
+  background-color: #35494d;
+}
+
+.workshop-view :is(button, input, select, a, summary):focus-visible {
+  outline-color: var(--editor-accent);
+}
+
+.workshop-view button.primary {
+  background: #abd8c8;
+  border-color: #c5f0e2;
+  color: #142925;
+  font-weight: 700;
+}
+
+.workshop-view button.primary:hover:not(:disabled) {
+  background: #c4eadc;
+}
+
+.workshop-bar,
+.workshop-title,
+.workshop-actions,
+.editor-history,
+.editor-toolbar,
+.editor-segment,
+.editor-inline-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.workshop-bar {
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin: 0 0 14px;
+}
+
+.workshop-title a {
+  padding: 8px 2px;
+  color: var(--editor-accent);
+}
+
+.workshop-title input.title-input {
+  min-width: 0;
+  width: clamp(168px, 22vw, 320px);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.save-pill {
+  color: var(--editor-muted);
+  font-size: 12px;
+}
+
+.save-pill[data-dirty='true'] {
+  color: #e5c391;
+}
+
+.editor-history {
+  gap: 3px;
+}
+
+.editor-history button {
+  width: 37px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.workshop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 345px);
+  align-items: start;
+  gap: 12px;
+}
+
+.editor-canvas-column,
+.workshop-view .inspector {
+  min-width: 0;
+  border: 1px solid var(--editor-line);
+  border-radius: 5px;
+  background: var(--editor-panel);
+}
+
+.editor-toolbar {
+  justify-content: space-between;
+  padding: 8px 9px;
+}
+
+.editor-segment {
+  gap: 4px;
+}
+
+.editor-toolbar button,
+.editor-segment button,
+.editor-inline-actions button {
+  min-height: 35px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.workshop-view .editor-stage {
+  height: clamp(378px, calc(100dvh - 305px), 650px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-block: 1px solid var(--editor-line);
+  background: var(--editor-bg);
+}
+
+.editor-stage[data-busy='true'] {
+  pointer-events: none;
+}
+
+.editor-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+
+.editor-stage[data-mode='pan'] canvas {
+  cursor: grab;
+}
+
+.editor-stage[data-mode='pan'] canvas:active {
+  cursor: grabbing;
+}
+
+.editor-stage:is([data-mode='place'], [data-mode='zone'], [data-mode='relocate']) canvas {
+  cursor: crosshair;
+}
+
+.editor-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.editor-marker {
+  --marker-color: #9ce4d6;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 0;
+  white-space: nowrap;
+  color: var(--marker-color);
+}
+
+.editor-marker:not([style]) {
+  visibility: hidden;
+}
+
+.editor-marker[data-kind='spawn'] {
+  --marker-color: #b4e9a2;
+}
+
+.editor-marker[data-kind='exit'] {
+  --marker-color: #e3b4fb;
+}
+
+.editor-marker[data-active='true'] {
+  --marker-color: #ffdbaf;
+  z-index: 1;
+}
+
+.editor-marker i {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  left: 0;
+  top: 0;
+  border: 2px solid var(--marker-color);
+  background: #202428;
+  box-shadow:
+    0 0 0 2px #15191d,
+    0 0 10px #141a215c;
+}
+
+.editor-marker > span {
+  position: absolute;
+  transform: translateX(-50%);
+  left: 0;
+  bottom: 12px;
+  border: 1px solid #526369;
+  border-radius: 2px;
+  padding: 1px 5px;
+  background: #152027e8;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.editor-hint,
+.editor-view-error {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 7px;
+  margin: 0;
+  background: #182127ec;
+  border-radius: 2px;
+  color: #dce5e4;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.editor-view-error {
+  color: #f4c2b9;
+}
+
+.editor-map-footer {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  color: var(--editor-muted);
+  font-size: 12px;
+}
+
+.editor-map-footer label {
+  margin: 0;
+}
+
+.editor-arena-key::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border: 2px solid #d77d8b;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+
+.editor-palette {
+  border-top: 1px solid var(--editor-line);
+  padding: 10px;
+}
+
+.editor-inspector-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.editor-inspector-heading h2 {
+  margin: 0;
+}
+
+.editor-inspector-heading > span {
+  color: var(--editor-muted);
+  font-size: 12px;
+}
+
+.workshop-view .palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 6px;
+}
+
+.workshop-view .palette-item {
+  justify-content: start;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 67px;
+  gap: 2px;
+  padding: 3px 5px;
+  font-size: 11px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.workshop-view .palette-item img {
+  width: 39px;
+  height: 39px;
+  object-fit: contain;
+}
+
+.workshop-view .inspector {
+  padding: 12px;
+}
+
+.inspector-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--editor-line);
+  margin: 0 0 13px;
+  padding-bottom: 8px;
+}
+
+.inspector-tabs button {
+  min-height: 35px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
+.inspector-tabs button[aria-selected='true'] {
+  border-color: #9bdacc;
+  background: #3b5152;
+}
+
+.workshop-view h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.workshop-view .coord-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.editor-context,
+.editor-encounter {
+  margin: 8px 0;
+  background: #1a2227;
+  padding: 8px;
+  border: 1px solid #3d4c51;
+  border-radius: 4px;
+}
+
+.editor-context > h3 {
+  margin: 0;
+}
+
+.editor-encounter.linked {
+  border-color: #789a95;
+}
+
+.editor-encounter summary,
+.editor-advanced summary {
+  cursor: pointer;
+  min-height: 30px;
+  padding: 4px 0;
+}
+
+.editor-encounter summary > span {
+  color: var(--editor-muted);
+  margin-left: 5px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.editor-advanced {
+  margin: 8px 0;
+}
+
+.editor-advanced > summary {
+  color: var(--editor-accent);
+}
+
+.editor-group-heading {
+  margin-top: 16px;
+}
+
+.editor-add-zone {
+  margin-top: 6px;
+}
+
+.workshop-view .editor-danger,
+.editor-errors {
+  color: #f1b7b0;
+}
+
+.editor-errors {
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.workshop-view .editor-validation-ok {
+  color: #b5e2bb;
+}
+
+.editor-check-actions {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.workshop-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  padding: 10px 0;
+  font-size: 12px;
+  color: var(--editor-muted);
+}
+
+@media (max-width: 860px) {
+  .workshop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workshop-view .editor-stage {
+    height: clamp(284px, 45dvh, 540px);
+    scroll-margin-block: 55px 14px;
+  }
+
+  .editor-toolbar button,
+  .editor-segment button,
+  .editor-inline-actions button,
+  .inspector-tabs button {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 600px) {
+  .editor-marker > span[data-compact] {
+    font-size: 0;
+    padding-inline: 4px;
+  }
+
+  .editor-marker > span[data-compact]::after {
+    content: attr(data-compact);
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 385px) {
+  .editor-toolbar {
+    gap: 5px;
+  }
+
+  .editor-toolbar button {
+    padding-inline: 5px;
+  }
+
+  .workshop-view .palette-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

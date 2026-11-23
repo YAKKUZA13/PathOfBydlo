@@ -376,56 +376,6 @@ dd {
 .section-block {
   margin-top: 30px;
 }
-.hero-layout {
-  display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 20px;
-}
-.hero-layout .panel {
-  min-width: 0;
-}
-.passive-scroll {
-  overflow: auto;
-}
-.passive-tree {
-  position: relative;
-  width: 600px;
-  height: 520px;
-}
-.passive-tree svg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.passive-tree line {
-  stroke: #536476;
-  stroke-width: 2;
-}
-.passive-tree button {
-  position: absolute;
-  width: 100px;
-  height: 64px;
-  display: flex;
-  flex-direction: column;
-  font-size: 11px;
-  padding: 5px;
-  background: #293443;
-  gap: 2px;
-}
-.passive-tree .allocated {
-  border-color: var(--accent);
-  background: #314e59;
-}
-.passive-tree button strong {
-  font-size: 11px;
-  line-height: 1.3;
-}
-.stat-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 20px;
-}
-.inventory-list,
 .map-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -499,53 +449,6 @@ th {
 .report-form textarea {
   margin-bottom: 10px;
 }
-/* Editor uses a working viewport, a catalogue, and a fixed-width inspector. */
-.workshop-head,
-.workshop-bar {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: start;
-  margin-bottom: 20px;
-}
-.workshop-head h1 {
-  font-size: 25px;
-}
-.workshop-title {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.workshop-title .title-input {
-  width: 260px;
-  font-size: 17px;
-  font-weight: 600;
-}
-.workshop-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.workshop-actions label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0;
-}
-.workshop-actions label select {
-  width: 110px;
-}
-.save-pill {
-  padding: 4px 7px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-}
-.save-pill.error {
-  color: var(--danger);
-}
 .draft-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -564,167 +467,12 @@ th {
   font-family: var(--mono);
   font-size: 11px;
 }
-.workshop-grid {
-  display: grid;
-  grid-template-columns: 190px minmax(340px, 1fr) 320px;
-  gap: 12px;
-  height: calc(100vh - 240px);
-  min-height: 550px;
-}
-.palette,
-.inspector {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 14px;
-  overflow: auto;
-}
-.panel-head h2 {
-  font-size: 16px;
-}
-.palette-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.palette-item {
-  padding: 8px;
-  flex-direction: column;
-  min-width: 0;
-  font-size: 11px;
-}
-.palette-item img {
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-}
-.palette-item.active,
-.palette-item[aria-pressed='true'] {
-  border-color: var(--accent);
-}
-.palette p {
-  font-size: 12px;
-}
-.mini-list {
-  list-style: none;
-  padding: 0;
-  margin: 8px 0;
-}
-.mini-list li {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 12px;
-  border-bottom: 1px solid var(--line);
-  padding: 8px 0;
-  color: var(--muted);
-}
-.mini-list li.chosen {
-  color: var(--accent);
-}
-.viewport-wrap,
-.editor-viewport,
-.editor-stage {
-  position: relative;
-  min-width: 0;
-  height: 100%;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #121822;
-}
-.editor-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  touch-action: none;
-}
-.viewport-legend,
-.viewport-status,
-.viewport-hint {
-  position: absolute;
-  padding: 7px 10px;
-  font-size: 11px;
-  pointer-events: none;
-  background: #171c25dd;
-  z-index: 2;
-}
-.viewport-legend {
-  left: 10px;
-  top: 10px;
-  display: flex;
-  gap: 10px;
-}
-.viewport-status,
-.viewport-hint {
-  left: 10px;
-  bottom: 10px;
-}
-.inspector .panel {
-  padding: 14px;
-  margin-bottom: 12px;
-  background: transparent;
-}
-.inspector-tabs {
-  display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.inspector-tabs button {
-  padding: 6px;
-  font-size: 11px;
-  min-height: 28px;
-}
-.inspector-tabs .active {
-  background: #3b5261;
-  border-color: var(--accent);
-}
-.inspector label {
-  font-size: 12px;
-}
-.inspector dl {
-  font-size: 12px;
-}
-.coord-grid,
-.field-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.encounter-row {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.encounter-row > button {
-  margin-top: 8px;
-}
-.workshop-status {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 10px 0;
-  font-size: 11px;
-  flex-wrap: wrap;
-}
-.diagnostic-row {
-  padding: 10px;
-  border-bottom: 1px solid var(--line);
-  font-size: 12px;
-}
-.diagnostic-row.error {
-  color: var(--danger);
-}
 .badge,
 .tag {
   padding: 3px 6px;
   border: 1px solid var(--line);
   border-radius: 3px;
   font-size: 11px;
-}
-.rule-card {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
 }
 /* Combat occupies the viewport. Every overlay owns a bounded area. */
 body:has(.play-view) .app-header {
@@ -1042,19 +790,6 @@ body:has(.play-view) .app-main {
   .account span {
     display: none;
   }
-  .workshop-grid {
-    grid-template-columns: 150px minmax(280px, 1fr) 280px;
-  }
-  .workshop-bar {
-    flex-direction: column;
-    gap: 12px;
-  }
-  .workshop-grid {
-    height: calc(100vh - 295px);
-  }
-  .hero-layout {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
   .app-main {
     padding: 24px 20px 40px;
   }
@@ -1106,46 +841,10 @@ body:has(.play-view) .app-main {
     min-width: 130px;
     flex: 1;
   }
-  .hero-layout,
   .settings-grid,
   .dungeon-layout,
   .ledger-columns {
     grid-template-columns: 1fr;
-  }
-  .workshop-grid {
-    height: auto;
-    grid-template-columns: 1fr;
-    min-height: 0;
-  }
-  .palette {
-    max-height: 200px;
-  }
-  .palette-grid {
-    display: flex;
-    overflow: auto;
-  }
-  .palette-item {
-    min-width: 90px;
-  }
-  .palette > .mini-list {
-    display: none;
-  }
-  .editor-stage,
-  .editor-viewport,
-  .viewport-wrap {
-    height: 380px;
-  }
-  .inspector {
-    max-height: none;
-  }
-  .workshop-title .title-input {
-    width: 210px;
-  }
-  .workshop-actions {
-    gap: 6px;
-  }
-  .workshop-actions .button {
-    font-size: 12px;
   }
   .auth-page {
     padding: 20px 0;
@@ -1236,34 +935,4 @@ fieldset {
   padding: 0;
   margin: 0;
   min-width: 0;
-}
-.editor-stage > canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  touch-action: none;
-}
-.editor-hint {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  max-width: 95%;
-  background: #171c25df;
-  padding: 6px 10px;
-  font-size: 11px;
-  pointer-events: none;
-}
-.selection-bar {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  display: flex;
-  gap: 8px;
-}
-.selection-bar button {
-  font-size: 11px;
-}
-.workshop-view[aria-busy='true'] .palette {
-  pointer-events: none;
-  opacity: 0.6;
 }
