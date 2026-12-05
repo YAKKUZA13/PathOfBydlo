@@ -30,6 +30,8 @@ import { Rng, SIM_HZ } from '@arpg/game-domain';
 import { CharacterLibrary } from './characters';
 import type { CharacterPresentationAnimator } from './animation';
 import { PrefabMeshCache } from './prefabs';
+import { createMissile, HandWeapon } from './combat-meshes';
+import { combatClip, combatClipTime, missileKind, weaponForSkill } from './combat-visuals';
 
 const DAMAGE_COLORS: Record<DamageType, Color3> = {
   physical: Color3.FromHexString('#cbb9a0'),
@@ -85,6 +87,7 @@ export interface GameRendererOptions {
   readonly diagnostics?: boolean;
   readonly reducedMotion?: boolean;
   readonly cosmeticId?: string;
+  readonly basicSkillId?: string;
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
   readonly dungeon: CompiledDungeon;
@@ -98,6 +101,19 @@ interface RigEntry {
   archetypeId: string;
   animator: CharacterPresentationAnimator;
   hurtTint: boolean;
+  weapon?: HandWeapon;
+  departing?: EntitySnapshot;
+  deathRemaining?: number;
+}
+
+interface ProjectileView {
+  mesh: Mesh;
+  launch?: { tick: Tick; offset: Vector3 };
+}
+
+interface ActionCue {
+  id: string;
+  tick: Tick;
 }
 
 interface EffectParticle {
@@ -128,11 +144,14 @@ export class GameRenderer {
   private readonly library: CharacterLibrary;
   private readonly prefabs = new PrefabMeshCache();
   private readonly rigs = new Map<EntityId, RigEntry>();
-  private readonly projectiles = new Map<EntityId, Mesh>();
+  private readonly projectiles = new Map<EntityId, ProjectileView>();
   private readonly zones = new Map<EntityId, Mesh>();
   private readonly telegraphs = new Map<string, TelegraphEntry>();
   private readonly destructibleMeshes = new Map<string, Mesh[]>();
   private readonly particles: EffectParticle[] = [];
+  private readonly attackTraces: { mesh: Mesh; remaining: number }[] = [];
+  private readonly actions = new Map<string, ActionCue>();
+  private readonly hitActors = new Set<EntityId>();
   private readonly materialCache = new Map<string, StandardMaterial>();
   private readonly options: GameRendererOptions;
   private instrumentation: EngineInstrumentation | null = null;
@@ -143,6 +162,7 @@ export class GameRenderer {
 
   private previous: FrameSnapshot | null = null;
   private current: FrameSnapshot | null = null;
+  private cueTick = -1;
   private snapshotAt = 0;
   private renderTime = 0;
   private shake = 0;
@@ -724,11 +744,7 @@ export class GameRenderer {
 
   resize(): void {
     this.engine.resize();
-    const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
-    this.camera.orthoTop = this.viewHeight / 2;
-    this.camera.orthoBottom = -this.viewHeight / 2;
-    this.camera.orthoLeft = (-this.viewHeight * aspect) / 2;
-    this.camera.orthoRight = (this.viewHeight * aspect) / 2;
+    this.stage.setViewHeight(this.viewHeight);
   }
 
   setViewHeight(height: number): void {
@@ -739,6 +755,7 @@ export class GameRenderer {
   pushSnapshot(snapshot: FrameSnapshot): void {
     this.previous = this.current;
     this.current = snapshot;
+    this.cueTick = -1;
     this.snapshotAt = performance.now();
     this.syncEntities(snapshot);
   }
@@ -774,25 +791,39 @@ export class GameRenderer {
               archetypeId: characterId,
               animator: template.createAnimator(),
               hurtTint: false,
+              weapon:
+                entity.kind === 'player' && !entity.form
+                  ? new HandWeapon(
+                      this.scene,
+                      this.material.bind(this),
+                      (mesh) => this.stage.addMesh(mesh, true),
+                      (mesh) => this.stage.removeMesh(mesh),
+                    )
+                  : undefined,
             });
           } catch (error) {
             // eslint-disable-next-line no-console
             console.warn('[renderer] failed to instantiate rig', characterId, error);
           }
         }
+        const entry = this.rigs.get(entity.id);
+        if (entry && entity.hp > 0) {
+          entry.departing = undefined;
+          entry.deathRemaining = undefined;
+        }
       }
       if (entity.kind === 'projectile') {
         present.add(entity.id);
         if (!this.projectiles.has(entity.id)) {
-          const mesh = MeshBuilder.CreateSphere(
-            `proj:${entity.id}`,
-            { diameter: (entity.projectile?.radius ?? 0.3) * 2.4, segments: 6 },
+          const mesh = createMissile(
             this.scene,
+            `proj:${entity.id}`,
+            missileKind(entity.archetypeId, entity.projectile?.damageType),
+            this.projectileColor(entity),
+            this.material.bind(this),
           );
-          mesh.material = this.material(this.projectileColor(entity), 0.95, true);
-          mesh.position.set(entity.pose.position.x, this.floorY + 0.9, entity.pose.position.z);
-          mesh.isPickable = false;
-          this.projectiles.set(entity.id, mesh);
+          mesh.position.copyFrom(this.flightPosition(entity));
+          this.projectiles.set(entity.id, { mesh });
         }
       }
       if (entity.kind === 'effect' && entity.zone) {
@@ -821,12 +852,11 @@ export class GameRenderer {
 
     for (const [id, entry] of [...this.rigs.entries()]) {
       if (present.has(id)) continue;
-      this.releaseRig(entry);
-      this.rigs.delete(id);
+      entry.departing ??= this.previous?.entities.find((entity) => entity.id === id);
     }
-    for (const [id, mesh] of [...this.projectiles.entries()]) {
+    for (const [id, projectile] of [...this.projectiles.entries()]) {
       if (present.has(id)) continue;
-      mesh.dispose();
+      projectile.mesh.dispose();
       this.projectiles.delete(id);
     }
     for (const [id, mesh] of [...this.zones.entries()]) {
@@ -850,7 +880,90 @@ export class GameRenderer {
     return type ? DAMAGE_COLORS[type] : DAMAGE_COLORS.chaos;
   }
 
+  private flightPosition(entity: EntitySnapshot): Vector3 {
+    const { x, y, z } = entity.pose.position;
+    const kind = missileKind(entity.archetypeId, entity.projectile?.damageType);
+    const lead = kind === 'arrow' ? 0.63 : kind === 'bolt' ? 0.46 : 0;
+    return new Vector3(x - entity.pose.facing.x * lead, y, z - entity.pose.facing.z * lead);
+  }
+
+  private placeLaunch(event: Extract<CombatEvent, { kind: 'ProjectileSpawned' }>): void {
+    const source =
+      this.entityAt(event.sourceId) ??
+      this.previous?.entities.find((entity) => entity.id === event.sourceId);
+    const entry = this.rigs.get(event.sourceId);
+    const projectile = this.entityAt(event.projectileId);
+    const view = this.projectiles.get(event.projectileId);
+    if (!source || !entry || !projectile || !view) return;
+
+    const id = projectile.archetypeId;
+    const clip = combatClip(source, entry.archetypeId, this.options.catalog.skills[id], id);
+    const pose = clip && entry.animator.releasePose(clip);
+    const facing = source.pose.facing;
+    const yaw = Math.atan2(facing.x, facing.z);
+    entry.rig.root.position.set(source.pose.position.x, this.floorY, source.pose.position.z);
+    entry.rig.root.rotation.y = yaw;
+    if (pose) entry.rig.applyPose(pose);
+
+    const weapon = weaponForSkill(id);
+    const nock = entry.weapon?.update(weapon, entry.rig, yaw, 0.5);
+    const sockets = entry.rig.sockets;
+    const socket =
+      sockets.get('maw') ??
+      sockets.get('censer') ??
+      sockets.get('hand_l') ??
+      sockets.get('core') ??
+      sockets.get('heart') ??
+      sockets.get('anchor');
+    const origin = nock ?? socket?.computeWorldMatrix(true).getTranslation();
+    if (!origin) return;
+    view.launch = { tick: event.tick, offset: origin.subtract(this.flightPosition(projectile)) };
+    if (!nock) {
+      this.spawnBurst(origin.x, origin.z, this.projectileColor(projectile), 3, origin.y);
+    }
+  }
+
+  private showAttackTrace(event: Extract<CombatEvent, { kind: 'ActionActivated' }>): void {
+    const source =
+      this.entityAt(event.actorId) ??
+      this.previous?.entities.find((entity) => entity.id === event.actorId);
+    const id = this.actions.get(event.actionInstanceId)?.id ?? source?.action?.actionId;
+    const skill = id && this.options.catalog.skills[id];
+    if (!source || !skill) return;
+    const shape = skill.hit?.hitShape;
+    if (shape?.kind !== 'arcSector') return;
+
+    const { x, z } = source.pose.position;
+    const aimAngle = Math.atan2(source.pose.facing.x, source.pose.facing.z);
+    const width = Math.min(0.23, shape.radius * 0.07);
+    const height = this.floorY + (source.kind === 'boss' ? 0.34 : source.form ? 0.53 : 0.87);
+    const path = [[], []] as [Vector3[], Vector3[]];
+    const angle = (shape.angleDeg * Math.PI) / 180;
+    for (let i = 0; i <= 16; i++) {
+      const progress = i / 16;
+      const a = aimAngle + angle * (progress - 0.5);
+      const inner = shape.radius - width * Math.sin(progress * Math.PI);
+      path[0].push(new Vector3(x + Math.sin(a) * inner, height, z + Math.cos(a) * inner));
+      path[1].push(
+        new Vector3(x + Math.sin(a) * shape.radius, height + 0.025, z + Math.cos(a) * shape.radius),
+      );
+    }
+    const mesh = MeshBuilder.CreateRibbon(
+      'weapon-trace',
+      { pathArray: path, sideOrientation: Mesh.DOUBLESIDE },
+      this.scene,
+    );
+    mesh.material = this.material(
+      DAMAGE_COLORS[skill.hit?.damage[0]?.type ?? 'physical'],
+      0.63,
+      true,
+    );
+    mesh.isPickable = false;
+    this.attackTraces.push({ mesh, remaining: 0.14 });
+  }
+
   private releaseRig(entry: RigEntry): void {
+    entry.weapon?.dispose();
     for (const mesh of this.collectRigMeshes(entry.rig)) {
       try {
         this.stage.removeMesh(mesh);
@@ -868,7 +981,30 @@ export class GameRenderer {
   applyEvents(events: readonly CombatEvent[]): void {
     for (const event of events) {
       this.options.onEvent?.(event);
+      if (
+        event.kind === 'ActionActivated' ||
+        event.kind === 'ProjectileSpawned' ||
+        event.kind === 'DamageDealt'
+      )
+        this.cueTick = Math.max(this.cueTick, event.tick);
       switch (event.kind) {
+        case 'ActionStarted':
+          this.actions.set(event.actionInstanceId, { id: event.actionId, tick: event.tick });
+          break;
+        case 'ActionCancelled':
+          this.actions.delete(event.actionInstanceId);
+          break;
+        case 'ActionActivated':
+          this.showAttackTrace(event);
+          break;
+        case 'ProjectileSpawned':
+          this.placeLaunch(event);
+          break;
+        case 'EntityDied': {
+          const entry = this.rigs.get(event.entityId);
+          if (entry) entry.deathRemaining = 0.6;
+          break;
+        }
         case 'TelegraphStarted':
           this.spawnTelegraph(event);
           break;
@@ -876,14 +1012,16 @@ export class GameRenderer {
           this.removeTelegraph(event.actionInstanceId);
           break;
         case 'DamageDealt': {
-          const target = this.entityAt(event.targetId);
+          const target = this.entityAt(event.targetId) ?? this.rigs.get(event.targetId)?.departing;
           const position = target?.pose.position;
-          for (const type of event.damageTypes) {
+          if (this.rigs.has(event.targetId)) this.hitActors.add(event.targetId);
+          if (position) {
+            const type = event.damageTypes[0] ?? 'physical';
             this.spawnBurst(
-              position?.x ?? 0,
-              position?.z ?? 0,
+              position.x,
+              position.z,
               DAMAGE_COLORS[type] ?? DAMAGE_COLORS.physical,
-              event.critical ? 6 : 3,
+              event.critical ? 8 : 4,
             );
           }
           if (event.targetId === 'player') this.shake = Math.min(0.28, this.shake + 0.1);
@@ -907,7 +1045,7 @@ export class GameRenderer {
           break;
         }
         case 'ZoneSpawned':
-          this.spawnRing(event.tick, DAMAGE_COLORS.chaos);
+          this.spawnRing(event.tick, DAMAGE_COLORS.chaos, event.center);
           break;
         default:
           break;
@@ -983,7 +1121,13 @@ export class GameRenderer {
     this.telegraphs.delete(id);
   }
 
-  private spawnBurst(x: number, z: number, color: Color3, count: number): void {
+  private spawnBurst(
+    x: number,
+    z: number,
+    color: Color3,
+    count: number,
+    height = this.floorY + 0.8,
+  ): void {
     if (this.options.quality === 'low') count = Math.min(count, 2);
     for (let i = 0; i < count; i++) {
       if (this.particles.length > 70) break;
@@ -993,7 +1137,7 @@ export class GameRenderer {
         this.scene,
       );
       mesh.material = this.material(color, 0.9, true);
-      mesh.position.set(x, this.floorY + 0.8, z);
+      mesh.position.set(x, height, z);
       mesh.isPickable = false;
       const angle = (i / Math.max(1, count)) * Math.PI * 2 + this.renderTime;
       this.particles.push({
@@ -1007,7 +1151,7 @@ export class GameRenderer {
     }
   }
 
-  private spawnRing(tick: Tick, color: Color3): void {
+  private spawnRing(tick: Tick, color: Color3, point?: Vec2): void {
     if (this.particles.length > 64) return;
     const mesh = MeshBuilder.CreateTorus(
       'combo-ring',
@@ -1017,9 +1161,9 @@ export class GameRenderer {
     mesh.material = this.material(color, 0.7, true);
     const target = this.current?.entities.find((e) => e.id === 'player');
     mesh.position.set(
-      target?.pose.position.x ?? 0,
+      point?.x ?? target?.pose.position.x ?? 0,
       this.floorY + 0.6,
-      target?.pose.position.z ?? 0,
+      point?.z ?? target?.pose.position.z ?? 0,
     );
     mesh.isPickable = false;
     this.particles.push({ mesh, vx: 0, vz: 0, vy: 0, life: 0.35, maxLife: 0.35 });
@@ -1067,7 +1211,7 @@ export class GameRenderer {
     const dt = paused ? 0 : Math.min(0.05, this.engine.getDeltaTime() / 1000);
     if (this.options.reducedMotion) this.shake = 0;
     this.renderTime += dt;
-    const alpha =
+    const interpolated =
       this.previous && !paused
         ? Math.min(
             1,
@@ -1075,8 +1219,13 @@ export class GameRenderer {
               ((Math.max(1, (this.current?.tick ?? 0) - this.previous.tick) * 1000) / SIM_HZ),
           )
         : 1;
+    // Ranked updates contain several simulation ticks. Catch up to the latest
+    // contact in the batch so the visible release cannot lag behind its sound.
+    const span = Math.max(1, (this.current?.tick ?? 0) - (this.previous?.tick ?? 0));
+    const cueAlpha = (this.cueTick - (this.previous?.tick ?? 0)) / span;
+    const alpha = Math.min(1, Math.max(interpolated, cueAlpha));
     this.updateRigs(dt, alpha);
-    this.updateEffects(dt);
+    this.updateEffects(dt, alpha);
     this.updateCamera(dt);
     if (this.foregroundWalls.length) this.updateForegroundWalls(paused ? 1 : Math.min(1, dt * 12));
     this.updateGate();
@@ -1089,9 +1238,17 @@ export class GameRenderer {
   private updateRigs(dt: number, alpha: number): void {
     if (!this.current) return;
     const previous = this.previous;
-    for (const entity of this.current.entities) {
-      const entry = this.rigs.get(entity.id);
-      if (!entry) continue;
+    for (const [id, entry] of this.rigs) {
+      const current = this.current.entities.find((entity) => entity.id === id);
+      const dying = entry.deathRemaining !== undefined;
+      const entity = current ?? entry.departing;
+      if (!entity || (!current && !dying) || (entry.deathRemaining ?? 1) <= 0) {
+        this.releaseRig(entry);
+        this.rigs.delete(id);
+        this.hitActors.delete(id);
+        continue;
+      }
+      if (dying) entry.deathRemaining! -= dt;
       const prior = previous?.entities.find((e) => e.id === entity.id);
       const before =
         prior &&
@@ -1117,11 +1274,36 @@ export class GameRenderer {
         entity.dodgeStartTick === undefined
           ? undefined
           : Math.max(0, (renderTick - entity.dodgeStartTick) / SIM_HZ);
-      const frame = entry.animator.advance(entity, dt, {
+      const animationState = dying
+        ? { hp: 0, locomotion: 'idle' as const, action: undefined }
+        : entity;
+      const frame = entry.animator.advance(animationState, dt, {
         distance: dt && distance < 0.8 ? distance : 0,
         rollSeconds,
+        renderTick,
+        actionClip:
+          entity.action &&
+          combatClip(
+            entity,
+            entry.archetypeId,
+            this.options.catalog.skills[entity.action.actionId],
+            entity.action.actionId,
+          ),
+        hit: this.hitActors.delete(id),
       });
       entry.rig.applyPose(frame.pose);
+      const basic =
+        this.options.basicSkillId ?? this.options.catalog.classes[entity.archetypeId]?.basicSkillId;
+      const attackWeapon = weaponForSkill(entity.action?.actionId);
+      const held = attackWeapon ?? weaponForSkill(basic);
+      const phase =
+        frame.actionInstanceId && entity.action ? combatClipTime(entity.action, renderTick) : 1;
+      const yaw =
+        entry.rig.root.rotation.y +
+        (entity.action?.actionId === 'ranger.spear_sweep'
+          ? (Math.min(1, phase / 0.68) - 0.5) * 2.8
+          : 0);
+      entry.weapon?.update(dying ? undefined : held, entry.rig, yaw, phase);
       if (frame.hurt !== entry.hurtTint) {
         if (frame.hurt) entry.rig.setMaterialOverrides({ all: { tint: [1, 0.55, 0.55] } });
         else entry.rig.clearMaterialOverrides();
@@ -1130,7 +1312,7 @@ export class GameRenderer {
     }
   }
 
-  private updateEffects(dt: number): void {
+  private updateEffects(dt: number, alpha: number): void {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const particle = this.particles[i]!;
       particle.life -= dt;
@@ -1146,13 +1328,35 @@ export class GameRenderer {
       const scale = Math.max(0.05, particle.life / particle.maxLife);
       particle.mesh.scaling.setAll(scale);
     }
+    for (let i = this.attackTraces.length - 1; i >= 0; i--) {
+      const trace = this.attackTraces[i]!;
+      trace.remaining -= dt;
+      if (trace.remaining <= 0) {
+        trace.mesh.dispose();
+        this.attackTraces.splice(i, 1);
+      } else trace.mesh.visibility = Math.min(1, trace.remaining / 0.07);
+    }
     if (this.current) {
+      const previousTick = this.previous?.tick ?? this.current.tick;
+      const renderTick = previousTick + (this.current.tick - previousTick) * alpha;
       for (const entity of this.current.entities) {
         if (!entity.projectile) continue;
-        const mesh = this.projectiles.get(entity.id);
-        if (mesh)
-          mesh.position.set(entity.pose.position.x, this.floorY + 0.9, entity.pose.position.z);
+        const view = this.projectiles.get(entity.id);
+        if (!view) continue;
+        const prior = this.previous?.entities.find((candidate) => candidate.id === entity.id);
+        const logical = this.flightPosition(entity);
+        if (prior) Vector3.LerpToRef(this.flightPosition(prior), logical, alpha, logical);
+        view.mesh.setEnabled(!view.launch || renderTick >= view.launch.tick);
+        if (view.launch) {
+          const age = Math.max(0, renderTick - view.launch.tick);
+          logical.addInPlace(view.launch.offset.scale(Math.max(0, 1 - age / 9)));
+          if (age >= 9) view.launch = undefined;
+        }
+        view.mesh.position.copyFrom(logical);
+        view.mesh.rotation.y = Math.atan2(entity.pose.facing.x, entity.pose.facing.z);
       }
+      for (const [id, cue] of this.actions)
+        if (this.current.tick - cue.tick > SIM_HZ * 8) this.actions.delete(id);
     }
   }
 
@@ -1298,7 +1502,7 @@ export class GameRenderer {
     this.instrumentation = null;
     for (const entry of this.rigs.values()) this.releaseRig(entry);
     this.rigs.clear();
-    for (const mesh of this.projectiles.values()) mesh.dispose();
+    for (const projectile of this.projectiles.values()) projectile.mesh.dispose();
     this.projectiles.clear();
     for (const mesh of this.zones.values()) mesh.dispose();
     this.zones.clear();
@@ -1308,6 +1512,10 @@ export class GameRenderer {
     this.destructibleMeshes.clear();
     for (const particle of this.particles) particle.mesh.dispose();
     this.particles.length = 0;
+    for (const trace of this.attackTraces) trace.mesh.dispose();
+    this.attackTraces.length = 0;
+    this.actions.clear();
+    this.hitActors.clear();
     this.prefabs.dispose();
     this.library.dispose();
     this.cosmetic?.dispose();

@@ -105,6 +105,76 @@
             2
           ],
           "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -4,
+            10,
+            0
+          ],
+          "max": [
+            -2,
+            13,
+            3
+          ],
+          "color": "ashDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            2,
+            10,
+            0
+          ],
+          "max": [
+            4,
+            13,
+            3
+          ],
+          "color": "ashDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -2,
+            12,
+            -2
+          ],
+          "max": [
+            2,
+            13,
+            0
+          ],
+          "color": "ashDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -1,
+            13,
+            -2
+          ],
+          "max": [
+            1,
+            15,
+            -1
+          ],
+          "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -1,
+            13,
+            1
+          ],
+          "max": [
+            1,
+            15,
+            2
+          ],
+          "color": "bone"
         }
       ]
     },
@@ -172,6 +242,48 @@
             7
           ],
           "color": "ember"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -2,
+            12,
+            4
+          ],
+          "max": [
+            -1,
+            15,
+            6
+          ],
+          "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            1,
+            12,
+            4
+          ],
+          "max": [
+            2,
+            15,
+            6
+          ],
+          "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -2,
+            10,
+            7
+          ],
+          "max": [
+            2,
+            11,
+            9
+          ],
+          "color": "ashDark"
         }
       ]
     },
@@ -236,6 +348,34 @@
             4
           ],
           "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -7,
+            0,
+            3
+          ],
+          "max": [
+            -6,
+            2,
+            5
+          ],
+          "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -6,
+            0,
+            3
+          ],
+          "max": [
+            -5,
+            1,
+            5
+          ],
+          "color": "bone"
         }
       ]
     },
@@ -298,6 +438,34 @@
             7,
             2,
             4
+          ],
+          "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            6,
+            0,
+            3
+          ],
+          "max": [
+            7,
+            2,
+            5
+          ],
+          "color": "bone"
+        },
+        {
+          "kind": "box",
+          "min": [
+            5,
+            0,
+            3
+          ],
+          "max": [
+            6,
+            1,
+            5
           ],
           "color": "bone"
         }
@@ -741,7 +909,7 @@
             {
               "time": 0,
               "rotation": [
-                -0.3,
+                -0.36,
                 0,
                 0
               ],
@@ -754,7 +922,7 @@
             {
               "time": 0.4,
               "rotation": [
-                0.3,
+                0.36,
                 0,
                 0
               ],
@@ -767,7 +935,7 @@
             {
               "time": 0.8,
               "rotation": [
-                -0.3,
+                -0.36,
                 0,
                 0
               ],
@@ -786,7 +954,7 @@
             {
               "time": 0,
               "rotation": [
-                0.3,
+                0.36,
                 0,
                 0
               ],
@@ -799,7 +967,7 @@
             {
               "time": 0.4,
               "rotation": [
-                -0.3,
+                -0.36,
                 0,
                 0
               ],
@@ -812,7 +980,7 @@
             {
               "time": 0.8,
               "rotation": [
-                0.3,
+                0.36,
                 0,
                 0
               ],
@@ -1516,6 +1684,342 @@
             },
             {
               "time": 0.55,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claw-rake",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "part": "spine",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.38,
+              "rotation": [
+                -0.28,
+                0.37,
+                0.13
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.43,
+                -0.5,
+                -0.14
+              ],
+              "translation": [
+                0,
+                -0.3,
+                2
+              ]
+            },
+            {
+              "time": 0.7,
+              "rotation": [
+                0.2,
+                -0.34,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "upperArmR",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.36,
+              "rotation": [
+                -0.72,
+                0.35,
+                1
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -1.52,
+                -0.84,
+                0.13
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.67,
+              "rotation": [
+                -0.65,
+                -1.05,
+                0.04
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "forearmR",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.37,
+              "rotation": [
+                -0.65,
+                0,
+                0.1
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.06,
+                0.14,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.76,
+              "rotation": [
+                0.18,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "upperArmL",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.38,
+              "rotation": [
+                -0.14,
+                0,
+                -0.18
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.8,
+                0.14,
+                -0.25
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "head",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.4,
+              "rotation": [
+                -0.17,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.25,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
               "rotation": [
                 0,
                 0,

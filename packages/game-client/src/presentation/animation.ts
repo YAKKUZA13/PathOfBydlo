@@ -8,6 +8,7 @@ import {
 } from '@voxkera/voxel-core';
 import type { EntitySnapshot } from '@arpg/game-domain';
 import { playerLocomotion } from './player-locomotion';
+import { combatClipTime } from './combat-visuals';
 
 /** Game-owned clip selection; the engine only samples and composes rigid poses. */
 export function actionAnimationClip(actionId: string): string {
@@ -32,6 +33,7 @@ export class CharacterPresentationAnimator {
   private readonly action: CharacterAnimator;
   private readonly hurt: CharacterAnimator;
   private readonly clips: Set<string>;
+  private readonly recipes: ReadonlyMap<string, CharacterRecipeV1['clips'][number]>;
   private readonly upperBody: string[];
   private readonly hurtParts: string[];
   private readonly playerClips: ReturnType<typeof playerLocomotion>;
@@ -51,6 +53,7 @@ export class CharacterPresentationAnimator {
     this.action = new CharacterAnimator(recipe.clips, parts);
     this.hurt = new CharacterAnimator(recipe.clips, parts);
     this.clips = new Set(recipe.clips.map((clip) => clip.id));
+    this.recipes = new Map(recipe.clips.map((clip) => [clip.id, clip]));
     // These authored characters use a spine subtree for upper-body action.
     // Non-humanoid content instead limits the overlay to its authored tracks.
     const upper = new Set<string>();
@@ -75,16 +78,31 @@ export class CharacterPresentationAnimator {
       recipe.clips.find((clip) => clip.id === 'hurt')?.tracks.map((track) => track.part) ?? [];
   }
 
+  releasePose(clip: string): CharacterPartPose[] | undefined {
+    const authored = this.recipes.get(clip);
+    return authored?.duration === 1 ? sampleCharacterClip(authored, 0.5) : undefined;
+  }
+
   advance(
     entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>,
     dt: number,
-    motion?: { distance: number; rollSeconds?: number },
+    motion?: {
+      distance: number;
+      rollSeconds?: number;
+      renderTick?: number;
+      actionClip?: string;
+      hit?: boolean;
+    },
   ): CharacterPresentationFrame {
     if (!Number.isFinite(dt) || dt < 0 || dt > 1)
       throw new Error('Presentation dt must be in [0,1] seconds');
     const dead = entity.hp <= 0;
     const dodging = entity.locomotion === 'dodge';
-    if (!dead && this.lastHp !== undefined && entity.hp < this.lastHp && this.clips.has('hurt')) {
+    if (
+      !dead &&
+      (motion?.hit || (this.lastHp !== undefined && entity.hp < this.lastHp)) &&
+      this.clips.has('hurt')
+    ) {
       this.hurtRemaining = 0.22;
       this.hurt.play('hurt', { restart: true, fadeSeconds: 0.04 });
     }
@@ -110,12 +128,16 @@ export class CharacterPresentationAnimator {
       if (baseClip) this.base.play(baseClip, { restart: true, fadeSeconds: 0.08 });
       else this.base.stop();
     }
-    const requestedAction = entity.action ? actionAnimationClip(entity.action.actionId) : '';
+    const requestedAction = entity.action
+      ? (motion?.actionClip ?? actionAnimationClip(entity.action.actionId))
+      : '';
     const actionClip = this.clips.has(requestedAction)
       ? requestedAction
-      : this.clips.has('cast')
-        ? 'cast'
-        : '';
+      : entity.action && this.clips.has(actionAnimationClip(entity.action.actionId))
+        ? actionAnimationClip(entity.action.actionId)
+        : this.clips.has('cast')
+          ? 'cast'
+          : '';
     const actionKey =
       !dead && !dodging && entity.action && actionClip
         ? `${entity.action.instanceId}:${entity.action.startTick}:${actionClip}`
@@ -138,7 +160,17 @@ export class CharacterPresentationAnimator {
     this.rollElapsed = dodging ? (motion?.rollSeconds ?? this.rollElapsed + dt) : 0;
     if (!dead && dodging && this.playerClips)
       pose = sampleCharacterClip(this.playerClips.roll, this.rollElapsed);
-    if (actionKey) pose = blendCharacterPoses(pose, action.pose, { mask: this.upperBody });
+    if (actionKey) {
+      const authored = this.recipes.get(actionClip);
+      if (authored?.duration === 1 && motion?.renderTick !== undefined && entity.action) {
+        pose = blendCharacterPoses(
+          pose,
+          sampleCharacterClip(authored, combatClipTime(entity.action, motion.renderTick)),
+        );
+      } else {
+        pose = blendCharacterPoses(pose, action.pose, { mask: this.upperBody });
+      }
+    }
     const hurtActive = !dead && !dodging && this.hurtRemaining > 0;
     if (hurtActive)
       pose = blendCharacterPoses(pose, hurt.pose, {

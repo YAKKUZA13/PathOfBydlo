@@ -2,6 +2,7 @@
   hashData,
   canonicalJson,
   quantize,
+  QUANT,
   type BossSnapshot,
   type EntitySnapshot,
   type FrameSnapshot,
@@ -177,6 +178,15 @@ export function createSnapshot(world: SimWorld, lastTick: number): FrameSnapshot
 
 /** Full future-driving state; renderer and emitted event buffers are excluded. */
 function serializable(value: unknown): unknown {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    // At a half step, native steering can land on opposite sides in Node and
+    // Chromium. Prefer the same tie within 1e-6 world units. This only affects
+    // the diagnostic checksum, never the positions used by combat.
+    const scaled = value / QUANT;
+    const lower = Math.floor(scaled);
+    if (Math.abs(scaled - lower - 0.5) <= 0.01) return (lower + 1) * QUANT;
+    return value;
+  }
   if (value instanceof Map)
     return [...value.entries()]
       .sort(([a], [b]) => String(a).localeCompare(String(b)))

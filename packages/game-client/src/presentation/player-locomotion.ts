@@ -158,7 +158,12 @@ export function playerLocomotion(
     ]);
   }
   return {
-    walk: { id: 'walk', duration: walkDuration, loop: true, tracks: walk },
+    walk: (beast ? recipe.clips.find((clip) => clip.id === 'walk') : undefined) ?? {
+      id: 'walk',
+      duration: walkDuration,
+      loop: true,
+      tracks: walk,
+    },
     roll: { id: 'player-roll', duration, loop: false, tracks: roll },
   };
 }

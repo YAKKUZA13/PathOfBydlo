@@ -2,19 +2,28 @@ import { writeFileSync } from 'node:fs';
 import { validateCharacterRecipe } from '@voxkera/engine-recipe';
 import { compileCharacterAsset } from '@voxkera/voxel-core';
 const box = (min, max, color) => ({ kind: 'box', min, max, color });
+const ell = (center, radii, color) => ({ kind: 'ellipsoid', center, radii, color });
 for (const kind of ['bear', 'wolf']) {
   const bear = kind === 'bear',
     fur = bear ? [0.32, 0.23, 0.17] : [0.48, 0.53, 0.57],
     width = bear ? 5 : 3;
   const parts = [
-    { id: 'hips', pivot: [0, 7, -3], shapes: [box([-width, 5, -8], [width, 12, 6], 'fur')] },
+    {
+      id: 'hips',
+      pivot: [0, 7, -3],
+      shapes: [
+        ell([0, 8, -3], [width, bear ? 4.7 : 3.4, 6], 'fur'),
+        ell([0, 10, -3], [width - 0.6, 2.8, 4], 'ridge'),
+      ],
+    },
     {
       id: 'spine',
       parent: 'hips',
       pivot: [0, 9, 3],
       shapes: [
-        box([-width, 7, 0], [width, 14, 8], 'fur'),
-        box([-width + 1, 5, 5], [width - 1, 9, 9], 'chest'),
+        ell([0, 9.5, 4], [width + 0.4, bear ? 5.5 : 4.0, 5.6], 'fur'),
+        ell([0, 8, 7.5], [width - 0.8, 3.7, 2.7], 'chest'),
+        ell([0, 12, 3], [width - 0.3, bear ? 4.1 : 2.8, 4.6], 'ridge'),
       ],
     },
     {
@@ -22,11 +31,12 @@ for (const kind of ['bear', 'wolf']) {
       parent: 'spine',
       pivot: [0, 12, 7],
       shapes: [
-        box([-3, 10, 6], [3, 16, 12], 'fur'),
-        box([-2, 10, 11], [2, 13, bear ? 14 : 17], 'muzzle'),
-        box([-2, 11, bear ? 14 : 17], [2, 13, bear ? 15 : 18], 'nose'),
-        box([-3, 15, 7], [-1, 18, 10], 'fur'),
-        box([1, 15, 7], [3, 18, 10], 'fur'),
+        ell([0, 12.5, 10], [bear ? 3.5 : 2.8, 3.5, 4], 'fur'),
+        ell([0, 11.6, bear ? 13 : 14], [bear ? 2.7 : 1.8, 2.2, bear ? 3 : 4], 'muzzle'),
+        box([-1, 11, bear ? 15 : 17], [1, 13, bear ? 16 : 18], 'nose'),
+        box([-3, 15, 8], [-1, bear ? 17 : 19, 10], 'ridge'),
+        box([1, 15, 8], [3, bear ? 17 : 19, 10], 'ridge'),
+        ...(bear ? [] : [box([-2, 18, 8], [-1, 20, 9], 'fur'), box([1, 18, 8], [2, 20, 9], 'fur')]),
         box([-3, 13, 11], [-2, 14, 12], 'eye'),
         box([2, 13, 11], [3, 14, 12], 'eye'),
       ],
@@ -36,20 +46,39 @@ for (const kind of ['bear', 'wolf']) {
       ['thighR', width - 1, -5],
       ['upperArmL', -width + 1, 5],
       ['upperArmR', width - 1, 5],
-    ].map(([id, x, z]) => ({
-      id,
-      parent: 'hips',
-      pivot: [x, 8, z],
-      shapes: [
-        box([x - 1, 0, z - 1], [x + 2, 9, z + 2], 'fur'),
-        box([x - 1, 0, z + 1], [x + 2, 2, z + 4], 'claw'),
-      ],
-    })),
+    ].flatMap(([id, x, z]) => {
+      const front = id.startsWith('upper');
+      const lower = `${front ? 'forearm' : 'shin'}${id.at(-1)}`;
+      const hock = z + (bear ? 0 : front ? 1 : -2);
+      return [
+        {
+          id,
+          parent: front ? 'spine' : 'hips',
+          pivot: [x, 8, z],
+          shapes: [
+            ell([x, 6.5, z], [bear ? 1.7 : 1.1, 2.8, bear ? 2 : 1.5], 'fur'),
+            box([x - 1, 3, hock - 1], [x + 1, 7, hock + 1], 'fur'),
+          ],
+        },
+        {
+          id: lower,
+          parent: id,
+          pivot: [x, 4, hock],
+          shapes: [
+            box([x - 1, 0, hock - 1], [x + 1, 4, hock + 1], 'ridge'),
+            box([x - 1, 0, hock + 1], [x + 1, 1, hock + (bear ? 4 : 3)], 'claw'),
+          ],
+        },
+      ];
+    }),
     {
       id: 'tail',
       parent: 'hips',
       pivot: [0, 8, -8],
-      shapes: [box([-1, 6, bear ? -10 : -15], [1, 9, -7], 'fur')],
+      shapes: [
+        ell([0, 7, bear ? -8 : -12], [1.4, 1.65, bear ? 2.2 : 5], 'fur'),
+        ...(bear ? [] : [ell([0, 6.7, -15], [1.2, 1.1, 2.4], 'ridge')]),
+      ],
     },
   ];
   const key = (time, rotation = [0, 0, 0]) => ({ time, rotation, translation: [0, 0, 0] });
@@ -61,7 +90,7 @@ for (const kind of ['bear', 'wolf']) {
       'walk',
       0.65,
       true,
-      ['thighL', 'thighR', 'upperArmL', 'upperArmR'].map((id, i) =>
+      ['thighL', 'thighR', 'upperArmR', 'upperArmL'].map((id, i) =>
         track(id, [
           key(0, [i % 2 ? 0.45 : -0.45, 0, 0]),
           key(0.325, [i % 2 ? -0.45 : 0.45, 0, 0]),
@@ -78,6 +107,34 @@ for (const kind of ['bear', 'wolf']) {
         ]),
       ]),
     ),
+    clip(bear ? 'bear-maul' : 'wolf-pounce', 1, false, [
+      track('hips', [key(0), key(0.39, [-0.08, 0, 0]), key(0.5, [0.09, 0, 0]), key(1)]),
+      track('spine', [
+        key(0),
+        key(0.42, [bear ? -0.55 : -0.28, 0.1, 0]),
+        key(0.5, [bear ? 0.43 : 0.21, -0.1, 0]),
+        key(0.71, [0.19, 0, 0]),
+        key(1),
+      ]),
+      track('head', [key(0), key(0.42, [0.14, 0.1, 0]), key(0.5, [-0.31, 0, 0]), key(1)]),
+      track('upperArmR', [
+        key(0),
+        key(0.41, [-1.22, 0.27, 0.7]),
+        key(0.5, [-0.68, -0.82, 0.2]),
+        key(1),
+      ]),
+      track('upperArmL', [
+        key(0),
+        key(0.41, [-0.65, 0, -0.23]),
+        key(0.5, [-0.87, 0.22, -0.15]),
+        key(1),
+      ]),
+      track('forearmR', [key(0), key(0.42, [-0.7, 0, 0]), key(0.5, [0.24, 0, 0]), key(1)]),
+    ]),
+    clip('beast-cast', 1, false, [
+      track('spine', [key(0), key(0.42, [-0.38, 0, 0]), key(0.5, [0.12, 0, 0]), key(1)]),
+      track('head', [key(0), key(0.42, [-0.29, 0, 0]), key(0.5, [-0.13, 0, 0]), key(1)]),
+    ]),
   ];
   const recipe = {
     formatVersion: 1,
@@ -85,6 +142,7 @@ for (const kind of ['bear', 'wolf']) {
     id: `druid-${kind}`,
     palette: [
       { id: 'fur', color: fur },
+      { id: 'ridge', color: bear ? [0.22, 0.16, 0.12] : [0.27, 0.35, 0.41] },
       { id: 'chest', color: [0.55, 0.48, 0.38] },
       { id: 'muzzle', color: [0.68, 0.61, 0.51] },
       { id: 'nose', color: [0.12, 0.13, 0.15] },
@@ -97,7 +155,7 @@ for (const kind of ['bear', 'wolf']) {
     ],
     parts,
     clips,
-    sockets: [],
+    sockets: [{ id: 'maw', part: 'head', position: [0, 11.7, bear ? 15 : 18] }],
     budget: { maxCandidateCells: 120000, maxMeshingCells: 120000, maxVoxels: 60000 },
     quality: {
       criticalFeatures: ['Quadruped silhouette', 'Muzzle', 'Four legs'],

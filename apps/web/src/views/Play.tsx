@@ -282,6 +282,7 @@ export function PlayView({
           diagnostics: import.meta.env.DEV,
           reducedMotion: prefs.reducedMotion,
           cosmeticId: saved?.equippedCosmetic,
+          basicSkillId: resolved.basicSkillId,
         });
         rendererRef.current = renderer;
         const keyboard = new KeyboardMouseInput({

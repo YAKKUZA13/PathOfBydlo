@@ -7,39 +7,10 @@ import {
   type PlayerBuildV1,
   type ResolvedBuild,
 } from '@arpg/game-domain';
-import witchRaw from '../../../assets/characters/witch.json?raw';
-import stalkerRaw from '../../../assets/characters/ash-stalker.json?raw';
-import channelerRaw from '../../../assets/characters/crypt-channeler.json?raw';
-import constructRaw from '../../../assets/characters/chaos-construct.json?raw';
-import tyrantRaw from '../../../assets/characters/bone-tyrant.json?raw';
-import wardenRaw from '../../../assets/characters/frost-warden.json?raw';
-import widowRaw from '../../../assets/characters/ember-widow.json?raw';
-import druidRaw from '../../../assets/characters/druid.json?raw';
-import bearRaw from '../../../assets/characters/druid-bear.json?raw';
-import wolfRaw from '../../../assets/characters/druid-wolf.json?raw';
-import rangerRaw from '../../../assets/characters/ranger.json?raw';
-import wispRaw from '../../../assets/characters/abyss-wisp.json?raw';
 
 export const CATALOG: ContentCatalog = CONTENT_CATALOG;
 
-function parse(raw: string): unknown {
-  return JSON.parse(raw) as unknown;
-}
-
-export const CHARACTER_RECIPES: Record<string, unknown> = {
-  witch: parse(witchRaw),
-  'ash-stalker': parse(stalkerRaw),
-  'crypt-channeler': parse(channelerRaw),
-  'chaos-construct': parse(constructRaw),
-  'bone-tyrant': parse(tyrantRaw),
-  'frost-warden': parse(wardenRaw),
-  'ember-widow': parse(widowRaw),
-  druid: parse(druidRaw),
-  'druid-bear': parse(bearRaw),
-  'druid-wolf': parse(wolfRaw),
-  ranger: parse(rangerRaw),
-  'abyss-wisp': parse(wispRaw),
-};
+export { CHARACTER_RECIPES } from '@arpg/game-content';
 
 export const CLASS_IDS = Object.keys(CATALOG.classes);
 export const DEFAULT_CLASS = 'witch';

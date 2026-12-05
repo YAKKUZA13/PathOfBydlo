@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { FrameSnapshot, ResolvedBuild } from '@arpg/game-domain';
 import type { PlayMode } from '../views/Play';
 import { HeroPortrait, TouchIcon } from './TouchArtwork';
+import { skillName } from '../content';
 
 const heroNames: Record<string, string> = {
   witch: 'Ведьма',
@@ -51,6 +52,7 @@ export function Hud({
         ? 'Проверка карты'
         : 'Тренировка';
   const healCharges = p.healCharges ?? 0;
+  const basicName = p.form ? skillName(`druid.basic_${p.form}`) : build.basicSkill.title;
   return (
     <div
       className={`hud ${touch ? 'touch-hud' : ''}`}
@@ -161,7 +163,7 @@ export function Hud({
         <div className="hud-actions">
           <button onClick={() => onAction?.('basic')}>
             <kbd>ЛКМ</kbd>
-            <strong>{build.basicSkill.title}</strong>
+            <strong>{basicName}</strong>
             <small>Восстанавливает ресурс</small>
           </button>
           {build.skills.map((s, i) => {

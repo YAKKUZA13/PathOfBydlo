@@ -4,6 +4,22 @@ import { Simulation } from '../src/index';
 import { makeSim } from './helpers';
 
 describe('determinism', () => {
+  it('handles a diagnostic rounding tie observed on opposite sides in Node and Chromium', () => {
+    const sim = makeSim();
+    try {
+      const player = sim.debug.player();
+      player.x = -2.6708493240077713;
+      const first = sim.getStateHash();
+      player.x = -2.6708501186169116;
+      expect(sim.getStateHash()).toBe(first);
+      expect(player.x).toBe(-2.6708501186169116);
+      player.x = -2.671;
+      expect(sim.getStateHash()).not.toBe(first);
+    } finally {
+      sim.dispose();
+    }
+  });
+
   it('runs 10,000 headless ticks with an identical state hash on replay', () => {
     const run = (): string => {
       const sim = makeSim({ dungeon: HOLLOW_VESTIBULE, seed: 99 });

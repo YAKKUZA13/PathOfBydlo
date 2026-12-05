@@ -66,8 +66,8 @@ export class CharacterLibrary {
     for (const entry of compiled.asset.recipe.palette) {
       if (!entry.surface?.emissive?.some((value) => value > 0) || !entry.surface.emissiveStrength) {
         palette[entry.id] = {
-          emissive: [0.16, 0.145, 0.18],
-          emissiveStrength: 1,
+          emissive: [entry.color[0] * 0.25, entry.color[1] * 0.25, entry.color[2] * 0.25],
+          emissiveStrength: 0.65,
           useEmissiveAsIllumination: false,
         };
       }

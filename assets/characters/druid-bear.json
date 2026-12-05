@@ -12,6 +12,14 @@
       ]
     },
     {
+      "id": "ridge",
+      "color": [
+        0.22,
+        0.16,
+        0.12
+      ]
+    },
+    {
       "id": "chest",
       "color": [
         0.55,
@@ -70,18 +78,32 @@
       ],
       "shapes": [
         {
-          "kind": "box",
-          "min": [
-            -5,
-            5,
-            -8
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            8,
+            -3
           ],
-          "max": [
+          "radii": [
             5,
-            12,
+            4.7,
             6
           ],
           "color": "fur"
+        },
+        {
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            10,
+            -3
+          ],
+          "radii": [
+            4.4,
+            2.8,
+            4
+          ],
+          "color": "ridge"
         }
       ]
     },
@@ -95,32 +117,46 @@
       ],
       "shapes": [
         {
-          "kind": "box",
-          "min": [
-            -5,
-            7,
-            0
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            9.5,
+            4
           ],
-          "max": [
-            5,
-            14,
-            8
+          "radii": [
+            5.4,
+            5.5,
+            5.6
           ],
           "color": "fur"
         },
         {
-          "kind": "box",
-          "min": [
-            -4,
-            5,
-            5
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            8,
+            7.5
           ],
-          "max": [
-            4,
-            9,
-            9
+          "radii": [
+            4.2,
+            3.7,
+            2.7
           ],
           "color": "chest"
+        },
+        {
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            12,
+            3
+          ],
+          "radii": [
+            4.7,
+            4.1,
+            4.6
+          ],
+          "color": "ridge"
         }
       ]
     },
@@ -134,44 +170,44 @@
       ],
       "shapes": [
         {
-          "kind": "box",
-          "min": [
-            -3,
-            10,
-            6
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            12.5,
+            10
           ],
-          "max": [
-            3,
-            16,
-            12
+          "radii": [
+            3.5,
+            3.5,
+            4
           ],
           "color": "fur"
         },
         {
-          "kind": "box",
-          "min": [
-            -2,
-            10,
-            11
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            11.6,
+            13
           ],
-          "max": [
-            2,
-            13,
-            14
+          "radii": [
+            2.7,
+            2.2,
+            3
           ],
           "color": "muzzle"
         },
         {
           "kind": "box",
           "min": [
-            -2,
+            -1,
             11,
-            14
+            15
           ],
           "max": [
-            2,
+            1,
             13,
-            15
+            16
           ],
           "color": "nose"
         },
@@ -180,28 +216,28 @@
           "min": [
             -3,
             15,
-            7
+            8
           ],
           "max": [
             -1,
-            18,
+            17,
             10
           ],
-          "color": "fur"
+          "color": "ridge"
         },
         {
           "kind": "box",
           "min": [
             1,
             15,
-            7
+            8
           ],
           "max": [
             3,
-            18,
+            17,
             10
           ],
-          "color": "fur"
+          "color": "ridge"
         },
         {
           "kind": "box",
@@ -243,6 +279,45 @@
       ],
       "shapes": [
         {
+          "kind": "ellipsoid",
+          "center": [
+            -4,
+            6.5,
+            -5
+          ],
+          "radii": [
+            1.7,
+            2.8,
+            2
+          ],
+          "color": "fur"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -5,
+            3,
+            -6
+          ],
+          "max": [
+            -3,
+            7,
+            -4
+          ],
+          "color": "fur"
+        }
+      ]
+    },
+    {
+      "id": "shinL",
+      "parent": "thighL",
+      "pivot": [
+        -4,
+        4,
+        -5
+      ],
+      "shapes": [
+        {
           "kind": "box",
           "min": [
             -5,
@@ -250,11 +325,11 @@
             -6
           ],
           "max": [
-            -2,
-            9,
-            -3
+            -3,
+            4,
+            -4
           ],
-          "color": "fur"
+          "color": "ridge"
         },
         {
           "kind": "box",
@@ -264,8 +339,8 @@
             -4
           ],
           "max": [
-            -2,
-            2,
+            -3,
+            1,
             -1
           ],
           "color": "claw"
@@ -282,6 +357,45 @@
       ],
       "shapes": [
         {
+          "kind": "ellipsoid",
+          "center": [
+            4,
+            6.5,
+            -5
+          ],
+          "radii": [
+            1.7,
+            2.8,
+            2
+          ],
+          "color": "fur"
+        },
+        {
+          "kind": "box",
+          "min": [
+            3,
+            3,
+            -6
+          ],
+          "max": [
+            5,
+            7,
+            -4
+          ],
+          "color": "fur"
+        }
+      ]
+    },
+    {
+      "id": "shinR",
+      "parent": "thighR",
+      "pivot": [
+        4,
+        4,
+        -5
+      ],
+      "shapes": [
+        {
           "kind": "box",
           "min": [
             3,
@@ -289,11 +403,11 @@
             -6
           ],
           "max": [
-            6,
-            9,
-            -3
+            5,
+            4,
+            -4
           ],
-          "color": "fur"
+          "color": "ridge"
         },
         {
           "kind": "box",
@@ -303,8 +417,8 @@
             -4
           ],
           "max": [
-            6,
-            2,
+            5,
+            1,
             -1
           ],
           "color": "claw"
@@ -313,10 +427,49 @@
     },
     {
       "id": "upperArmL",
-      "parent": "hips",
+      "parent": "spine",
       "pivot": [
         -4,
         8,
+        5
+      ],
+      "shapes": [
+        {
+          "kind": "ellipsoid",
+          "center": [
+            -4,
+            6.5,
+            5
+          ],
+          "radii": [
+            1.7,
+            2.8,
+            2
+          ],
+          "color": "fur"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -5,
+            3,
+            4
+          ],
+          "max": [
+            -3,
+            7,
+            6
+          ],
+          "color": "fur"
+        }
+      ]
+    },
+    {
+      "id": "forearmL",
+      "parent": "upperArmL",
+      "pivot": [
+        -4,
+        4,
         5
       ],
       "shapes": [
@@ -328,11 +481,11 @@
             4
           ],
           "max": [
-            -2,
-            9,
-            7
+            -3,
+            4,
+            6
           ],
-          "color": "fur"
+          "color": "ridge"
         },
         {
           "kind": "box",
@@ -342,8 +495,8 @@
             6
           ],
           "max": [
-            -2,
-            2,
+            -3,
+            1,
             9
           ],
           "color": "claw"
@@ -352,10 +505,49 @@
     },
     {
       "id": "upperArmR",
-      "parent": "hips",
+      "parent": "spine",
       "pivot": [
         4,
         8,
+        5
+      ],
+      "shapes": [
+        {
+          "kind": "ellipsoid",
+          "center": [
+            4,
+            6.5,
+            5
+          ],
+          "radii": [
+            1.7,
+            2.8,
+            2
+          ],
+          "color": "fur"
+        },
+        {
+          "kind": "box",
+          "min": [
+            3,
+            3,
+            4
+          ],
+          "max": [
+            5,
+            7,
+            6
+          ],
+          "color": "fur"
+        }
+      ]
+    },
+    {
+      "id": "forearmR",
+      "parent": "upperArmR",
+      "pivot": [
+        4,
+        4,
         5
       ],
       "shapes": [
@@ -367,11 +559,11 @@
             4
           ],
           "max": [
-            6,
-            9,
-            7
+            5,
+            4,
+            6
           ],
-          "color": "fur"
+          "color": "ridge"
         },
         {
           "kind": "box",
@@ -381,8 +573,8 @@
             6
           ],
           "max": [
-            6,
-            2,
+            5,
+            1,
             9
           ],
           "color": "claw"
@@ -399,16 +591,16 @@
       ],
       "shapes": [
         {
-          "kind": "box",
-          "min": [
-            -1,
-            6,
-            -10
+          "kind": "ellipsoid",
+          "center": [
+            0,
+            7,
+            -8
           ],
-          "max": [
-            1,
-            9,
-            -7
+          "radii": [
+            1.4,
+            1.65,
+            2.2
           ],
           "color": "fur"
         }
@@ -564,7 +756,7 @@
           ]
         },
         {
-          "part": "upperArmL",
+          "part": "upperArmR",
           "interpolation": "linear",
           "keys": [
             {
@@ -609,7 +801,7 @@
           ]
         },
         {
-          "part": "upperArmR",
+          "part": "upperArmL",
           "interpolation": "linear",
           "keys": [
             {
@@ -966,9 +1158,510 @@
           ]
         }
       ]
+    },
+    {
+      "id": "bear-maul",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "part": "hips",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.39,
+              "rotation": [
+                -0.08,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.09,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "spine",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.42,
+              "rotation": [
+                -0.55,
+                0.1,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.43,
+                -0.1,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.71,
+              "rotation": [
+                0.19,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "head",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.42,
+              "rotation": [
+                0.14,
+                0.1,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.31,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "upperArmR",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.41,
+              "rotation": [
+                -1.22,
+                0.27,
+                0.7
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.68,
+                -0.82,
+                0.2
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "upperArmL",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.41,
+              "rotation": [
+                -0.65,
+                0,
+                -0.23
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.87,
+                0.22,
+                -0.15
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "forearmR",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.42,
+              "rotation": [
+                -0.7,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.24,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beast-cast",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "part": "spine",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.42,
+              "rotation": [
+                -0.38,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.12,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "head",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.42,
+              "rotation": [
+                -0.29,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.13,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
-  "sockets": [],
+  "sockets": [
+    {
+      "id": "maw",
+      "part": "head",
+      "position": [
+        0,
+        11.7,
+        15
+      ]
+    }
+  ],
   "budget": {
     "maxCandidateCells": 120000,
     "maxMeshingCells": 120000,

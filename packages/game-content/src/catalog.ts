@@ -1,15 +1,3 @@
-import asset0 from '../../../assets/characters/abyss-wisp.json';
-import asset1 from '../../../assets/characters/ash-stalker.json';
-import asset2 from '../../../assets/characters/bone-tyrant.json';
-import asset3 from '../../../assets/characters/chaos-construct.json';
-import asset4 from '../../../assets/characters/crypt-channeler.json';
-import asset5 from '../../../assets/characters/druid-bear.json';
-import asset6 from '../../../assets/characters/druid-wolf.json';
-import asset7 from '../../../assets/characters/druid.json';
-import asset8 from '../../../assets/characters/ember-widow.json';
-import asset9 from '../../../assets/characters/frost-warden.json';
-import asset10 from '../../../assets/characters/ranger.json';
-import asset11 from '../../../assets/characters/witch.json';
 import manifest from '../../../vendor/voxkera/manifest.json';
 import { COMBAT_TUNING as tuning } from '@arpg/game-domain';
 import {
@@ -33,6 +21,7 @@ import { PASSIVES, PASSIVE_MODIFIERS, SKILL_MODIFIERS } from './passives';
 import { REWARDS } from './rewards';
 import { CLASSES } from './classes';
 import { ITEMS } from './items';
+import { CHARACTER_RECIPES } from './character-recipes';
 
 export interface ContentDiagnostic {
   readonly code: string;
@@ -460,20 +449,7 @@ function buildCatalog(): ContentCatalog {
   );
   const assetManifestHash = hashData({
     engine: manifest,
-    characters: [
-      asset0,
-      asset1,
-      asset2,
-      asset3,
-      asset4,
-      asset5,
-      asset6,
-      asset7,
-      asset8,
-      asset9,
-      asset10,
-      asset11,
-    ],
+    characters: Object.values(CHARACTER_RECIPES),
   });
   const withoutHash = {
     dodgeTravelProfile: 'roll',

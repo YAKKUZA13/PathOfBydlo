@@ -66,6 +66,76 @@
             5.4
           ],
           "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -3,
+            12,
+            -7
+          ],
+          "max": [
+            3,
+            15,
+            -2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -2,
+            15,
+            -6
+          ],
+          "max": [
+            2,
+            16,
+            -3
+          ],
+          "color": "ember"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -2,
+            13,
+            -9
+          ],
+          "max": [
+            2,
+            15,
+            -7
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -3,
+            13,
+            -3
+          ],
+          "max": [
+            -2,
+            14,
+            -2
+          ],
+          "color": "ember"
+        },
+        {
+          "kind": "box",
+          "min": [
+            2,
+            13,
+            -4
+          ],
+          "max": [
+            3,
+            14,
+            -2
+          ],
+          "color": "ember"
         }
       ]
     },
@@ -158,6 +228,62 @@
             11
           ],
           "color": "ember"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -3,
+            9,
+            9
+          ],
+          "max": [
+            -2,
+            11,
+            13
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            2,
+            9,
+            9
+          ],
+          "max": [
+            3,
+            11,
+            13
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -2,
+            8,
+            12
+          ],
+          "max": [
+            -1,
+            10,
+            14
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            1,
+            8,
+            12
+          ],
+          "max": [
+            2,
+            10,
+            14
+          ],
+          "color": "chitinDark"
         }
       ]
     },
@@ -165,22 +291,50 @@
       "id": "legUpperL0",
       "parent": "hips",
       "pivot": [
-        -3.4,
-        9,
-        -3
+        -3.2,
+        10,
+        -5
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            -4,
-            4,
-            -4
+            -6,
+            9,
+            -6
           ],
           "max": [
             -3,
+            11,
+            -4
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -7,
             9,
-            -2
+            -7
+          ],
+          "max": [
+            -5,
+            11,
+            -5
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -8,
+            9,
+            -7
+          ],
+          "max": [
+            -6,
+            11,
+            -5
           ],
           "color": "chitin"
         }
@@ -190,24 +344,94 @@
       "id": "legLowerL0",
       "parent": "legUpperL0",
       "pivot": [
-        -4.6,
-        4,
-        -3
+        -7.5,
+        9.5,
+        -6.5
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            -5,
-            0,
-            -4
+            -9,
+            8,
+            -8
           ],
           "max": [
-            -4,
+            -7,
+            10,
+            -5
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
+            6,
+            -8
+          ],
+          "max": [
+            -8,
+            8,
+            -6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
             4,
-            -2
+            -8
+          ],
+          "max": [
+            -9,
+            6,
+            -6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            3,
+            -8
+          ],
+          "max": [
+            -9,
+            5,
+            -7
           ],
           "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            1,
+            -8
+          ],
+          "max": [
+            -10,
+            3,
+            -7
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            0,
+            -9
+          ],
+          "max": [
+            -10,
+            2,
+            -8
+          ],
+          "color": "ash"
         }
       ]
     },
@@ -215,22 +439,50 @@
       "id": "legUpperL1",
       "parent": "hips",
       "pivot": [
-        -4,
-        9,
-        -0.6000000000000001
+        -3.2,
+        10,
+        -2.3
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            -5,
-            4,
-            -1
+            -6,
+            9,
+            -4
           ],
           "max": [
             -3,
+            11,
+            -1
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -7,
             9,
-            0
+            -4
+          ],
+          "max": [
+            -5,
+            11,
+            -2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -8,
+            9,
+            -4
+          ],
+          "max": [
+            -6,
+            11,
+            -2
           ],
           "color": "chitin"
         }
@@ -240,24 +492,94 @@
       "id": "legLowerL1",
       "parent": "legUpperL1",
       "pivot": [
-        -5.2,
-        4,
-        -0.6000000000000001
+        -7.5,
+        9.5,
+        -2.8
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            -6,
-            0,
-            -1
+            -9,
+            8,
+            -4
           ],
           "max": [
-            -5,
+            -7,
+            10,
+            -2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
+            6,
+            -4
+          ],
+          "max": [
+            -8,
+            8,
+            -2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
             4,
-            0
+            -4
+          ],
+          "max": [
+            -9,
+            6,
+            -2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            3,
+            -4
+          ],
+          "max": [
+            -9,
+            5,
+            -2
           ],
           "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            1,
+            -4
+          ],
+          "max": [
+            -10,
+            3,
+            -3
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            0,
+            -4
+          ],
+          "max": [
+            -10,
+            2,
+            -3
+          ],
+          "color": "ash"
         }
       ]
     },
@@ -265,22 +587,50 @@
       "id": "legUpperL2",
       "parent": "hips",
       "pivot": [
-        -4.6,
-        9,
-        1.7999999999999998
+        -3.2,
+        10,
+        0.40000000000000036
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            -5,
-            4,
-            1
+            -6,
+            9,
+            -1
           ],
           "max": [
-            -4,
+            -3,
+            11,
+            2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -7,
             9,
-            3
+            0
+          ],
+          "max": [
+            -5,
+            11,
+            2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -8,
+            9,
+            0
+          ],
+          "max": [
+            -6,
+            11,
+            2
           ],
           "color": "chitin"
         }
@@ -290,24 +640,242 @@
       "id": "legLowerL2",
       "parent": "legUpperL2",
       "pivot": [
-        -5.8,
-        4,
-        1.7999999999999998
+        -7.5,
+        9.5,
+        0.9000000000000004
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "min": [
+            -9,
+            8,
+            0
+          ],
+          "max": [
+            -7,
+            10,
+            2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
+            6,
+            0
+          ],
+          "max": [
+            -8,
+            8,
+            2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
+            4,
+            0
+          ],
+          "max": [
+            -9,
+            6,
+            2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            3,
+            1
+          ],
+          "max": [
+            -9,
+            5,
+            2
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            1,
+            1
+          ],
+          "max": [
+            -10,
+            3,
+            2
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            0,
+            1
+          ],
+          "max": [
+            -10,
+            2,
+            2
+          ],
+          "color": "ash"
+        }
+      ]
+    },
+    {
+      "id": "legUpperL3",
+      "parent": "hips",
+      "pivot": [
+        -3.2,
+        10,
+        3.1000000000000014
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
             -6,
-            0,
-            1
+            9,
+            2
+          ],
+          "max": [
+            -3,
+            11,
+            4
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -7,
+            9,
+            3
           ],
           "max": [
             -5,
+            11,
+            5
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -8,
+            9,
+            4
+          ],
+          "max": [
+            -6,
+            11,
+            6
+          ],
+          "color": "chitin"
+        }
+      ]
+    },
+    {
+      "id": "legLowerL3",
+      "parent": "legUpperL3",
+      "pivot": [
+        -7.5,
+        9.5,
+        4.600000000000001
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "min": [
+            -9,
+            8,
+            4
+          ],
+          "max": [
+            -7,
+            10,
+            6
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
+            6,
+            4
+          ],
+          "max": [
+            -8,
+            8,
+            6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -10,
             4,
-            2
+            4
+          ],
+          "max": [
+            -9,
+            6,
+            6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            3,
+            5
+          ],
+          "max": [
+            -9,
+            5,
+            6
           ],
           "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            1,
+            5
+          ],
+          "max": [
+            -10,
+            3,
+            7
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            -11,
+            0,
+            6
+          ],
+          "max": [
+            -10,
+            2,
+            7
+          ],
+          "color": "ash"
         }
       ]
     },
@@ -315,22 +883,50 @@
       "id": "legUpperR0",
       "parent": "hips",
       "pivot": [
-        3.4,
-        9,
-        -3
+        3.2,
+        10,
+        -5
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
             3,
-            4,
-            -4
+            9,
+            -6
           ],
           "max": [
-            4,
+            6,
+            11,
+            -4
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            5,
             9,
-            -2
+            -7
+          ],
+          "max": [
+            7,
+            11,
+            -5
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            7,
+            9,
+            -7
+          ],
+          "max": [
+            9,
+            11,
+            -5
           ],
           "color": "chitin"
         }
@@ -340,24 +936,94 @@
       "id": "legLowerR0",
       "parent": "legUpperR0",
       "pivot": [
-        4.6,
-        4,
-        -3
+        7.5,
+        9.5,
+        -6.5
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            4,
-            0,
-            -4
+            7,
+            8,
+            -8
           ],
           "max": [
-            5,
+            9,
+            10,
+            -5
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            8,
+            6,
+            -8
+          ],
+          "max": [
+            10,
+            8,
+            -6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
             4,
-            -2
+            -8
+          ],
+          "max": [
+            10,
+            6,
+            -6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
+            3,
+            -8
+          ],
+          "max": [
+            11,
+            5,
+            -7
           ],
           "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
+            1,
+            -8
+          ],
+          "max": [
+            11,
+            3,
+            -7
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
+            0,
+            -9
+          ],
+          "max": [
+            11,
+            2,
+            -8
+          ],
+          "color": "ash"
         }
       ]
     },
@@ -365,22 +1031,50 @@
       "id": "legUpperR1",
       "parent": "hips",
       "pivot": [
-        4,
-        9,
-        -0.6000000000000001
+        3.2,
+        10,
+        -2.3
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
             3,
-            4,
-            -1
+            9,
+            -4
           ],
           "max": [
+            6,
+            11,
+            -1
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
             5,
             9,
-            0
+            -4
+          ],
+          "max": [
+            7,
+            11,
+            -2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            7,
+            9,
+            -4
+          ],
+          "max": [
+            9,
+            11,
+            -2
           ],
           "color": "chitin"
         }
@@ -390,24 +1084,94 @@
       "id": "legLowerR1",
       "parent": "legUpperR1",
       "pivot": [
-        5.2,
-        4,
-        -0.6000000000000001
+        7.5,
+        9.5,
+        -2.8
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            5,
-            0,
-            -1
+            7,
+            8,
+            -4
           ],
           "max": [
+            9,
+            10,
+            -2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            8,
             6,
+            -4
+          ],
+          "max": [
+            10,
+            8,
+            -2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
             4,
-            0
+            -4
+          ],
+          "max": [
+            10,
+            6,
+            -2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
+            3,
+            -4
+          ],
+          "max": [
+            11,
+            5,
+            -2
           ],
           "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
+            1,
+            -4
+          ],
+          "max": [
+            11,
+            3,
+            -3
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
+            0,
+            -4
+          ],
+          "max": [
+            11,
+            2,
+            -3
+          ],
+          "color": "ash"
         }
       ]
     },
@@ -415,22 +1179,50 @@
       "id": "legUpperR2",
       "parent": "hips",
       "pivot": [
-        4.6,
-        9,
-        1.7999999999999998
+        3.2,
+        10,
+        0.40000000000000036
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
-            4,
-            4,
-            1
+            3,
+            9,
+            -1
           ],
           "max": [
+            6,
+            11,
+            2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
             5,
             9,
-            3
+            0
+          ],
+          "max": [
+            7,
+            11,
+            2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            7,
+            9,
+            0
+          ],
+          "max": [
+            9,
+            11,
+            2
           ],
           "color": "chitin"
         }
@@ -440,24 +1232,242 @@
       "id": "legLowerR2",
       "parent": "legUpperR2",
       "pivot": [
-        5.8,
-        4,
-        1.7999999999999998
+        7.5,
+        9.5,
+        0.9000000000000004
       ],
       "shapes": [
         {
           "kind": "box",
           "min": [
+            7,
+            8,
+            0
+          ],
+          "max": [
+            9,
+            10,
+            2
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            8,
+            6,
+            0
+          ],
+          "max": [
+            10,
+            8,
+            2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
+            4,
+            0
+          ],
+          "max": [
+            10,
+            6,
+            2
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
+            3,
+            1
+          ],
+          "max": [
+            11,
             5,
+            2
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
+            1,
+            1
+          ],
+          "max": [
+            11,
+            3,
+            2
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
             0,
             1
           ],
           "max": [
-            6,
-            4,
+            11,
+            2,
             2
           ],
+          "color": "ash"
+        }
+      ]
+    },
+    {
+      "id": "legUpperR3",
+      "parent": "hips",
+      "pivot": [
+        3.2,
+        10,
+        3.1000000000000014
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "min": [
+            3,
+            9,
+            2
+          ],
+          "max": [
+            6,
+            11,
+            4
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            5,
+            9,
+            3
+          ],
+          "max": [
+            7,
+            11,
+            5
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            7,
+            9,
+            4
+          ],
+          "max": [
+            9,
+            11,
+            6
+          ],
+          "color": "chitin"
+        }
+      ]
+    },
+    {
+      "id": "legLowerR3",
+      "parent": "legUpperR3",
+      "pivot": [
+        7.5,
+        9.5,
+        4.600000000000001
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "min": [
+            7,
+            8,
+            4
+          ],
+          "max": [
+            9,
+            10,
+            6
+          ],
+          "color": "ash"
+        },
+        {
+          "kind": "box",
+          "min": [
+            8,
+            6,
+            4
+          ],
+          "max": [
+            10,
+            8,
+            6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
+            4,
+            4
+          ],
+          "max": [
+            10,
+            6,
+            6
+          ],
+          "color": "chitin"
+        },
+        {
+          "kind": "box",
+          "min": [
+            9,
+            3,
+            5
+          ],
+          "max": [
+            11,
+            5,
+            6
+          ],
           "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
+            1,
+            5
+          ],
+          "max": [
+            11,
+            3,
+            7
+          ],
+          "color": "chitinDark"
+        },
+        {
+          "kind": "box",
+          "min": [
+            10,
+            0,
+            6
+          ],
+          "max": [
+            11,
+            2,
+            7
+          ],
+          "color": "ash"
         }
       ]
     }
@@ -758,6 +1768,96 @@
         },
         {
           "part": "legUpperR2",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                -0.7,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.4,
+              "rotation": [
+                0.7,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.8,
+              "rotation": [
+                -0.7,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperL3",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0.7,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.4,
+              "rotation": [
+                -0.7,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.8,
+              "rotation": [
+                0.7,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperR3",
           "interpolation": "linear",
           "keys": [
             {
@@ -1275,6 +2375,924 @@
           ]
         }
       ]
+    },
+    {
+      "id": "boss-slam",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "part": "spine",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.43,
+              "rotation": [
+                -0.38,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                1.2,
+                -0.5
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.47,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                -1.3,
+                1.1
+              ]
+            },
+            {
+              "time": 0.67,
+              "rotation": [
+                0.35,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "head",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.41,
+              "rotation": [
+                -0.18,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.28,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperL2",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.44,
+              "rotation": [
+                -0.95,
+                0,
+                -0.28
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.29,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.71,
+              "rotation": [
+                0.19,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperR2",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.44,
+              "rotation": [
+                -0.95,
+                0,
+                0.28
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.29,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.71,
+              "rotation": [
+                0.19,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boss-sweep",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "part": "spine",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.42,
+              "rotation": [
+                -0.08,
+                0.64,
+                -0.1
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.23,
+                -0.45,
+                0.08
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.66,
+              "rotation": [
+                0.14,
+                -0.7,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperL2",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.43,
+              "rotation": [
+                -0.42,
+                -0.3,
+                -0.64
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.63,
+                0.68,
+                0.06
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperR2",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.43,
+              "rotation": [
+                -0.67,
+                0.4,
+                0.33
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.34,
+                -0.65,
+                0.23
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boss-ring",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "part": "spine",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.38,
+              "rotation": [
+                0.2,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                -0.5,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.29,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                1.8,
+                0
+              ]
+            },
+            {
+              "time": 0.69,
+              "rotation": [
+                -0.17,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "head",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.4,
+              "rotation": [
+                0.22,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.38,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperL2",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.41,
+              "rotation": [
+                -0.1,
+                0,
+                0.17
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.66,
+                0,
+                -0.48
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperR2",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.41,
+              "rotation": [
+                -0.1,
+                0,
+                -0.17
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.66,
+                0,
+                0.48
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boss-channel",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "part": "spine",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.44,
+              "rotation": [
+                -0.31,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0.8,
+                -0.7
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                0.24,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0.5,
+                0.9
+              ]
+            },
+            {
+              "time": 0.69,
+              "rotation": [
+                0.12,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperL1",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.41,
+              "rotation": [
+                0.3,
+                0,
+                -0.38
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.24,
+                0,
+                -0.54
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "part": "legUpperR1",
+          "interpolation": "linear",
+          "keys": [
+            {
+              "time": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.41,
+              "rotation": [
+                0.3,
+                0,
+                0.38
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.5,
+              "rotation": [
+                -0.24,
+                0,
+                0.54
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 1,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "translation": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "budget": {
@@ -1284,8 +3302,8 @@
   },
   "quality": {
     "criticalFeatures": [
-      "Spider silhouette with six legs",
-      "Ember core",
+      "Eight articulated legs",
+      "Charcoal shell and ember seams",
       "Low aggressive stance"
     ],
     "requiredViews": [

@@ -19,3 +19,4 @@ export * from './classes';
 export * from './dungeons';
 export * from './catalog';
 export * from './items';
+export { CHARACTER_RECIPES } from './character-recipes';

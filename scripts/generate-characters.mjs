@@ -9,6 +9,8 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateCharacterRecipe } from '@voxkera/engine-recipe';
 import { compileCharacterAsset } from '@voxkera/voxel-core';
+import { heroRecipe } from './character-heroes.mjs';
+import { creatureActions, detailCreature } from './character-creatures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = resolve(root, 'assets', 'characters');
@@ -41,40 +43,7 @@ function animate(parts, options = {}) {
   const armScale = options.armScale ?? 1;
   const legScale = options.legScale ?? 1;
   const bodyScale = options.bodyScale ?? 1;
-  const tracks = [];
-  const add = (id, keys) => {
-    if (has(id)) tracks.push(track(id, keys));
-  };
-
   const walk = [];
-  add('thighL', [
-    key(0, [0.55 * legScale, 0, 0]),
-    key(0.4, [-0.55 * legScale, 0, 0]),
-    key(0.8, [0.55 * legScale, 0, 0]),
-  ]);
-  add('thighR', [
-    key(0, [-0.55 * legScale, 0, 0]),
-    key(0.4, [0.55 * legScale, 0, 0]),
-    key(0.8, [-0.55 * legScale, 0, 0]),
-  ]);
-  add('shinL', [key(0, [0.25, 0, 0]), key(0.4, [-0.1, 0, 0]), key(0.8, [0.25, 0, 0])]);
-  add('shinR', [key(0, [-0.1, 0, 0]), key(0.4, [0.25, 0, 0]), key(0.8, [-0.1, 0, 0])]);
-  add('upperArmL', [
-    key(0, [-0.35 * armScale, 0, 0]),
-    key(0.4, [0.35 * armScale, 0, 0]),
-    key(0.8, [-0.35 * armScale, 0, 0]),
-  ]);
-  add('upperArmR', [
-    key(0, [0.35 * armScale, 0, 0]),
-    key(0.4, [-0.35 * armScale, 0, 0]),
-    key(0.8, [0.35 * armScale, 0, 0]),
-  ]);
-  add('spine', [
-    key(0, [0.04 * bodyScale, 0, 0]),
-    key(0.4, [-0.04 * bodyScale, 0, 0]),
-    key(0.8, [0.04 * bodyScale, 0, 0]),
-  ]);
-
   walk.push(
     clip('idle', 2.6, true, [
       track('spine', [
@@ -114,14 +83,20 @@ function animate(parts, options = {}) {
       ...(has('upperArmL')
         ? [
             track('upperArmL', [
-              key(0, [-0.3, 0, 0]),
-              key(0.4, [0.3, 0, 0]),
-              key(0.8, [-0.3, 0, 0]),
+              key(0, [-0.3 * armScale, 0, 0]),
+              key(0.4, [0.3 * armScale, 0, 0]),
+              key(0.8, [-0.3 * armScale, 0, 0]),
             ]),
           ]
         : []),
       ...(has('upperArmR')
-        ? [track('upperArmR', [key(0, [0.3, 0, 0]), key(0.4, [-0.3, 0, 0]), key(0.8, [0.3, 0, 0])])]
+        ? [
+            track('upperArmR', [
+              key(0, [0.3 * armScale, 0, 0]),
+              key(0.4, [-0.3 * armScale, 0, 0]),
+              key(0.8, [0.3 * armScale, 0, 0]),
+            ]),
+          ]
         : []),
     ]),
     clip('attack', 0.55, false, [
@@ -204,6 +179,8 @@ function animate(parts, options = {}) {
 }
 
 function finish(id, inputPalette, parts, sockets, clips, quality) {
+  detailCreature(id, parts);
+  if (!['witch', 'ranger', 'druid'].includes(id)) clips.push(...creatureActions(id, parts));
   // Lift albedo slightly for readable silhouettes under the game's moody lighting.
   const palette = inputPalette.map((entry) => ({
     ...entry,
@@ -223,92 +200,6 @@ function finish(id, inputPalette, parts, sockets, clips, quality) {
 }
 
 const VIEWS = ['front', 'side', 'back', 'three-quarter'];
-
-// ---------------------------------------------------------------------------
-// Witch
-// ---------------------------------------------------------------------------
-function witch() {
-  const palette = [
-    { id: 'robe', color: [0.18, 0.13, 0.24] },
-    { id: 'trim', color: [0.48, 0.36, 0.56] },
-    { id: 'skin', color: [0.82, 0.68, 0.58] },
-    { id: 'hair', color: [0.1, 0.08, 0.1] },
-    {
-      id: 'abyss',
-      color: [0.36, 0.68, 0.72],
-      surface: { emissive: [0.2, 0.55, 0.62], emissiveStrength: 0.8 },
-    },
-    { id: 'gold', color: [0.74, 0.58, 0.24] },
-    { id: 'bone', color: [0.86, 0.82, 0.72] },
-  ];
-  const parts = [
-    part('hips', [0, 9, 0], [box([-3, 7, -2], [3, 10, 2], 'robe')]),
-    part(
-      'skirt',
-      [0, 8, 0],
-      [box([-4, 2, -3], [4, 8, 3], 'robe'), box([-4.2, 1, -3.4], [4.2, 2, 3.4], 'trim')],
-      'hips',
-    ),
-    part(
-      'spine',
-      [0, 10, 0],
-      [box([-3, 10, -2], [3, 14, 2], 'robe'), box([-3.2, 12.6, -2.2], [3.2, 13.4, 2.2], 'gold')],
-      'hips',
-    ),
-    part(
-      'head',
-      [0, 15, 0],
-      [
-        ell([0, 17.5, 0], [2.4, 2.6, 2.2], 'skin'),
-        box([-3, 16, -2.6], [-2, 20, 2.2], 'robe'),
-        box([2, 16, -2.6], [3, 20, 2.2], 'robe'),
-        box([-3, 19.2, -2], [3, 21, 2.6], 'robe'),
-        box([-0.9, 17.4, 2.1], [0.9, 18.2, 2.4], 'abyss'),
-      ],
-      'spine',
-    ),
-    part('upperArmL', [-3, 14, 0], [box([-4.3, 10, -1.1], [-3, 14, 1.1], 'robe')], 'spine'),
-    part(
-      'forearmL',
-      [-3.5, 10, 0],
-      [box([-4.3, 7, -1], [-3.2, 10, 1], 'trim'), ell([-3.7, 6.6, 0], [0.9, 0.9, 0.9], 'skin')],
-      'upperArmL',
-    ),
-    part('upperArmR', [3, 14, 0], [box([3, 10, -1.1], [4.3, 14, 1.1], 'robe')], 'spine'),
-    part(
-      'forearmR',
-      [3.5, 10, 0],
-      [box([3.2, 7, -1], [4.3, 10, 1], 'trim'), ell([3.7, 6.6, 0], [0.9, 0.9, 0.9], 'skin')],
-      'upperArmR',
-    ),
-    part(
-      'staff',
-      [4.1, 19, 0],
-      [
-        box([3.7, 1, -0.25], [4.3, 20, 0.25], 'gold'),
-        ell([4.1, 21, 0], [1.3, 1.3, 1.3], 'abyss'),
-        box([3.4, 22, -0.6], [4.8, 22.6, 0.6], 'trim'),
-      ],
-      'forearmR',
-    ),
-    part('footL', [-2, 3, 0], [box([-3.2, 0, -1.4], [-1.2, 1.4, 2.2], 'robe')], 'hips'),
-    part('footR', [2, 3, 0], [box([1.2, 0, -1.4], [3.2, 1.4, 2.2], 'robe')], 'hips'),
-  ];
-  return finish(
-    'witch',
-    palette,
-    parts,
-    [
-      { id: 'orb', part: 'staff', position: [4.1, 21, 0] },
-      { id: 'hand_r', part: 'forearmR', position: [3.7, 6.6, 0] },
-    ],
-    animate(parts, { armScale: 0.7 }),
-    {
-      criticalFeatures: ['Hooded silhouette', 'Glowing staff orb', 'Readable robe trim'],
-      requiredViews: VIEWS,
-    },
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Ash Stalker (melee chaser)
@@ -744,24 +635,43 @@ function widow() {
     { id: 'ash', color: [0.4, 0.34, 0.3] },
   ];
   const leg = (side, index) => {
-    const x = side * (3.4 + index * 0.6);
-    const z = -3 + index * 2.4;
+    const z = -5 + index * 2.7;
+    const spread = index - 1.5;
+    const upper = `legUpper${side > 0 ? 'R' : 'L'}${index}`;
+    const joint = [side * 7.5, 9.5, z + spread];
+    const link = (x, y, depth, width, color) =>
+      box(
+        [side * x - width, y - 1, depth - width],
+        [side * x + width, y + 1, depth + width],
+        color,
+      );
     return [
       part(
-        `legUpper${side > 0 ? 'R' : 'L'}${index}`,
-        [x, 9, z],
-        [box([x - 0.8, 4, z - 0.7], [x + 0.8, 9, z + 0.7], 'chitin')],
+        upper,
+        [side * 3.2, 10, z],
+        [
+          link(4.5, 10, z, 1.25, 'chitin'),
+          link(6.3, 10, z + spread * 0.6, 1.05, 'ash'),
+          link(7.5, 9.5, z + spread, 1, 'chitin'),
+        ],
         'hips',
       ),
       part(
         `legLower${side > 0 ? 'R' : 'L'}${index}`,
-        [x + side * 1.2, 4, z],
-        [box([x + side * 1.2 - 0.6, 0, z - 0.6], [x + side * 1.2 + 0.6, 4, z + 0.6], 'chitinDark')],
-        `legUpper${side > 0 ? 'R' : 'L'}${index}`,
+        joint,
+        [
+          link(7.9, 8.5, z + spread, 1.1, 'ash'),
+          link(8.7, 7, z + spread * 1.2, 1, 'chitin'),
+          link(9.4, 5.3, z + spread * 1.4, 0.8, 'chitin'),
+          link(9.9, 3.6, z + spread * 1.6, 0.7, 'chitinDark'),
+          link(10.3, 2, z + spread * 1.9, 0.65, 'chitinDark'),
+          link(10.8, 1, z + spread * 2.1, 0.55, 'ash'),
+        ],
+        upper,
       ),
     ];
   };
-  const legs = [-1, 1].flatMap((side) => [0, 1, 2].flatMap((i) => leg(side, i)));
+  const legs = [-1, 1].flatMap((side) => [0, 1, 2, 3].flatMap((i) => leg(side, i)));
   const parts = [
     part('hips', [0, 10, -2], [ell([0, 11, -3], [4.6, 3.4, 5.4], 'chitin')]),
     part(
@@ -797,171 +707,16 @@ function widow() {
         'legUpperR1',
         'legUpperL2',
         'legUpperR2',
+        'legUpperL3',
+        'legUpperR3',
       ],
     }),
     {
-      criticalFeatures: ['Spider silhouette with six legs', 'Ember core', 'Low aggressive stance'],
-      requiredViews: VIEWS,
-    },
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Druid
-// ---------------------------------------------------------------------------
-function druid() {
-  const palette = [
-    { id: 'hide', color: [0.32, 0.26, 0.18] },
-    { id: 'moss', color: [0.28, 0.42, 0.24] },
-    { id: 'antler', color: [0.72, 0.64, 0.48] },
-    { id: 'skin', color: [0.7, 0.55, 0.4] },
-    {
-      id: 'nature',
-      color: [0.45, 0.8, 0.4],
-      surface: { emissive: [0.25, 0.6, 0.2], emissiveStrength: 0.6 },
-    },
-  ];
-  const parts = [
-    part('hips', [0, 9, 0], [box([-3.2, 6, -2], [3.2, 10, 2], 'hide')]),
-    part(
-      'spine',
-      [0, 10, 0],
-      [
-        box([-4, 10, -2.4], [4, 16, 2.4], 'moss'),
-        box([-4.2, 11.4, -2.6], [4.2, 12.2, 2.6], 'hide'),
+      criticalFeatures: [
+        'Eight articulated legs',
+        'Charcoal shell and ember seams',
+        'Low aggressive stance',
       ],
-      'hips',
-    ),
-    part(
-      'head',
-      [0, 16, 0],
-      [
-        ell([0, 18.6, 0], [2.6, 2.8, 2.4], 'skin'),
-        box([-3.4, 19, -1], [-2.2, 21, 1], 'antler'),
-        box([2.2, 19, -1], [3.4, 21, 1], 'antler'),
-        box([-3.8, 21, -0.6], [-2.6, 23, 0.6], 'antler'),
-        box([2.6, 21, -0.6], [3.8, 23, 0.6], 'antler'),
-        box([-1, 19.6, 2.2], [1, 20.4, 2.6], 'nature'),
-      ],
-      'spine',
-    ),
-    part('upperArmL', [-3.6, 15, 0], [box([-5.2, 10, -1.2], [-3.4, 15, 1.2], 'moss')], 'spine'),
-    part('forearmL', [-4.2, 10, 0], [box([-5.4, 6, -1], [-3.6, 10, 1], 'skin')], 'upperArmL'),
-    part('upperArmR', [3.6, 15, 0], [box([3.4, 10, -1.2], [5.2, 15, 1.2], 'moss')], 'spine'),
-    part('forearmR', [4.2, 10, 0], [box([3.6, 6, -1], [5.4, 10, 1], 'skin')], 'upperArmR'),
-    part('thighL', [-1.6, 9, 0], [box([-2.8, 3, -1.6], [-0.6, 9, 1.6], 'hide')], 'hips'),
-    part('shinL', [-1.8, 3, 0], [box([-3, 0, -1.8], [-0.6, 3, 2], 'hide')], 'thighL'),
-    part('thighR', [1.6, 9, 0], [box([0.6, 3, -1.6], [2.8, 9, 1.6], 'hide')], 'hips'),
-    part('shinR', [1.8, 3, 0], [box([0.6, 0, -1.8], [3, 3, 2], 'hide')], 'thighR'),
-    part(
-      'staff',
-      [4.4, 16, 0],
-      [box([4, 0, -0.2], [4.8, 20, 0.2], 'antler'), ell([4.4, 21, 0], [1.2, 1.2, 1.2], 'nature')],
-      'forearmR',
-    ),
-  ];
-  return finish(
-    'druid',
-    palette,
-    parts,
-    [{ id: 'orb', part: 'staff', position: [4.4, 21, 0] }],
-    animate(parts, { armScale: 0.8 }),
-    {
-      criticalFeatures: ['Antler crown', 'Moss cloak', 'Nature staff'],
-      requiredViews: VIEWS,
-    },
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Ranger
-// ---------------------------------------------------------------------------
-function ranger() {
-  const palette = [
-    { id: 'leather', color: [0.35, 0.26, 0.16] },
-    { id: 'leatherDark', color: [0.2, 0.15, 0.1] },
-    { id: 'hood', color: [0.22, 0.28, 0.22] },
-    { id: 'skin', color: [0.78, 0.62, 0.48] },
-    { id: 'steel', color: [0.7, 0.72, 0.75] },
-    { id: 'bow', color: [0.5, 0.34, 0.18] },
-  ];
-  const parts = [
-    part('hips', [0, 9, 0], [box([-3, 6, -2], [3, 10, 2], 'leather')]),
-    part(
-      'spine',
-      [0, 10, 0],
-      [
-        box([-3.4, 10, -2.2], [3.4, 16, 2.2], 'leather'),
-        box([-3.6, 13.4, -2.4], [3.6, 14.2, 2.4], 'leatherDark'),
-      ],
-      'hips',
-    ),
-    part(
-      'head',
-      [0, 16, 0],
-      [
-        ell([0, 18.4, 0], [2.4, 2.6, 2.4], 'skin'),
-        box([-2.8, 17.4, -2.4], [2.8, 20.6, 2.2], 'hood'),
-        box([-2.8, 20.4, -2.2], [2.8, 22, 2.6], 'hood'),
-        box([-2.8, 17.4, 2.2], [-2.2, 20.6, 2.6], 'hood'),
-        box([2.2, 17.4, 2.2], [2.8, 20.6, 2.6], 'hood'),
-      ],
-      'spine',
-    ),
-    part('upperArmL', [-3.2, 15, 0], [box([-4.6, 10, -1], [-3.2, 15, 1], 'leather')], 'spine'),
-    part(
-      'forearmL',
-      [-3.8, 10, 0],
-      [
-        box([-4.8, 6, -0.9], [-3.2, 10, 0.9], 'leatherDark'),
-        ell([-4.1, 5.6, 0], [0.8, 0.8, 0.8], 'skin'),
-      ],
-      'upperArmL',
-    ),
-    part('upperArmR', [3.2, 15, 0], [box([3.2, 10, -1], [4.6, 15, 1], 'leather')], 'spine'),
-    part(
-      'forearmR',
-      [3.8, 10, 0],
-      [
-        box([3.2, 6, -0.9], [4.8, 10, 0.9], 'leatherDark'),
-        ell([4.1, 5.6, 0], [0.8, 0.8, 0.8], 'skin'),
-      ],
-      'upperArmR',
-    ),
-    part(
-      'bow',
-      [4.6, 9, 0],
-      [
-        box([4.2, 3, -0.2], [4.8, 16, 0.2], 'bow'),
-        box([4.5, 15, -1.4], [4.9, 16, 0.2], 'bow'),
-        box([4.5, 3, -0.2], [4.9, 3.8, 1.4], 'bow'),
-        box([4.6, 3.6, 0], [4.62, 15.2, 0.04], 'steel'),
-      ],
-      'forearmL',
-    ),
-    part('thighL', [-1.6, 9, 0], [box([-2.8, 3, -1.6], [-0.6, 9, 1.6], 'leatherDark')], 'hips'),
-    part('shinL', [-1.8, 3, 0], [box([-3, 0, -2], [-0.6, 3, 2.2], 'leather')], 'thighL'),
-    part('thighR', [1.6, 9, 0], [box([0.6, 3, -1.6], [2.8, 9, 1.6], 'leatherDark')], 'hips'),
-    part('shinR', [1.8, 3, 0], [box([0.6, 0, -2], [3, 3, 2.2], 'leather')], 'thighR'),
-    part(
-      'quiver',
-      [0, 15, -2.4],
-      [
-        box([-1.2, 12, -3.6], [1.2, 16, -2.4], 'leatherDark'),
-        box([-0.8, 16, -3.2], [-0.4, 18, -2.8], 'steel'),
-        box([0.4, 16, -3.2], [0.8, 18, -2.8], 'steel'),
-      ],
-      'spine',
-    ),
-  ];
-  return finish(
-    'ranger',
-    palette,
-    parts,
-    [{ id: 'bow', part: 'bow', position: [4.6, 9, 0] }],
-    animate(parts, { armScale: 0.9 }),
-    {
-      criticalFeatures: ['Hooded ranger silhouette', 'Recurve bow', 'Quiver with arrows'],
       requiredViews: VIEWS,
     },
   );
@@ -1019,15 +774,15 @@ function wisp() {
 }
 
 const recipes = [
-  witch(),
+  heroRecipe('witch', finish, animate),
   stalker(),
   channeler(),
   construct(),
   tyrant(),
   warden(),
   widow(),
-  druid(),
-  ranger(),
+  heroRecipe('druid', finish, animate),
+  heroRecipe('ranger', finish, animate),
   wisp(),
 ];
 let failed = 0;
