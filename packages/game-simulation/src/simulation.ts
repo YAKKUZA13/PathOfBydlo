@@ -35,6 +35,7 @@ import { updateMovement } from './movement';
 import { flushHitAttempts, updateProjectiles, updateZones } from './combat';
 import { expireStatuses, tickStatuses } from './status';
 import {
+  populateResidentGroups,
   processDeaths,
   resetAfterDeath,
   updateBossPhases,
@@ -56,6 +57,7 @@ export class Simulation {
 
   constructor(setup: SimulationSetup) {
     this.world = createWorld(setup);
+    populateResidentGroups(this.world);
   }
 
   get currentTick(): Tick {
@@ -90,7 +92,7 @@ export class Simulation {
     const stepStarted = performance.now();
     const tick = this.world.tick;
     this.lastTick = tick;
-    this.world.events = [];
+    if (tick !== 0 || !this.world.dungeon.exploration) this.world.events = [];
 
     expireStatuses(this.world);
     const aiStarted = performance.now();

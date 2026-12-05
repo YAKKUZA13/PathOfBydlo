@@ -1,5 +1,6 @@
 import { templateForDungeon } from '@arpg/game-domain';
 import {
+  circleOverlapsObstacle,
   resolveCircle,
   type AabbObstacle,
   type CircleObstacle,
@@ -7,11 +8,58 @@ import {
   type ContentCatalog,
   type DungeonDefinitionV1,
   type Obstacle,
+  type SpawnZoneDefinition,
+  type Vec2,
 } from '@arpg/game-domain';
 
 export interface ObstacleSource {
   readonly obstacle: Obstacle;
   readonly compiled: CompiledObstacle;
+}
+
+/** Give each resident a clear, stable position, including groups sharing a zone. */
+export function placeResidents(
+  definition: DungeonDefinitionV1,
+  catalog: ContentCatalog,
+  zones: readonly SpawnZoneDefinition[],
+  obstacles: readonly Obstacle[],
+): ReadonlyMap<string, readonly Vec2[]> {
+  const positions = new Map<string, Vec2[]>();
+  const occupied: (Vec2 & { radius: number })[] = [];
+  const spacing = 0.55;
+  for (const encounter of definition.encounters) {
+    const zone = zones.find((candidate) => candidate.id === encounter.spawnZoneId);
+    const mob = catalog.mobs[encounter.mobId];
+    if (!zone || !mob) continue;
+
+    const points: Vec2[] = [];
+    const maxOffset = Math.floor(zone.radius / spacing);
+    for (let row = -maxOffset; row <= maxOffset; row++) {
+      for (let col = -maxOffset; col <= maxOffset; col++) {
+        const x = col * spacing;
+        const z = row * spacing;
+        if (Math.hypot(x, z) + mob.radius <= zone.radius) points.push({ x, z });
+      }
+    }
+    points.sort((a, b) => a.x ** 2 + a.z ** 2 - (b.x ** 2 + b.z ** 2));
+    const selected: Vec2[] = [];
+    for (const offset of points) {
+      if (selected.length >= encounter.count) break;
+      const { x, z } = { x: zone.x + offset.x, z: zone.z + offset.z };
+      if (obstacles.some((o) => o.blocksNav && circleOverlapsObstacle(x, z, mob.radius + 0.1, o)))
+        continue;
+      if (
+        occupied.some(
+          (other) => Math.hypot(x - other.x, z - other.z) < mob.radius + other.radius + 0.1,
+        )
+      )
+        continue;
+      selected.push({ x, z });
+      occupied.push({ x, z, radius: mob.radius });
+    }
+    positions.set(encounter.id, selected);
+  }
+  return positions;
 }
 
 /**

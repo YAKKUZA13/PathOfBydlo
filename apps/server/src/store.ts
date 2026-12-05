@@ -10,7 +10,7 @@ import {
   type AuthorChain,
 } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
-import { SEED_DUNGEONS } from '@arpg/game-content';
+import { CRYPT_OF_ASHES, CRYPT_OF_ASHES_COURTYARD, SEED_DUNGEONS } from '@arpg/game-content';
 
 export interface UserRecord {
   role?: 'player' | 'moderator';
@@ -196,19 +196,25 @@ function addPublishedRevision(
   catalog: ContentCatalog,
   now: () => string,
 ): boolean {
-  if (db.dungeons[definition.id]) return false;
   if (!db.users[definition.authorId]) return false;
-  const compiled = compileDungeon(definition, catalog);
   const key = revisionKey(definition.id, definition.revision);
-  db.dungeons[definition.id] = {
-    id: definition.id,
-    authorId: definition.authorId,
-    title: definition.title,
-    createdAt: now(),
-    revisions: [definition.revision],
-    currentRevision: definition.revision,
-    unlisted: false,
-  };
+  if (db.revisions[key]) return false;
+  const compiled = compileDungeon(definition, catalog);
+  const dungeon = db.dungeons[definition.id];
+  if (dungeon) {
+    dungeon.revisions.push(definition.revision);
+    dungeon.currentRevision = definition.revision;
+  } else {
+    db.dungeons[definition.id] = {
+      id: definition.id,
+      authorId: definition.authorId,
+      title: definition.title,
+      createdAt: now(),
+      revisions: [definition.revision],
+      currentRevision: definition.revision,
+      unlisted: false,
+    };
+  }
   db.revisions[key] = {
     dungeonId: definition.id,
     revision: definition.revision,
@@ -231,7 +237,7 @@ function addPublishedRevision(
 export function seedDb(catalog: ContentCatalog, now = () => new Date().toISOString()): Db {
   const db = emptyDb();
   for (const user of SEED_USERS) db.users[user.id] = { ...user };
-  for (const definition of SEED_DUNGEONS) addPublishedRevision(db, definition, catalog, now);
+  mergeSeedDungeons(db, catalog, now);
   return db;
 }
 
@@ -243,7 +249,23 @@ export function mergeSeedDungeons(
 ): boolean {
   let changed = false;
   for (const definition of SEED_DUNGEONS) {
-    if (addPublishedRevision(db, definition, catalog, now)) changed = true;
+    if (!db.dungeons[definition.id] && addPublishedRevision(db, definition, catalog, now))
+      changed = true;
+  }
+  const crypt = db.dungeons[CRYPT_OF_ASHES.id];
+  const current = crypt && db.revisions[revisionKey(crypt.id, crypt.currentRevision)];
+  // Some stores already republished the original under a higher combat revision.
+  // Upgrade only that official definition, and never replace a saved revision.
+  if (
+    crypt?.authorId === CRYPT_OF_ASHES.authorId &&
+    catalog.templates[CRYPT_OF_ASHES_COURTYARD.templateId]?.exploration &&
+    current &&
+    hashData({ ...current.definition, revision: CRYPT_OF_ASHES.revision }) ===
+      hashData(CRYPT_OF_ASHES)
+  ) {
+    const revision = Math.max(...crypt.revisions) + 1;
+    if (addPublishedRevision(db, { ...CRYPT_OF_ASHES_COURTYARD, revision }, catalog, now))
+      changed = true;
   }
   return changed;
 }
@@ -261,17 +283,18 @@ export class JsonStore {
     catalog: ContentCatalog,
     seed = true,
   ) {
+    let changed = false;
     if (existsSync(filePath)) {
       const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as Db;
       this.db = { ...emptyDb(), ...parsed };
-      if (seed && mergeSeedDungeons(this.db, catalog)) this.flush();
+      changed = seed && mergeSeedDungeons(this.db, catalog);
     } else {
       this.db = seed ? seedDb(catalog) : emptyDb();
-      this.flush();
+      changed = true;
     }
     if (!this.db.catalogs[catalog.catalogHash]) {
       this.db.catalogs[catalog.catalogHash] = structuredClone(catalog);
-      this.flush();
+      changed = true;
     }
     // Preserve historical JSON; issue a new seed revision when legacy combat was unpinned.
     if (seed)
@@ -306,8 +329,9 @@ export class JsonStore {
         };
         dungeon.revisions.push(revision);
         dungeon.currentRevision = revision;
-        this.flush();
+        changed = true;
       }
+    if (changed) this.flush();
   }
 
   data(): Db {

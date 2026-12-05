@@ -10,7 +10,7 @@ import { Plane } from '@babylonjs/core/Maths/math.plane.js';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
-import '@babylonjs/core/Culling/ray.js';
+import { Ray } from '@babylonjs/core/Culling/ray.js';
 import { createVoxelStage, collectRigMeshes, type CharacterInstance } from '@voxkera/voxel-babylon';
 import type {
   CombatEvent,
@@ -19,6 +19,7 @@ import type {
   DamageType,
   EntityId,
   EntitySnapshot,
+  ExplorationLayout,
   FixedWallDefinition,
   FrameSnapshot,
   SkillDefinitionV1,
@@ -147,6 +148,7 @@ export class GameRenderer {
   private shake = 0;
   private gateMesh: Mesh | null = null;
   private gateMeshes: Mesh[] = [];
+  private readonly foregroundWalls: { body: Mesh; cap: Mesh }[] = [];
   private aimMarker: Mesh | null = null;
   private cosmetic: Mesh | null = null;
   private floorY: number;
@@ -174,12 +176,13 @@ export class GameRenderer {
     this.scene.fogDensity = 0.007;
     this.scene.fogColor = haze;
     this.floorY = options.dungeon.floorY;
+    if (options.dungeon.exploration) this.viewHeight = 18;
     this.camera = new ArcRotateCamera(
       'arpg-camera',
-      -Math.PI / 4,
+      options.dungeon.exploration ? -Math.PI / 3 : -Math.PI / 4,
       0.94,
       26,
-      new Vector3(options.dungeon.spawn.x, 0, options.dungeon.spawn.z),
+      new Vector3(this.cameraFocusX(options.dungeon.spawn.x), this.floorY, options.dungeon.spawn.z),
       this.scene,
     );
     this.camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
@@ -187,7 +190,7 @@ export class GameRenderer {
     this.camera.maxZ = 120;
     this.camera.inputs.clear();
     this.stage = createVoxelStage(this.scene, this.camera, {
-      viewHeight: 15,
+      viewHeight: this.viewHeight,
       shadowMapSize: options.quality === 'low' ? 512 : 1024,
       fillIntensity: 0.72,
       keyIntensity: 0.88,
@@ -280,26 +283,10 @@ export class GameRenderer {
       floor.receiveShadows = true;
       this.stage.addMesh(floor, false);
 
-      const gridMaterial = this.material(Color3.FromHexString(colors.grid));
-      for (let x = bounds.minX; x <= bounds.maxX; x += 2) {
-        const line = MeshBuilder.CreateBox(
-          `grid-x-${x}`,
-          { width: 0.03, height: 0.01, depth },
-          this.scene,
-        );
-        line.position.set(x, this.floorY + 0.005, centerZ);
-        line.material = gridMaterial;
-        line.isPickable = false;
-      }
-      for (let z = bounds.minZ; z <= bounds.maxZ; z += 2) {
-        const line = MeshBuilder.CreateBox(
-          `grid-z-${z}`,
-          { width, height: 0.01, depth: 0.03 },
-          this.scene,
-        );
-        line.position.set(centerX, this.floorY + 0.006, z);
-        line.material = gridMaterial;
-        line.isPickable = false;
+      if (dungeon.exploration) {
+        this.buildExplorationFloor(dungeon.exploration);
+      } else {
+        this.buildGrid(bounds, width, depth, centerX, centerZ);
       }
     }
 
@@ -372,7 +359,9 @@ export class GameRenderer {
     const template = this.options.catalog.templates[dungeon.templateId];
     if (template) {
       const wallMaterial = this.material(Color3.FromHexString(colors.wall));
-      const trimMaterial = this.material(Color3.FromHexString(colors.trim));
+      const trimMaterial = this.material(
+        Color3.FromHexString(dungeon.exploration ? '#55525c' : colors.trim),
+      );
       for (const wall of template.fixedWalls) {
         if (dungeon.expedition && wall.id.startsWith('feature-')) {
           this.buildExpeditionFeature(wall);
@@ -396,6 +385,10 @@ export class GameRenderer {
         cap.position.set(wall.x, this.floorY + wall.height, wall.z);
         cap.material = trimMaterial;
         cap.isPickable = false;
+        if (dungeon.exploration) {
+          mesh.computeWorldMatrix(true);
+          this.foregroundWalls.push({ body: mesh, cap });
+        }
       }
       for (const gate of template.arenaGates) {
         const mesh = MeshBuilder.CreateBox(
@@ -447,6 +440,75 @@ export class GameRenderer {
         this.destructibleMeshes.set(obstacle.id, list);
       }
     }
+  }
+
+  private buildGrid(
+    bounds: CompiledDungeon['bounds'],
+    width: number,
+    depth: number,
+    centerX: number,
+    centerZ: number,
+  ): void {
+    const material = this.material(Color3.FromHexString(this.environment.grid));
+    for (let x = bounds.minX; x <= bounds.maxX; x += 2) {
+      const line = MeshBuilder.CreateBox(
+        `grid-x-${x}`,
+        { width: 0.03, height: 0.01, depth },
+        this.scene,
+      );
+      line.position.set(x, this.floorY + 0.005, centerZ);
+      line.material = material;
+      line.isPickable = false;
+    }
+    for (let z = bounds.minZ; z <= bounds.maxZ; z += 2) {
+      const line = MeshBuilder.CreateBox(
+        `grid-z-${z}`,
+        { width, height: 0.01, depth: 0.03 },
+        this.scene,
+      );
+      line.position.set(centerX, this.floorY + 0.006, z);
+      line.material = material;
+      line.isPickable = false;
+    }
+  }
+
+  private buildExplorationFloor(layout: ExplorationLayout): void {
+    const paving = { court: '#52505a', passage: '#394951', chamber: '#413843' };
+    const lines: Vector3[][] = [];
+    for (const [index, section] of layout.floorSections.entries()) {
+      const { x, z, width, depth, kind } = section;
+      const slab = MeshBuilder.CreateBox(
+        `paving-${index}`,
+        { width, height: 0.08, depth },
+        this.scene,
+      );
+      slab.position.set(x, this.floorY - 0.041, z);
+      slab.material = this.material(Color3.FromHexString(paving[kind]));
+      slab.receiveShadows = true;
+      slab.isPickable = false;
+      this.stage.addMesh(slab, false);
+
+      const tile = kind === 'passage' ? 1.15 : 1.65;
+      const left = x - width / 2;
+      const right = x + width / 2;
+      const end = z + depth / 2;
+      const point = (px: number, pz: number) => new Vector3(px, this.floorY + 0.01, pz);
+      for (let row = 0, near = z - depth / 2; near < end - 0.02; row++, near += tile) {
+        lines.push([point(left, near), point(right, near)]);
+        for (let seam = left + tile * (row % 2 === 0 ? 1 : 0.5); seam < right; seam += tile)
+          lines.push([point(seam, near), point(seam, Math.min(end, near + tile))]);
+      }
+    }
+    const joints = MeshBuilder.CreateLineSystem('paving-joints', { lines }, this.scene);
+    joints.color = Color3.FromHexString('#282330');
+    joints.alpha = 0.52;
+    joints.isPickable = false;
+    this.stage.addPointLight(
+      new Vector3(layout.bossApproach.x, this.floorY + 2.7, layout.bossApproach.z),
+      Color3.FromHexString('#feb26c'),
+      0.8,
+      8,
+    );
   }
 
   private buildExpeditionFloor(expedition: NonNullable<CompiledDungeon['expedition']>): void {
@@ -1016,6 +1078,7 @@ export class GameRenderer {
     this.updateRigs(dt, alpha);
     this.updateEffects(dt);
     this.updateCamera(dt);
+    if (this.foregroundWalls.length) this.updateForegroundWalls(paused ? 1 : Math.min(1, dt * 12));
     this.updateGate();
     this.updateTelegraphs();
     this.vfxPeak = Math.max(this.vfxPeak, this.particles.length);
@@ -1108,7 +1171,7 @@ export class GameRenderer {
       );
       const target = this.camera.target;
       const lerp = Math.min(1, dt * 7);
-      target.x += (player.pose.position.x - target.x) * lerp;
+      target.x += (this.cameraFocusX(player.pose.position.x) - target.x) * lerp;
       target.z += (player.pose.position.z - target.z) * lerp;
     }
     if (this.shake > 0.001) {
@@ -1119,10 +1182,34 @@ export class GameRenderer {
     }
   }
 
+  private cameraFocusX(playerX: number): number {
+    const approach = this.options.dungeon.exploration?.bossApproach;
+    return approach ? playerX + Math.max(0, Math.min(3, approach.x - playerX)) : playerX;
+  }
+
   private updateGate(): void {
     const boss = this.current?.entities.some((entity) => entity.kind === 'boss' && entity.hp > 0);
-    for (const mesh of this.gateMeshes) mesh.setEnabled(Boolean(boss));
+    const closed = this.current?.exploration?.arenaGateClosed ?? Boolean(boss);
+    for (const mesh of this.gateMeshes) mesh.setEnabled(closed);
     this.exitBeacon?.setEnabled(Boolean(this.current?.expedition?.exitUnlocked));
+  }
+
+  private updateForegroundWalls(blend: number): void {
+    const position = this.rigs.get('player')?.rig.root.position;
+    if (!position) return;
+    const camera = this.camera;
+    const direction = new Vector3(
+      Math.cos(camera.alpha) * Math.sin(camera.beta),
+      Math.cos(camera.beta),
+      Math.sin(camera.alpha) * Math.sin(camera.beta),
+    );
+    const ray = new Ray(position.add(new Vector3(0, 0.85, 0)), direction);
+    for (const { body, cap } of this.foregroundWalls) {
+      const target = ray.intersectsBox(body.getBoundingInfo().boundingBox) ? 0.23 : 1;
+      body.visibility += (target - body.visibility) * blend;
+      if (Math.abs(body.visibility - target) < 0.005) body.visibility = target;
+      cap.visibility = body.visibility;
+    }
   }
 
   private updateTelegraphs(): void {

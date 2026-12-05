@@ -5,6 +5,7 @@ import {
   hashData,
   NavGrid,
   PLAYER_RADIUS,
+  type AabbObstacle,
   type ContentCatalog,
   type DifficultyAssessment,
   type DungeonDefinitionV1,
@@ -13,7 +14,12 @@ import {
   type ValidationDiagnostic,
   type ValidationResult,
 } from '@arpg/game-domain';
-import { buildObstacleSources, obstaclesOf, placedFootprintInside } from './geometry';
+import {
+  buildObstacleSources,
+  obstaclesOf,
+  placedFootprintInside,
+  placeResidents,
+} from './geometry';
 
 const NAV_CELL = 0.5;
 const MAX_RULE_BUDGET = 12;
@@ -150,6 +156,8 @@ export function assessDifficulty(
   for (const encounter of definition.encounters) {
     const mob = catalog.mobs[encounter.mobId];
     if (!mob) continue;
+    mobs += encounter.count;
+    if (template?.exploration?.optionalSpawnZoneIds.includes(encounter.spawnZoneId)) continue;
     const override = definition.combat?.enemyOverrides[encounter.mobId];
     const health = encounter.healthMultiplier ?? override?.healthMultiplier ?? 1;
     mobHp +=
@@ -158,7 +166,6 @@ export function assessDifficulty(
       encounter.count *
       (encounter.damageMultiplier ?? override?.damageMultiplier ?? 1) *
       (encounter.speedMultiplier ?? override?.speedMultiplier ?? 1);
-    mobs += encounter.count;
   }
   const archetype = catalog.bosses[definition.boss.archetypeId];
   let bossHp = 0;
@@ -762,6 +769,50 @@ export function validateDungeon(
     diags.error('SPAWN_BLOCKED', ptr('spawn', 'position'), 'Spawn cell is not walkable.');
   }
   const mask = nav.reachableFrom(spawnX, spawnZ);
+  if (template.exploration) {
+    const gate = template.arenaGates.find(
+      (candidate) => candidate.arenaId === definition.boss.arenaId,
+    );
+    const closedGate: AabbObstacle | undefined = gate
+      ? {
+          id: 'closed-arena-gate',
+          kind: 'box',
+          minX: gate.x - gate.width / 2,
+          maxX: gate.x + gate.width / 2,
+          minZ: gate.z - gate.depth / 2,
+          maxZ: gate.z + gate.depth / 2,
+          height: gate.height,
+          blocksNav: true,
+          blocksProjectiles: true,
+          blocksLineOfSight: true,
+          destructible: false,
+          broken: false,
+        }
+      : undefined;
+    if (closedGate) nav.setObstacleBlocked(closedGate, true, PLAYER_RADIUS);
+    const outsideArena = nav.reachableFrom(spawnX, spawnZ);
+    const reachable = ({ x, z }: { x: number; z: number }) => {
+      const cell = nav.worldToCell(x, z);
+      return outsideArena[cell.row * nav.cols + cell.col] === 1;
+    };
+    if (!reachable(template.exploration.bossApproach))
+      diags.error(
+        'CHECKPOINT_UNREACHABLE',
+        '/placements',
+        'The checkpoint before the arena must be reachable with the gate closed.',
+      );
+    const positions = placeResidents(definition, catalog, template.spawnZones, intactObstacles);
+    for (const [index, encounter] of definition.encounters.entries()) {
+      const points = positions.get(encounter.id);
+      if (points && (points.length !== encounter.count || !points.every(reachable)))
+        diags.error(
+          'RESIDENT_SPAWN_BLOCKED',
+          ptr('encounters', index),
+          'Each resident needs a clear position reachable before the arena opens.',
+        );
+    }
+    if (closedGate) nav.setObstacleBlocked(closedGate, false, PLAYER_RADIUS);
+  }
   const exitReachable = nav.isPointReachable(mask, exitX, exitZ, 1);
   const arenaReachable = arena ? nav.isPointReachable(mask, arena.x, arena.z, 2) : false;
   const zoneReach: Record<string, boolean> = {};

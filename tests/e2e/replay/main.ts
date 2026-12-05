@@ -1,17 +1,29 @@
-import { CONTENT_CATALOG, CRYPT_OF_ASHES } from '@arpg/game-content';
+import { CONTENT_CATALOG, CRYPT_OF_ASHES, CRYPT_OF_ASHES_COURTYARD } from '@arpg/game-content';
 import { defaultBuildFor, resolveBuild, type CombatCommand } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
 import { Simulation } from '@arpg/game-simulation';
 
-export function replay(trace: CombatCommand[], ticks: number) {
-  const sim = new Simulation({
-    runId: 'cross-runtime',
+export function makeReplaySimulation(map: 'legacy' | 'courtyard', runId = 'cross-runtime') {
+  return new Simulation({
+    runId,
     seed: 42,
     catalog: CONTENT_CATALOG,
-    dungeon: compileDungeon(CRYPT_OF_ASHES, CONTENT_CATALOG),
+    dungeon: compileDungeon(
+      map === 'courtyard' ? CRYPT_OF_ASHES_COURTYARD : CRYPT_OF_ASHES,
+      CONTENT_CATALOG,
+    ),
     build: resolveBuild(CONTENT_CATALOG, defaultBuildFor(CONTENT_CATALOG, 'witch')),
     rulesetVersion: CONTENT_CATALOG.combatRulesetVersion,
   });
+}
+
+export function replay(
+  trace: CombatCommand[],
+  ticks: number,
+  map: 'legacy' | 'courtyard' = 'legacy',
+  runId = 'cross-runtime',
+) {
+  const sim = makeReplaySimulation(map, runId);
   let cursor = 0;
   const hashes: string[] = [];
   try {

@@ -3,6 +3,7 @@ import type { ResourceKind } from './commands';
 import type { SkillDefinitionV1 } from './skills';
 import type { CombatantStats } from './stats';
 import type { DamageType, Tick } from './core';
+import type { ExplorationLayout } from './dungeon';
 
 export type RewardTier = 'standard' | 'greater' | 'cosmetic';
 
@@ -178,6 +179,7 @@ export interface ArenaGateDefinition {
 }
 
 export interface TemplateDefinitionV1 {
+  readonly exploration?: ExplorationLayout;
   readonly schemaVersion: 1;
   readonly id: string;
   readonly title: string;

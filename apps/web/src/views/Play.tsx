@@ -306,7 +306,9 @@ export function PlayView({
             const r = host.current.getBoundingClientRect();
             if (!r.width || !r.height) return;
             renderer.engine.setSize(r.width, r.height);
-            renderer.setViewHeight(Math.max(15, (11 * r.height) / r.width));
+            const minHeight = compiled?.exploration ? 18 : 15;
+            const minWidth = compiled?.exploration ? 18 : 11;
+            renderer.setViewHeight(Math.max(minHeight, (minWidth * r.height) / r.width));
           }
         });
         if (host.current) observer.observe(host.current);

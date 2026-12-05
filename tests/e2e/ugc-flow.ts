@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
+import { CONTENT_CATALOG, CRYPT_OF_ASHES_COURTYARD } from '@arpg/game-content';
 import { compileDungeon } from '@arpg/game-dungeon';
 import { hashData, resolveBuild, type DungeonDefinitionV1 } from '@arpg/game-domain';
 import { Simulation, ValidationPlayer } from '@arpg/game-simulation';
@@ -13,8 +14,13 @@ import { createApp } from '../../apps/server/src/app';
 const output = resolve('artifacts/acceptance/ugc');
 mkdirSync(output, { recursive: true });
 const storePath = join(mkdtempSync(join(tmpdir(), 'arpg-e2e-')), 'db.json');
+const { catalogHash: _, ...legacyCatalogBody } = CONTENT_CATALOG;
+const templates = { ...legacyCatalogBody.templates };
+delete templates[CRYPT_OF_ASHES_COURTYARD.templateId];
+const legacy = { ...legacyCatalogBody, templates };
 let userSequence = 0;
 let app = createApp({
+  catalog: { ...legacy, catalogHash: hashData(legacy) },
   storePath,
   seedFactory: () => 42,
   rateLimit: 10000,
@@ -156,8 +162,12 @@ try {
   checks.push('Author won exact draft using ordinary commands');
   await author.goto(`${url}/#/editor/${draft.id}`);
   await author.getByLabel('Название карты', { exact: true }).waitFor();
+  await author.getByRole('tab', { name: 'Проверка', exact: true }).click();
   await author.getByRole('button', { name: 'Опубликовать', exact: true }).click();
-  await author.getByRole('status').filter({ hasText: 'Опубликована' }).waitFor({ timeout: 120000 });
+  await author
+    .getByRole('status')
+    .filter({ hasText: /опубликована/i })
+    .waitFor({ timeout: 120000 });
   await author.screenshot({ path: join(output, 'published.png'), fullPage: true });
   console.log('E2E checkpoint', checks.length + 1);
   checks.push('Browser published after six class/seed trials');
@@ -178,14 +188,6 @@ try {
     commands: [],
   });
   assert.deepEqual(repeated.result, won.result);
-  const again = await clear(
-    await api('POST', '/api/runs', playerToken, { dungeonId: draft.id, build: first.build }),
-    detail.definition,
-    playerToken,
-  );
-  assert.equal(again.result?.rewards.length, 0);
-  console.log('E2E checkpoint', checks.length + 1);
-  checks.push('Retry and second clear cannot duplicate cosmetic');
   await api('POST', `/api/dungeons/${draft.id}/ratings`, playerToken, { stars: 5 });
   const hero = await api('GET', '/api/hero', playerToken);
   assert.ok(hero.xp > 0 && hero.level > 1 && hero.keys.includes(`author-key:${draft.id}`));
@@ -194,11 +196,11 @@ try {
     cosmeticId: profile.rewards[0].cosmeticId,
   });
   await player.goto(url + '/#/profile');
-  await player.getByRole('tab', { name: 'Инвентарь', exact: true }).click();
-  await player.getByRole('button', { name: 'Выбрано', exact: true }).waitFor();
+  await player.getByRole('tab', { name: 'Коллекция', exact: true }).click();
+  await player.locator('.hero-collection-grid button[aria-pressed="true"]').waitFor();
   await player.screenshot({ path: join(output, 'reward-inventory.png'), fullPage: true });
   console.log('E2E checkpoint', checks.length + 1);
-  checks.push('Browser profile displays earned equipment, keys and equipped cosmetic');
+  checks.push('Browser profile displays keys and the equipped cosmetic in the collection');
   await app.close();
   app = createApp({ storePath, seedFactory: () => 42, rateLimit: 10000 });
   await app.listen(port);
@@ -207,8 +209,22 @@ try {
   assert.equal(restored.xp, hero.xp);
   assert.equal(restored.equippedCosmetic, profile.rewards[0].cosmeticId);
   assert.equal((await api('GET', `/api/dungeons/${draft.id}`)).catalogHash, detail.catalogHash);
+  assert.equal(
+    (await api('GET', '/api/dungeons/crypt-of-ashes')).definition.templateId,
+    CRYPT_OF_ASHES_COURTYARD.templateId,
+  );
+  const historical: StartRunResponse = await api('POST', '/api/runs', playerToken, {
+    dungeonId: draft.id,
+    build: first.build,
+  });
+  assert.equal(historical.catalogHash, detail.catalogHash);
+  assert.ok(historical.snapshot.entities.every((entity) => entity.kind !== 'mob'));
+  const again = await clear(historical, detail.definition, playerToken);
+  assert.equal(again.result?.rewards.length, 0);
   console.log('E2E checkpoint', checks.length + 1);
-  checks.push('Restart retained account, progression, cosmetic and pinned catalog');
+  checks.push(
+    'After the courtyard upgrade, the previously published user map still clears by waves with its pinned catalog and grants no duplicate reward',
+  );
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ ok: true, checks }, null, 2));
 } finally {

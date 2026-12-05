@@ -151,6 +151,16 @@ export function createSnapshot(world: SimWorld, lastTick: number): FrameSnapshot
     outcome: world.outcome,
     bossHp: boss ? quantize(boss.hp) : undefined,
     bossMaxHp: boss ? quantize(boss.maxHp) : undefined,
+    ...(world.dungeon.exploration && {
+      exploration: {
+        arenaGateClosed: world.gateObstacle !== null,
+        requiredGroupsRemaining: world.dungeon.encounters.filter(
+          (encounter) =>
+            !encounter.optional &&
+            world.encounterRuntimes.get(encounter.encounterId)?.status !== 'cleared',
+        ).length,
+      },
+    }),
     expedition: world.dungeon.expedition
       ? {
           roomsRemaining: world.dungeon.encounters

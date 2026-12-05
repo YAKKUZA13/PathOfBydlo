@@ -1,4 +1,5 @@
 ﻿import type { DungeonDefinitionV1 } from '@arpg/game-domain';
+import { ASH_COURTYARD_PLACEMENTS, ASH_COURTYARD_TEMPLATE } from './ash-courtyard';
 
 const PLACEMENTS = [
   { id: 'p-pillar-nw', prefabId: 'crypt-pillar-01', position: [-14, 0, -6], rotationY: 0 },
@@ -346,6 +347,26 @@ export const EMBER_VAULT: DungeonDefinitionV1 = {
       },
     ],
     rewardProposalId: 'reward.greater.voidsigil',
+  },
+};
+
+export const CRYPT_OF_ASHES_COURTYARD: DungeonDefinitionV1 = {
+  ...CRYPT_OF_ASHES,
+  revision: 2,
+  templateId: ASH_COURTYARD_TEMPLATE.id,
+  placements: ASH_COURTYARD_PLACEMENTS,
+  spawn: { position: [-18, 0, 0] },
+  exit: { position: [27, 0, 0] },
+  encounters: [
+    { id: 'court-watch', mobId: 'ash-stalker', count: 2, spawnZoneId: 'court-watch' },
+    { id: 'forecourt', mobId: 'crypt-channeler', count: 2, spawnZoneId: 'forecourt' },
+    { id: 'ossuary', mobId: 'ash-stalker', count: 2, spawnZoneId: 'ossuary' },
+  ],
+  combat: {
+    ...CRYPT_OF_ASHES.combat!,
+    mapRules: CRYPT_OF_ASHES.combat!.mapRules.filter(
+      (rule) => rule.ruleId !== 'hazard_periodic_pulse',
+    ),
   },
 };
 

@@ -9,7 +9,7 @@ import {
   type DungeonDefinitionV1,
   type ValidationDiagnostic,
 } from '@arpg/game-domain';
-import { buildObstacleSources } from './geometry';
+import { buildObstacleSources, obstaclesOf, placeResidents } from './geometry';
 import { contentHashOf, dungeonRevisionHash, validateDungeon } from './validation';
 
 export class DungeonValidationError extends Error {
@@ -102,6 +102,10 @@ export function compileDungeon(
   const template = templateForDungeon(definition, catalog);
   if (!template) throw new Error('Template disappeared during compile');
   const sources = buildObstacleSources(definition, catalog);
+  const exploration = template.exploration;
+  const residentPositions = exploration
+    ? placeResidents(definition, catalog, template.spawnZones, obstaclesOf(sources))
+    : undefined;
 
   const encounters: CompiledEncounter[] = definition.encounters.map((encounter) => {
     const mob = catalog.mobs[encounter.mobId]!;
@@ -114,6 +118,10 @@ export function compileDungeon(
       count: encounter.count,
       spawnZoneId: encounter.spawnZoneId,
       spawnZone: { x: zone.x, z: zone.z, radius: zone.radius },
+      ...(exploration && {
+        initialPositions: residentPositions!.get(encounter.id)!,
+        optional: exploration.optionalSpawnZoneIds.includes(zone.id),
+      }),
       healthMultiplier: encounter.healthMultiplier ?? override?.healthMultiplier ?? 1,
       damageMultiplier: encounter.damageMultiplier ?? override?.damageMultiplier ?? 1,
       speedMultiplier: encounter.speedMultiplier ?? override?.speedMultiplier ?? 1,
@@ -131,6 +139,7 @@ export function compileDungeon(
     title: definition.title,
     authorId: definition.authorId,
     templateId: definition.templateId,
+    ...(exploration && { exploration }),
     themeId: template.themeId,
     floorY: template.floorY,
     bounds: { ...template.bounds },

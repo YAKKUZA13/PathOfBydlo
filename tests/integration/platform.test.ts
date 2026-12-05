@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp, type App } from '../../apps/server/src/app';
 import { JsonStore } from '../../apps/server/src/store';
-import { CONTENT_CATALOG } from '@arpg/game-content';
+import { CONTENT_CATALOG, CRYPT_OF_ASHES, CRYPT_OF_ASHES_COURTYARD } from '@arpg/game-content';
 import { defaultBuildFor, hashData } from '@arpg/game-domain';
+import { compileDungeon } from '@arpg/game-dungeon';
 
 const dirs: string[] = [],
   apps: App[] = [];
@@ -193,6 +194,45 @@ describe('persistent accounts and trusted boundaries', () => {
       reopened.data().catalogs[next.catalogHash]!.skills['witch.basic_void_bolt']!.hit!.damage[0]!
         .baseAmount,
     ).toBeGreaterThan(100);
+  });
+  it('appends the courtyard once even when the previous official map already had revision 2', () => {
+    const file = path();
+    const { catalogHash: _, ...legacyCatalogBody } = CONTENT_CATALOG;
+    const templates = { ...legacyCatalogBody.templates };
+    delete templates[CRYPT_OF_ASHES_COURTYARD.templateId];
+    const body = { ...legacyCatalogBody, templates };
+    const legacyCatalog = { ...body, catalogHash: hashData(body) };
+    const legacy = new JsonStore(file, legacyCatalog);
+    const id = CRYPT_OF_ASHES.id;
+    legacy.transaction((db) => {
+      const dungeon = db.dungeons[id]!;
+      const revision1 = db.revisions[`${id}:1`]!;
+      const definition = { ...revision1.definition, revision: 2 };
+      const compiled = compileDungeon(definition, legacyCatalog);
+      db.revisions[`${id}:2`] = {
+        ...structuredClone(revision1),
+        definition,
+        revision: 2,
+        revisionHash: compiled.dungeonRevisionHash,
+        contentHash: compiled.contentHash,
+        playCount: 19,
+      };
+      dungeon.revisions.push(2);
+      dungeon.currentRevision = 2;
+    });
+    const previous = structuredClone(legacy.data().revisions);
+
+    const updated = new JsonStore(file, CONTENT_CATALOG);
+    const current = updated.data();
+    expect(current.dungeons[id]?.revisions).toEqual([1, 2, 3]);
+    expect(current.dungeons[id]?.currentRevision).toBe(3);
+    for (const [key, published] of Object.entries(previous))
+      expect(current.revisions[key]).toEqual(published);
+    expect(current.revisions[`${id}:3`]?.definition.templateId).toBe(
+      CRYPT_OF_ASHES_COURTYARD.templateId,
+    );
+    expect(current.revisions[`${id}:3`]?.playCount).toBe(0);
+    expect(new JsonStore(file, CONTENT_CATALOG).data()).toEqual(current);
   });
   it('rolls back failed transactions in memory and on disk', () => {
     const file = path(),

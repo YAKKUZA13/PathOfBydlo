@@ -77,6 +77,10 @@ export interface EntitySnapshot {
 }
 
 export interface FrameSnapshot {
+  readonly exploration?: {
+    readonly arenaGateClosed: boolean;
+    readonly requiredGroupsRemaining: number;
+  };
   readonly expedition?: {
     readonly roomsRemaining: readonly string[];
     readonly exitUnlocked: boolean;

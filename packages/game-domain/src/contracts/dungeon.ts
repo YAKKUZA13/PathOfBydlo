@@ -1,6 +1,6 @@
 import type { BossAbilityEntryV1, BossAiProfileV1 } from './ai';
 import type { RewardTier } from './catalog';
-import type { DamageType, Tick } from './core';
+import type { DamageType, Tick, Vec2 } from './core';
 
 export type DungeonLifecycleState =
   | 'draft'
@@ -158,6 +158,8 @@ export interface CompiledEncounter {
   readonly damageMultiplier: number;
   readonly speedMultiplier: number;
   readonly resistanceDelta: Partial<Record<DamageType, number>>;
+  readonly initialPositions?: readonly Vec2[];
+  readonly optional?: boolean;
 }
 
 export interface CompiledBossAbility {
@@ -182,6 +184,7 @@ export interface CompiledBoss {
 }
 
 export interface CompiledDungeon {
+  readonly exploration?: ExplorationLayout;
   readonly expedition?: {
     readonly seed: number;
     readonly rooms: readonly ExpeditionRoom[];
@@ -238,6 +241,15 @@ export interface DungeonFloorSection {
   readonly z: number;
   readonly width: number;
   readonly depth: number;
+}
+
+export interface ExplorationLayout {
+  readonly bossApproach: Vec2;
+  readonly noticeDistance: number;
+  readonly optionalSpawnZoneIds: readonly string[];
+  readonly floorSections: readonly (DungeonFloorSection & {
+    readonly kind: 'court' | 'passage' | 'chamber';
+  })[];
 }
 
 export interface ExpeditionRoom extends DungeonFloorSection {

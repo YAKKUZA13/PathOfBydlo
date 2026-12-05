@@ -72,16 +72,38 @@ export function spawnEncounter(world: SimWorld, encounterId: string): void {
   }
 }
 
+function requiredGroupsCleared(world: SimWorld): boolean {
+  return world.dungeon.encounters.every(
+    (encounter) =>
+      encounter.optional ||
+      world.encounterRuntimes.get(encounter.encounterId)?.status === 'cleared',
+  );
+}
+
+/** Present from the opening snapshot, and restored only for uncleared groups on retry. */
+export function populateResidentGroups(world: SimWorld): void {
+  if (!world.dungeon.exploration) return;
+  for (const encounter of world.dungeon.encounters) {
+    const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
+    if (runtime.status !== 'pending') continue;
+    runtime.status = 'active';
+    const positions = encounter.initialPositions!;
+    for (const { x, z } of positions) {
+      spawnMobEntity(world, runtime.mobId, runtime.encounterId, x, z);
+    }
+    runtime.toSpawn = 0;
+    runtime.alive = positions.length;
+    emit(world, { kind: 'EncounterStarted', tick: world.tick, encounterId: encounter.encounterId });
+  }
+  if (!requiredGroupsCleared(world)) activateArenaGate(world);
+}
+
 export function updateEncounters(world: SimWorld): void {
   const player = getPlayer(world);
   if (!isAlive(player)) return;
 
-  const ordered = world.dungeon.encounters;
   const expedition = world.dungeon.expedition;
-  const active = ordered.find(
-    (encounter) => world.encounterRuntimes.get(encounter.encounterId)?.status === 'active',
-  );
-  if (active) spawnEncounter(world, active.encounterId);
+  const exploration = world.dungeon.exploration;
   if (
     expedition &&
     world.bossSpawned &&
@@ -92,29 +114,24 @@ export function updateEncounters(world: SimWorld): void {
     return;
   }
 
-  const allRegularCleared = ordered.every(
-    (enc) => world.encounterRuntimes.get(enc.encounterId)?.status === 'cleared',
-  );
-
+  if (exploration) {
+    finishClearedGroups(world);
+  } else {
+    const active = world.dungeon.encounters.find(
+      (encounter) => world.encounterRuntimes.get(encounter.encounterId)?.status === 'active',
+    );
+    if (active) spawnEncounter(world, active.encounterId);
+  }
+  const allRegularCleared = requiredGroupsCleared(world);
   if (!world.bossSpawned) {
-    for (let i = 0; i < ordered.length; i++) {
-      const encounter = ordered[i]!;
-      const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
-      if (runtime.status !== 'pending') continue;
-      const previous = i === 0 ? null : world.encounterRuntimes.get(ordered[i - 1]!.encounterId)!;
-      if (previous && previous.status !== 'cleared') continue;
-      const inside =
-        Math.hypot(player.x - runtime.zoneX, player.z - runtime.zoneZ) <= runtime.zoneRadius + 1;
-      if (!inside) continue;
-      runtime.status = 'active';
-      world.activeEncounterId = runtime.encounterId;
-      emit(world, {
-        kind: 'EncounterStarted',
-        tick: world.tick,
-        encounterId: runtime.encounterId,
-      });
-      spawnEncounter(world, runtime.encounterId);
-      break;
+    if (exploration) {
+      if (allRegularCleared) {
+        deactivateArenaGate(world);
+        world.checkpointX = exploration.bossApproach.x;
+        world.checkpointZ = exploration.bossApproach.z;
+      }
+    } else {
+      startNextWave(world, player);
     }
 
     if (
@@ -123,8 +140,10 @@ export function updateEncounters(world: SimWorld): void {
     ) {
       activateArenaGate(world);
       world.bossEncounterActive = true;
-      world.checkpointX = world.arena.x - world.arena.radius + 0.8;
-      world.checkpointZ = world.arena.z;
+      if (!exploration) {
+        world.checkpointX = world.arena.x - world.arena.radius + 0.8;
+        world.checkpointZ = world.arena.z;
+      }
       world.bossSpawned = true;
       spawnBossEntity(world);
       emit(world, {
@@ -135,17 +154,44 @@ export function updateEncounters(world: SimWorld): void {
     }
   }
 
-  for (const encounter of ordered) {
+  if (!exploration) finishClearedGroups(world);
+}
+
+function startNextWave(world: SimWorld, player: EntityState): void {
+  const ordered = world.dungeon.encounters;
+  for (let i = 0; i < ordered.length; i++) {
+    const encounter = ordered[i]!;
+    const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
+    if (runtime.status !== 'pending') continue;
+    const previous = i === 0 ? null : world.encounterRuntimes.get(ordered[i - 1]!.encounterId)!;
+    if (previous && previous.status !== 'cleared') continue;
+    if (Math.hypot(player.x - runtime.zoneX, player.z - runtime.zoneZ) > runtime.zoneRadius + 1)
+      continue;
+    runtime.status = 'active';
+    world.activeEncounterId = runtime.encounterId;
+    emit(world, { kind: 'EncounterStarted', tick: world.tick, encounterId: runtime.encounterId });
+    spawnEncounter(world, runtime.encounterId);
+    break;
+  }
+}
+
+function finishClearedGroups(world: SimWorld): void {
+  for (const encounter of world.dungeon.encounters) {
     const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
     if (runtime.status !== 'active') continue;
     if (runtime.alive > 0 || runtime.toSpawn > 0) continue;
     runtime.status = 'cleared';
-    if (world.runBonuses.length < 3) world.runBonuses.push(runtime.encounterId);
+    if (!encounter.optional && world.runBonuses.length < 3)
+      world.runBonuses.push(runtime.encounterId);
     const hero = getPlayer(world);
     hero.mana = Math.min(hero.maxMana, hero.mana + hero.maxMana * 0.1);
     runtime.clearedAtTick = world.tick;
-    world.checkpointX = expedition ? runtime.zoneX : world.arena.x - world.arena.radius + 0.8;
-    world.checkpointZ = expedition ? runtime.zoneZ : world.arena.z;
+    if (!world.dungeon.exploration) {
+      world.checkpointX = world.dungeon.expedition
+        ? runtime.zoneX
+        : world.arena.x - world.arena.radius + 0.8;
+      world.checkpointZ = world.dungeon.expedition ? runtime.zoneZ : world.arena.z;
+    }
     emit(world, {
       kind: 'EncounterCleared',
       tick: world.tick,
@@ -417,4 +463,5 @@ export function resetAfterDeath(world: SimWorld): void {
   const player = getPlayer(world);
   respawnEntity(world, player, world.checkpointX, world.checkpointZ);
   emit(world, { kind: 'CheckpointReset', tick: world.tick, attempt: 3 - world.attemptsRemaining });
+  populateResidentGroups(world);
 }

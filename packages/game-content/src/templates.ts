@@ -1,4 +1,5 @@
 ﻿import type { TemplateDefinitionV1 } from '@arpg/game-domain';
+import { ASH_COURTYARD_TEMPLATE } from './ash-courtyard';
 
 /**
  * Templates are approved level shells: bounds, fixed geometry, spawn zones and
@@ -153,3 +154,5 @@ for (const [id, title, scale] of [
     maxAliveMobs: 25,
   };
 }
+
+TEMPLATES[ASH_COURTYARD_TEMPLATE.id] = ASH_COURTYARD_TEMPLATE;

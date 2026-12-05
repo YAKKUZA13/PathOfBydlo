@@ -162,8 +162,8 @@ describe('authoring: draft -> validate -> playtest -> publish', () => {
       placements: { id: string; position: [number, number, number] }[];
     };
     definition.title = 'My Crypt Revised';
-    const moved = definition.placements.find((p) => p.id === 'p-pillar-nw')!;
-    moved.position = [1.5, 0, -2];
+    const moved = definition.placements.find((p) => p.id === 'court-column-southwest')!;
+    moved.position = [-11.9, 0, 3.65];
 
     const saved = await api<{ valid: boolean; diagnostics: unknown[] }>(
       'PUT',

@@ -101,15 +101,23 @@ function updateMobAi(world: SimWorld, entity: EntityState): void {
   const mob = world.catalog.mobs[entity.archetypeId];
   if (!mob) return;
 
-  if (!perception.targetPosition) {
+  if (!perception.targetPosition || perception.distanceToTarget > mob.ai.disengageRadius) {
+    ai.attackTargetId = null;
     ai.intent = { kind: 'idle' };
     entity.moveIntent = { x: 0, z: 0 };
     return;
   }
-  if (perception.distanceToTarget > mob.ai.disengageRadius) {
-    ai.intent = { kind: 'idle' };
-    entity.moveIntent = { x: 0, z: 0 };
-    return;
+  const exploration = world.dungeon.exploration;
+  if (exploration) {
+    const noticeDistance = Math.min(exploration.noticeDistance, mob.ai.aggroRadius);
+    const recentlyHit = world.tick - perception.lastDamageTick <= mob.ai.decisionIntervalTicks;
+    if (perception.hasLineOfSight && (perception.distanceToTarget <= noticeDistance || recentlyHit))
+      ai.attackTargetId = world.playerId;
+    if (!perception.hasLineOfSight || !ai.attackTargetId) {
+      ai.intent = { kind: 'idle' };
+      entity.moveIntent = { x: 0, z: 0 };
+      return;
+    }
   }
   if (world.tick < ai.nextDecisionTick) return;
   ai.nextDecisionTick = world.tick + mob.ai.decisionIntervalTicks + world.rng.int(DECISION_JITTER);

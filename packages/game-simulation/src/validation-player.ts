@@ -12,6 +12,7 @@ import {
 } from '@arpg/game-domain';
 import { compiledToObstacle } from './world';
 export class ValidationPlayer {
+  private readonly optionalGroups: ReadonlySet<string>;
   private cleared = new Set<string>();
   private warnings = new Map<string, Extract<CombatEvent, { kind: 'TelegraphStarted' }>>();
   private path: Vec2[] = [];
@@ -19,7 +20,13 @@ export class ValidationPlayer {
   constructor(
     private dungeon: CompiledDungeon,
     private build: ResolvedBuild,
-  ) {}
+  ) {
+    this.optionalGroups = new Set(
+      dungeon.encounters
+        .filter((encounter) => encounter.optional)
+        .map((encounter) => encounter.encounterId),
+    );
+  }
   observe(events: readonly CombatEvent[]) {
     for (const e of events) {
       if (e.kind === 'EncounterCleared') this.cleared.add(e.encounterId);
@@ -32,7 +39,12 @@ export class ValidationPlayer {
     if (!p || p.hp <= 0 || snapshot.outcome) return [];
     const pos = p.pose.position,
       enemies = snapshot.entities
-        .filter((e) => (e.kind === 'mob' || e.kind === 'boss') && e.hp > 0)
+        .filter(
+          (e) =>
+            (e.kind === 'mob' || e.kind === 'boss') &&
+            e.hp > 0 &&
+            !this.optionalGroups.has(e.encounterId ?? ''),
+        )
         .sort(
           (a, b) =>
             Math.hypot(a.pose.position.x - pos.x, a.pose.position.z - pos.z) -
@@ -42,7 +54,9 @@ export class ValidationPlayer {
     const commands: CombatCommand[] = [];
     const emit = (c: Omit<CombatCommand, 'tick' | 'actorId'>) =>
       commands.push({ ...c, tick, actorId: 'player' } as CombatCommand);
-    const stage = this.dungeon.encounters.find((e) => !this.cleared.has(e.encounterId));
+    const stage = this.dungeon.encounters.find(
+      (e) => !e.optional && !this.cleared.has(e.encounterId),
+    );
     const arena = this.dungeon.arenas.find((a) => a.id === this.dungeon.boss.arenaId)!;
     const destination = target?.pose.position ?? stage?.spawnZone ?? arena;
     let dx = destination.x - pos.x,

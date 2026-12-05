@@ -118,6 +118,13 @@ export function Hud({
           </div>
         )}
         <span className="hud-run-mode">{runMode}</span>
+        {snapshot.exploration && !boss && !snapshot.outcome && (
+          <span className="hud-run-mode" role="status">
+            {snapshot.exploration.requiredGroupsRemaining > 0
+              ? `Зачистите двор · ${snapshot.exploration.requiredGroupsRemaining}`
+              : 'Ворота открыты'}
+          </span>
+        )}
         <span className="hud-attempts">Попыток: {snapshot.attemptsRemaining} / 3</span>
         {Boolean(snapshot.runBonuses?.length) && (
           <span className="hud-run-bonus" title="Временный бонус этого забега за очищенные комнаты">
