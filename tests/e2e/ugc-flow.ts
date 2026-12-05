@@ -177,11 +177,54 @@ try {
   player.on('pageerror', (e) => errors.push(e.message));
   const playerToken = await register(player, 'e2e_player', 'Игрок проверки');
   assert.notEqual(playerToken, authorToken);
-  const first = await api('POST', '/api/runs', playerToken, { dungeonId: draft.id });
+  const publishedTitle = detail.summary.title as string;
+  await player.getByLabel('Происхождение карты').selectOption('ugc');
+  await player.getByRole('searchbox').fill(publishedTitle);
+  const node = player.getByRole('button', { name: publishedTitle, exact: true });
+  await node.waitFor();
+  await player.getByRole('button', { name: 'Показать игровую сцену', exact: true }).click();
+  await player.getByAltText(`Игровая сцена · ${publishedTitle}`).waitFor();
+  await player.screenshot({ path: join(output, 'published-atlas.png'), fullPage: true });
+  await player.getByRole('link', { name: 'Открыть подземелье', exact: true }).click();
+  await player.waitForURL(
+    new RegExp(`/dungeon/${draft.id}\\?revision=${detail.summary.revision}$`),
+  );
+
+  // The actual browser starts the selected revision. Run the existing command replay
+  // outside the browser clock, then pass the server's real final step to that UI.
+  let releaseFinish!: (finish: RunStepResponse) => void;
+  const finishedStep = new Promise<RunStepResponse>((resolve) => {
+    releaseFinish = resolve;
+  });
+  await player.route('**/api/runs/*/step', async (route) => {
+    const response = await finishedStep;
+    await route.fulfill({ json: response });
+  });
+  const [started] = await Promise.all([
+    player.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/runs' && response.request().method() === 'POST',
+    ),
+    player.getByRole('link', { name: 'Начать забег', exact: true }).click(),
+  ]);
+  assert.equal(started.status(), 200);
+  const first = (await started.json()) as StartRunResponse;
+  assert.equal(first.dungeonRevision, detail.summary.revision);
+  assert.equal(first.dungeonRevisionHash, detail.summary.revisionHash);
   const won = await clear(first, detail.definition, playerToken);
   assert.equal(won.result?.rewards.length, 1);
+  releaseFinish(won);
+  await player.getByRole('heading', { name: 'Подземелье пройдено', exact: true }).waitFor();
+  await player.getByRole('link', { name: 'Вернуться в атлас', exact: true }).click();
+  await player.waitForURL(new RegExp(`/atlas\\?node=${draft.id}$`));
+  assert.equal(
+    await player.locator('.atlas-node[aria-pressed=true]').getAttribute('aria-label'),
+    publishedTitle,
+  );
   console.log('E2E checkpoint', checks.length + 1);
-  checks.push('Second account won published revision and received one reward');
+  checks.push(
+    'Second account found the author map in the atlas, saw the rendered preview, won the pinned revision and returned to the selected node',
+  );
   const repeated = await api('POST', `/api/runs/${first.runId}/step`, playerToken, {
     expectedTick: 0,
     steps: 1,
@@ -192,6 +235,8 @@ try {
   const hero = await api('GET', '/api/hero', playerToken);
   assert.ok(hero.xp > 0 && hero.level > 1 && hero.keys.includes(`author-key:${draft.id}`));
   const profile = await api('GET', '/api/profile', playerToken);
+  assert.equal(profile.rewards.length, 1);
+  assert.equal(profile.rewards[0].rewardId, won.result?.rewards[0]?.rewardId);
   await api('PUT', '/api/hero/cosmetic', playerToken, {
     cosmeticId: profile.rewards[0].cosmeticId,
   });

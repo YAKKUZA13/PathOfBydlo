@@ -29,7 +29,31 @@ const palettes: Record<string, readonly [string, string]> = {
   ranger: ['#395f53', '#75a188'],
 };
 
+const portraits = import.meta.glob('../assets/portraits/*-portrait.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>;
+
+const figures = import.meta.glob('../assets/portraits/*-figure.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>;
+
+export function HeroFigure({ classId }: { classId: string }) {
+  const source = figures[`../assets/portraits/${classId}-figure.webp`];
+  return source ? (
+    <img className="hero-class-art" src={source} alt="" />
+  ) : (
+    <HeroPortrait classId={classId} />
+  );
+}
+
 export function HeroPortrait({ classId, form }: { classId: string; form?: 'bear' | 'wolf' }) {
+  const id = form ? `druid-${form}` : classId;
+  const source = portraits[`../assets/portraits/${id}-portrait.webp`];
+  if (source) return <img className="hero-portrait" src={source} alt="" draggable={false} />;
   const [shadow, light] =
     form === 'wolf' ? ['#4c6472', '#9cb1be'] : (palettes[classId] ?? witchPalette);
   return (

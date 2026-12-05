@@ -2,12 +2,10 @@ import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { TouchInput } from '@arpg/game-client';
 import type { EntitySnapshot, ResolvedBuild, Vec2 } from '@arpg/game-domain';
 import { TouchIcon } from './TouchArtwork';
+import { SkillArt } from './hero/HeroArt';
+import { combatSkillName, skillReadiness } from './combatHud';
 
-const skillButtons = [
-  ['skill1', 'rune'],
-  ['skill2', 'spark'],
-  ['skill3', 'strike'],
-] as const;
+const skillButtons = ['skill1', 'skill2', 'skill3'] as const;
 
 export function TouchControls({
   input,
@@ -155,7 +153,7 @@ export function TouchControls({
               if (e.detail === 0) input.press('basic');
             }}
           >
-            <TouchIcon name="attack" />
+            <SkillArt id={player.form ? `druid.basic_${player.form}` : build.basicSkillId} />
           </button>
           {build.canGuard && (
             <button
@@ -185,14 +183,12 @@ export function TouchControls({
           >
             <TouchIcon name="dodge" />
           </button>
-          {skillButtons.map(([slot, icon], i) => {
+          {skillButtons.map((slot, i) => {
             const skill = build.skills[i];
             if (!skill) return null;
-            const cooldown = player.cooldowns?.[skill.id] ?? 0;
-            const unavailable =
-              cooldown > 0 ||
-              player.mana < (skill.cost.mana ?? 0) ||
-              player.secondary < (skill.cost.secondary ?? 0);
+            const state = skillReadiness(skill, player);
+            const unavailable = !state.available;
+            const name = combatSkillName(skill.id, skill.title);
             const cast = () => {
               if (unavailable) return;
               input.press(slot);
@@ -202,9 +198,9 @@ export function TouchControls({
               <button
                 className={`touch-button touch-skill touch-${slot}`}
                 key={skill.id}
-                aria-label={skill.title}
+                aria-label={state.reason ? `${name} · ${state.reason}` : name}
                 aria-disabled={unavailable}
-                title={skill.title}
+                title={name}
                 onPointerDown={(e) => {
                   if (e.button !== 0 || unavailable || skillOrigins.current.has(e.currentTarget))
                     return;
@@ -232,8 +228,8 @@ export function TouchControls({
                   if (e.detail === 0) cast();
                 }}
               >
-                <TouchIcon name={icon} />
-                {cooldown > 0 && <span className="touch-cooldown">{Math.ceil(cooldown / 60)}</span>}
+                <SkillArt id={skill.id} />
+                {state.countdown && <span className="touch-cooldown">{state.countdown}</span>}
               </button>
             );
           })}

@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { Accounts, ensureHero, publicUser, saveHeroBuild } from './accounts';
 import { hashData, type ContentCatalog, type DungeonDefinitionV1 } from '@arpg/game-domain';
-import { CONTENT_CATALOG } from '@arpg/game-content';
+import { CONTENT_CATALOG, REWARD_TIER_DEFAULT } from '@arpg/game-content';
 import type {
   AtlasNodeDto,
   AtlasResponse,
@@ -83,10 +83,11 @@ ${bars}
 function summaryOf(
   revision: PublishedRevisionRecord,
   authorName: string,
-  templateId: string,
-  themeId: string,
+  catalog: ContentCatalog | undefined,
 ): DungeonSummaryDto {
   const rating = ratingAverage(revision.ratings);
+  const { templateId, rewardTier } = revision.definition;
+  const reward = catalog?.rewards[REWARD_TIER_DEFAULT[rewardTier] ?? ''];
   return {
     id: revision.dungeonId,
     revision: revision.revision,
@@ -94,8 +95,9 @@ function summaryOf(
     authorId: revision.definition.authorId,
     authorName,
     templateId,
-    themeId,
-    rewardTier: revision.definition.rewardTier,
+    themeId: catalog?.templates[templateId]?.themeId ?? revision.definition.environment.themeId,
+    rewardTier,
+    firstClearReward: reward && { id: reward.id, title: reward.title },
     difficultyTier: revision.difficultyTier,
     revisionHash: revision.revisionHash,
     publishedAt: revision.publishedAt,
@@ -107,19 +109,12 @@ function summaryOf(
   };
 }
 
-function currentRevision(store: JsonStore, dungeonId: string): PublishedRevisionRecord | null {
-  const dungeon = store.data().dungeons[dungeonId];
-  if (!dungeon || dungeon.unlisted) return null;
-  return store.data().revisions[revisionKey(dungeonId, dungeon.currentRevision)] ?? null;
-}
-
-function atlas(store: JsonStore, catalog: ContentCatalog): AtlasResponse {
+function atlas(store: JsonStore): AtlasResponse {
   const nodes: AtlasNodeDto[] = [];
   for (const dungeon of Object.values(store.data().dungeons)) {
     if (dungeon.unlisted) continue;
     const revision = store.data().revisions[revisionKey(dungeon.id, dungeon.currentRevision)];
     if (!revision) continue;
-    const template = catalog.templates[revision.definition.templateId];
     const author = store.data().users[dungeon.authorId];
     const position = atlasNodePosition(dungeon.id);
     nodes.push({
@@ -130,8 +125,7 @@ function atlas(store: JsonStore, catalog: ContentCatalog): AtlasResponse {
       dungeon: summaryOf(
         revision,
         author?.displayName ?? dungeon.authorId,
-        revision.definition.templateId,
-        template?.themeId ?? 'crypt',
+        store.data().catalogs[revision.catalogHash],
       ),
     });
   }
@@ -260,12 +254,7 @@ function profile(store: JsonStore, user: UserRecord): ProfileResponse {
     .map((d) => {
       const revision = db.revisions[revisionKey(d.id, d.currentRevision)];
       if (!revision) return null;
-      return summaryOf(
-        revision,
-        user.displayName,
-        revision.definition.templateId,
-        CONTENT_CATALOG.templates[revision.definition.templateId]?.themeId ?? 'crypt',
-      );
+      return summaryOf(revision, user.displayName, db.catalogs[revision.catalogHash]);
     })
     .filter((d): d is DungeonSummaryDto => Boolean(d));
   return { user: publicUser(user), rewards, dungeons };
@@ -357,21 +346,33 @@ export function createApp(options: AppOptions = {}): App {
     (c) => saveHeroBuild(store, c.user!, catalog, jsonBody(c.body).build as never),
     true,
   );
-  route('GET', /^\/api\/atlas$/, () => atlas(store, catalog));
-  route('GET', /^\/api\/dungeons\/([a-z0-9._-]+)$/, (_context, params) => {
-    const revision = currentRevision(store, params[0]!);
+  route('GET', /^\/api\/atlas$/, () => atlas(store));
+  route('GET', /^\/api\/dungeons\/([a-z0-9._-]+)$/, (context, params) => {
+    const id = params[0]!;
+    const dungeon = store.data().dungeons[id];
+    if (!dungeon || dungeon.unlisted) throw notFound('Dungeon not found');
+    const requested = context.url.searchParams.get('revision');
+    if (
+      requested !== null &&
+      (!/^[1-9]\d*$/.test(requested) || !Number.isSafeInteger(Number(requested)))
+    )
+      throw badRequest('REVISION_INVALID', 'revision must be a positive integer');
+    const revision =
+      store.data().revisions[
+        revisionKey(id, requested === null ? dungeon.currentRevision : Number(requested))
+      ];
     if (!revision) throw notFound('Dungeon not found');
     const author = store.data().users[revision.definition.authorId];
     return {
       summary: summaryOf(
         revision,
         author?.displayName ?? revision.definition.authorId,
-        revision.definition.templateId,
-        catalog.templates[revision.definition.templateId]?.themeId ?? 'crypt',
+        store.data().catalogs[revision.catalogHash],
       ),
       definition: revision.definition,
       catalogHash: revision.catalogHash,
       diagnostics: [],
+      publishedRevisions: [...dungeon.revisions].sort((a, b) => b - a),
     };
   });
   route('GET', /^\/api\/dungeons\/([a-z0-9._-]+)\/revisions\/(\d+)$/, (_context, params) => {

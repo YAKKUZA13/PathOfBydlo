@@ -132,8 +132,11 @@ export const api = {
   login: (userId: string) =>
     request<AuthResponse>('POST', '/api/auth/login', { userId } satisfies { userId: string }),
   atlas: () => request<AtlasResponse>('GET', '/api/atlas'),
-  dungeon: (id: string) =>
-    request<DungeonDetailResponse>('GET', `/api/dungeons/${encodeURIComponent(id)}`),
+  dungeon: (id: string, revision?: number) =>
+    request<DungeonDetailResponse>(
+      'GET',
+      `/api/dungeons/${encodeURIComponent(id)}${revision === undefined ? '' : `?revision=${revision}`}`,
+    ),
   revision: (id: string, revision: number) =>
     request<{ definition: unknown; revisionHash: string }>(
       'GET',

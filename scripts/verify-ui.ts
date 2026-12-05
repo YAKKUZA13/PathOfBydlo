@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
+import { CONTENT_CATALOG } from '@arpg/game-content';
 import { createApp } from '../apps/server/src/app';
 const output = resolve('artifacts/acceptance/ui');
 mkdirSync(output, { recursive: true });
@@ -39,13 +40,53 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${url}/#/atlas`, { waitUntil: 'networkidle' });
   await page.locator('.atlas-node').first().waitFor();
+  await page.getByAltText('Игровая сцена · Crypt of Ashes').waitFor();
   await page.screenshot({ path: join(output, 'atlas-desktop.png'), fullPage: true });
-  checks.push('Atlas nodes loaded');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: join(output, 'atlas-mobile.png'), fullPage: true });
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-  checks.push('Atlas mobile page has no horizontal document overflow');
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  const map = page.getByRole('region', { name: 'Карта подземелий' });
+  const home = await page.locator('.atlas-terrain').getAttribute('style');
+  await map.focus();
+  await page.keyboard.press('+');
+  assert.notEqual(await page.locator('.atlas-terrain').getAttribute('style'), home);
+  await page.keyboard.press('Home');
+  assert.equal(await page.locator('.atlas-terrain').getAttribute('style'), home);
+  checks.push('Desktop atlas renders a scene preview and supports keyboard zoom and reset');
+  const mobile = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  });
+  const phone = await mobile.newPage();
+  phone.on('pageerror', (e) => errors.push(e.message));
+  await phone.goto(`${url}/#/atlas`);
+  const frostNode = phone.getByRole('button', { name: 'Frost Reliquary', exact: true });
+  await frostNode.waitFor();
+  await phone.screenshot({ path: join(output, 'atlas-mobile.png'), fullPage: true });
+  await frostNode.tap();
+  await phone.getByAltText('Игровая сцена · Frost Reliquary').waitFor();
+  assert.equal(await frostNode.getAttribute('aria-pressed'), 'true');
+  const initialScale = await phone.locator('.atlas-terrain').getAttribute('style');
+  await phone.getByRole('button', { name: 'Приблизить карту', exact: true }).tap();
+  assert.notEqual(await phone.locator('.atlas-terrain').getAttribute('style'), initialScale);
+  await phone.getByRole('searchbox').fill('Frost');
+  await phone.getByRole('heading', { name: 'Frost Reliquary', exact: true }).waitFor();
+  assert.equal(await phone.locator('.atlas-node').count(), 1);
+  const latest = await phone
+    .getByRole('link', { name: 'Открыть подземелье', exact: true })
+    .getAttribute('href');
+  assert.match(latest ?? '', /\/frost-reliquary\?revision=1$/);
+  await phone.screenshot({ path: join(output, 'atlas-mobile-filtered.png'), fullPage: true });
+  assert.equal(
+    await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    false,
+  );
+  await phone.getByRole('link', { name: 'Открыть подземелье', exact: true }).tap();
+  await phone.waitForURL(/\/frost-reliquary\?revision=1$/);
+  await phone.getByRole('heading', { name: 'Начать прохождение', exact: true }).waitFor();
+  await mobile.close();
+  checks.push(
+    'Phone emulation can tap a node, zoom, filter and open the pinned revision without horizontal overflow',
+  );
   await page.goto(`${url}/#/login`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Нет аккаунта? Зарегистрироваться', exact: true }).click();
   await page.getByLabel('Логин', { exact: true }).fill('ui_acceptance');
@@ -54,12 +95,33 @@ try {
   await page.getByRole('button', { name: 'Зарегистрироваться', exact: true }).click();
   await page.waitForURL(/#\/atlas/);
   checks.push('Registered through UI');
+  const fixture = Object.values(app.context.store.data().users).find(
+    (user) => user.displayName === 'Тестовый игрок',
+  );
+  assert.ok(fixture);
+  await page.evaluate(async () => {
+    const token = localStorage.getItem('arpg.token');
+    await fetch('/api/hero', { headers: { Authorization: `Bearer ${token}` } });
+  });
+  app.context.store.transaction((db) => {
+    db.heroes[fixture.id] = {
+      ...db.heroes[fixture.id]!,
+      inventory: Object.keys(CONTENT_CATALOG.items ?? {}),
+    };
+  });
   await page.getByRole('link', { name: 'Герой', exact: true }).click();
   await page.getByRole('button', { name: 'Сохранить героя', exact: true }).waitFor();
+  const icons = await page
+    .locator('.hero-item-grid img')
+    .evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src));
+  assert.equal(icons.length, Object.keys(CONTENT_CATALOG.items ?? {}).length);
+  assert.equal(new Set(icons).size, icons.length);
   await page.screenshot({ path: join(output, 'hero.png'), fullPage: true });
   await page.getByRole('button', { name: 'Сохранить героя', exact: true }).click();
   await page.getByRole('status').waitFor();
-  checks.push('Saved persistent hero through UI');
+  checks.push(
+    'Every catalog item has distinct artwork in the inventory, and the hero saves through the UI',
+  );
   await page.getByRole('link', { name: 'Редактор', exact: true }).click();
   await page.getByRole('button', { name: 'Новая карта', exact: true }).click();
   await page.getByLabel('Название карты', { exact: true }).waitFor();
@@ -72,6 +134,13 @@ try {
     waitUntil: 'networkidle',
   });
   await page.locator('.hud-player').waitFor({ timeout: 60000 });
+  await page.mouse.move(800, 400);
+  await page.getByRole('button', { name: 'Кровавая печать', exact: true }).click();
+  await page.waitForFunction(() => {
+    const meter = document.querySelector<HTMLMeterElement>('meter[aria-label="Мана"]');
+    return !!meter && meter.value < meter.max;
+  });
+  assert.ok(await page.locator('.hud-actions button[data-state=unaffordable]').count());
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(400);
   await page.keyboard.up('KeyD');
@@ -87,15 +156,18 @@ try {
     .getByRole('button', { name: 'Продолжить', exact: true })
     .click();
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.getByRole('button', { name: 'Touch', exact: true }).click();
+  await page.getByRole('button', { name: 'Включить сенсорное управление', exact: true }).click();
   await page.locator('.touch-controls').waitFor();
+  assert.equal(await page.getByRole('meter', { name: 'Здоровье' }).count(), 1);
   await page.screenshot({ path: join(output, 'combat-touch.png'), fullPage: true });
   for (const name of ['Бег', 'Блок', 'Парировать', 'Точка'])
     assert.equal(
       await page.locator('.touch-controls').getByRole('button', { name, exact: true }).count(),
       1,
     );
-  checks.push('Landscape touch HUD exposes sprint, guard, parry and ground placement');
+  checks.push(
+    'Desktop cast updates mana and affordable states, and landscape touch HUD exposes sprint, guard, parry and ground placement',
+  );
   assert.equal(
     await page.evaluate(() => Boolean((window as unknown as { __arpg?: unknown }).__arpg)),
     false,

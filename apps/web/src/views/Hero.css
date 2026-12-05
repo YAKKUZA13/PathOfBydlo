@@ -296,16 +296,8 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
   z-index: 1;
   width: min(94%, 240px, var(--figure-size));
   aspect-ratio: 1;
-  background: url('../assets/hero-classes.jpg') 0 0 / 300% 100%;
-  mix-blend-mode: lighten;
-}
-
-.hero-figure.druid .hero-class-art {
-  background-position: 50% 0;
-}
-
-.hero-figure.ranger .hero-class-art {
-  background-position: 100% 0;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 
 .hero-figure-name {
@@ -357,8 +349,11 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
   color: var(--hero-accent);
 }
 
-.hero-item-art.has-art {
-  background: #141619 url('../assets/hero-items.jpg') 0 0 / 400% 200%;
+.hero-item-art img {
+  width: 96%;
+  height: 96%;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 
 .hero-item-art svg,

@@ -19,6 +19,16 @@ const officialRoutes = [
   ['crypt-of-ashes', 'hollow-vestibule', 'C457 450 483 459 516 422 S534 353 583 334 S620 322'],
   ['hollow-vestibule', 'ember-vault', 'C685 285 684 328 738 345 S836 374 864 412 S898 447'],
 ] as const;
+const districts = [
+  { x: 254, y: 112, name: 'Ледяной кряж' },
+  { x: 672, y: 150, name: 'Заброшенные ворота' },
+  { x: 325, y: 593, name: 'Пепельный низ' },
+  { x: 973, y: 298, name: 'Жаровни' },
+] as const;
+
+export function isOfficialLocation(id: string): boolean {
+  return officialLocations.has(id);
+}
 
 export function arrangeAtlas(nodes: readonly AtlasNodeDto[]): ReadonlyMap<string, Point> {
   const points = new Map<string, Point>();
@@ -128,10 +138,8 @@ export function AtlasMap({
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [camera, setCamera] = useState(home);
   const [dragging, setDragging] = useState(false);
-  const baseScale = Math.max(size.width / world.width, size.height / world.height);
-  const minZoom = baseScale
-    ? Math.min(size.width / world.width, size.height / world.height) / baseScale
-    : 1;
+  const baseScale = Math.min(size.width / world.width, size.height / world.height);
+  const minZoom = 1;
   const maxZoom = 3;
 
   useEffect(() => {
@@ -287,17 +295,24 @@ export function AtlasMap({
                 viewBox={`0 0 ${world.width} ${world.height}`}
                 aria-hidden="true"
               >
+                {districts.map(({ x, y, name }) => (
+                  <text key={name} x={x} y={y} className="atlas-region-name" textAnchor="middle">
+                    {name}
+                  </text>
+                ))}
                 {officialRoutes.map(([from, to, curve]) => {
                   const a = visiblePoint(from);
                   const b = visiblePoint(to);
                   return (
                     a &&
                     b && (
-                      <path
-                        className="atlas-road"
-                        key={`${from}-${to}`}
-                        d={`M${a.x} ${a.y} ${curve} ${b.x} ${b.y}`}
-                      />
+                      <g key={`${from}-${to}`}>
+                        <path
+                          className="atlas-road-bed"
+                          d={`M${a.x} ${a.y} ${curve} ${b.x} ${b.y}`}
+                        />
+                        <path className="atlas-road" d={`M${a.x} ${a.y} ${curve} ${b.x} ${b.y}`} />
+                      </g>
                     )
                   );
                 })}
@@ -333,6 +348,7 @@ export function AtlasMap({
                 <button
                   className={`atlas-node ${node.dungeon.difficultyTier}`}
                   data-landmark={officialLocations.has(node.id) || undefined}
+                  data-site={locationGlyph(node.id)}
                   data-size={node.size}
                   data-label-edge={x < 76 ? 'left' : x > size.width - 76 ? 'right' : undefined}
                   key={node.id}
@@ -350,6 +366,10 @@ export function AtlasMap({
             })}
           </>
         )}
+      </div>
+      <div className="atlas-compass" aria-hidden="true">
+        <span>С</span>
+        <i />
       </div>
       <div className="atlas-map-controls">
         <button

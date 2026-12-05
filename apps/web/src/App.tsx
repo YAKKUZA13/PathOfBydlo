@@ -13,13 +13,14 @@ import { Expedition } from './views/Expedition';
 import { EXPEDITION_THEMES, type ExpeditionTheme } from '@arpg/game-dungeon';
 
 export type Route =
-  | { name: 'atlas' }
-  | { name: 'dungeon'; id: string }
+  | { name: 'atlas'; node?: string }
+  | { name: 'dungeon'; id: string; revision?: number }
   | {
       name: 'play';
       id: string;
       mode: PlayMode;
       classId: string;
+      revision?: number;
       expeditionSeed?: number;
       expeditionTheme?: ExpeditionTheme;
     }
@@ -40,9 +41,14 @@ function parseRoute(hash: string): Route {
   const [path = '', query = ''] = clean.split('?');
   const segments = path.split('/').filter(Boolean);
   const params = new URLSearchParams(query);
+  const rawRevision = params.get('revision');
+  const revision =
+    rawRevision && /^[1-9]\d*$/.test(rawRevision) && Number.isSafeInteger(Number(rawRevision))
+      ? Number(rawRevision)
+      : undefined;
   if (segments.length === 0) return { name: 'atlas' };
   if (segments[0] === 'dungeon' && segments[1])
-    return { name: 'dungeon', id: decodeURIComponent(segments[1]) };
+    return { name: 'dungeon', id: decodeURIComponent(segments[1]), revision };
   if (segments[0] === 'expedition') {
     const seed = segments[1] && /^\d+$/.test(segments[1]) ? Number(segments[1]) : undefined;
     if (seed === undefined || seed > 0xffffffff) return { name: 'expedition' };
@@ -52,6 +58,7 @@ function parseRoute(hash: string): Route {
       id: 'expedition',
       mode: 'sandbox',
       classId: params.get('class') ?? 'witch',
+      revision,
       expeditionSeed: seed,
       expeditionTheme:
         theme && Object.hasOwn(EXPEDITION_THEMES, theme) ? (theme as ExpeditionTheme) : undefined,
@@ -77,7 +84,7 @@ function parseRoute(hash: string): Route {
   if (segments[0] === 'leaderboard') return { name: 'leaderboard' };
   if (segments[0] === 'settings') return { name: 'settings' };
   if (segments[0] === 'login') return { name: 'login' };
-  return { name: 'atlas' };
+  return { name: 'atlas', node: params.get('node') || undefined };
 }
 
 export function navigate(path: string): void {
@@ -125,7 +132,7 @@ export function App() {
     setToken(next.token);
     setSession(next);
     const returnTo = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('returnTo');
-    navigate(returnTo ? decodeURIComponent(returnTo) : '/atlas');
+    navigate(returnTo?.startsWith('/') ? returnTo : '/atlas');
   }, []);
 
   const logout = useCallback(() => {
@@ -150,16 +157,21 @@ export function App() {
       <main className="app-main">
         {route.name === 'settings' && <SettingsView />}
         {route.name === 'login' && <Login onLogin={onLogin} />}
-        {route.name === 'atlas' && <Atlas session={session} />}
+        {route.name === 'atlas' && (
+          <Atlas key={route.node ?? ''} session={session} initialNode={route.node} />
+        )}
         {route.name === 'expedition' && <Expedition />}
         {route.name === 'leaderboard' && <LeaderboardView session={session} />}
-        {route.name === 'dungeon' && <DungeonView session={session} dungeonId={route.id} />}
+        {route.name === 'dungeon' && (
+          <DungeonView session={session} dungeonId={route.id} revision={route.revision} />
+        )}
         {route.name === 'play' && (
           <PlayView
             session={session}
             dungeonId={route.id}
             mode={route.mode}
             classId={route.classId}
+            revision={route.revision}
             expeditionSeed={route.expeditionSeed}
             expeditionTheme={route.expeditionTheme}
           />

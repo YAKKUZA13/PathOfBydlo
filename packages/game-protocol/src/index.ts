@@ -47,6 +47,7 @@ export interface DungeonSummaryDto {
   readonly templateId: string;
   readonly themeId: string;
   readonly rewardTier: string;
+  readonly firstClearReward?: { readonly id: string; readonly title: string };
   readonly difficultyTier: string;
   readonly revisionHash: string;
   readonly publishedAt: string;
@@ -75,6 +76,7 @@ export interface DungeonDetailResponse {
   readonly summary: DungeonSummaryDto;
   readonly definition: DungeonDefinitionV1;
   readonly diagnostics: readonly ValidationDiagnostic[];
+  readonly publishedRevisions: readonly number[];
 }
 
 export interface RevisionResponse {

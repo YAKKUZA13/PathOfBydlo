@@ -1,20 +1,51 @@
 import type { ReactNode } from 'react';
+import type { KeyBindings } from '@arpg/game-client';
 import type { FrameSnapshot, ResolvedBuild } from '@arpg/game-domain';
 import type { PlayMode } from '../views/Play';
+import { CATALOG } from '../content';
 import { HeroPortrait, TouchIcon } from './TouchArtwork';
-import { skillName } from '../content';
+import { SigilArt, SkillArt } from './hero/HeroArt';
+import { combatSkillName, keycap, shortSkillName, skillReadiness } from './combatHud';
 
 const heroNames: Record<string, string> = {
   witch: 'Ведьма',
   druid: 'Друид',
   ranger: 'Следопыт',
 };
+const resourceNames: Record<string, string> = {
+  essence: 'Эссенция',
+  primalCharge: 'Заряд',
+  focus: 'Концентрация',
+};
+const bossNames: Record<string, string> = {
+  'chaos-construct': 'Конструкт Хаоса',
+  'bone-tyrant': 'Костяной тиран',
+  'frost-warden': 'Ледяной страж',
+  'ember-widow': 'Пепельная вдова',
+};
+const conditions = {
+  burning: ['Горение', 'flame'],
+  chilled: ['Охлаждение', 'shard'],
+  frozen: ['Заморозка', 'shard'],
+  shocked: ['Шок', 'star'],
+  corrupted: ['Порча', 'star'],
+  bleeding: ['Кровотечение', 'drop'],
+  bloodMark: ['Кровавая метка', 'drop'],
+  voidExposure: ['Уязвимость к Бездне', 'circle'],
+  entangled: ['Опутывание', 'roots'],
+  poisoned: ['Отравление', 'drop'],
+  wounded: ['Рана', 'heart'],
+} as const;
+const skillSlots = ['skill1', 'skill2', 'skill3'] as const;
+
 export function Hud({
   snapshot,
   build,
   mode,
+  location,
   paused,
   banner,
+  bindings,
   onPause,
   onHeal,
   onAction,
@@ -24,21 +55,24 @@ export function Hud({
   snapshot: FrameSnapshot;
   build: ResolvedBuild;
   mode: PlayMode;
+  location?: string;
   paused: boolean;
   banner: string | null;
+  bindings: KeyBindings;
   onPause: () => void;
   onHeal: () => void;
-  onAction?: (action: 'basic' | 'skill1' | 'skill2' | 'skill3' | 'dodge') => void;
+  onAction: (action: 'basic' | (typeof skillSlots)[number] | 'dodge') => void;
   touch?: boolean;
   hint?: ReactNode;
 }) {
-  const p = snapshot.entities.find((e) => e.kind === 'player'),
-    boss = snapshot.entities.find((e) => e.kind === 'boss');
+  const p = snapshot.entities.find((e) => e.kind === 'player');
   if (!p) return null;
+  const boss = snapshot.entities.find((e) => e.kind === 'boss' && e.hp > 0);
+  const secondary = resourceNames[build.secondaryResource] ?? 'Ресурс';
   const bars = [
     ['Здоровье', p.hp, p.maxHp, 'hp'],
     ['Мана', p.mana, p.maxMana, 'mana'],
-    ['Ресурс', p.secondary, p.maxSecondary, 'secondary'],
+    [secondary, p.secondary, p.maxSecondary, 'secondary'],
     ['Щит', p.energyShield, p.energyShieldMax, 'shield'],
   ] as const;
   const heroName = p.form
@@ -52,22 +86,26 @@ export function Hud({
         ? 'Проверка карты'
         : 'Тренировка';
   const healCharges = p.healCharges ?? 0;
-  const basicName = p.form ? skillName(`druid.basic_${p.form}`) : build.basicSkill.title;
+  const basicId = p.form ? `druid.basic_${p.form}` : build.basicSkillId;
+  const basicName = combatSkillName(basicId, build.basicSkill.title);
+  const objective =
+    snapshot.exploration && !boss && !snapshot.outcome
+      ? snapshot.exploration.requiredGroupsRemaining > 0
+        ? `Зачистите двор · ${snapshot.exploration.requiredGroupsRemaining}`
+        : 'Ворота открыты'
+      : undefined;
+  const bonus = Math.min(3, snapshot.runBonuses?.length ?? 0) * 5;
+
   return (
-    <div
-      className={`hud ${touch ? 'touch-hud' : ''}`}
-      inert={touch && (paused || Boolean(snapshot.outcome))}
-    >
-      <div className="hud-player">
-        {touch && <HeroPortrait classId={build.classId} form={p.form} />}
+    <div className={`hud ${touch ? 'touch-hud' : ''}`} inert={paused || Boolean(snapshot.outcome)}>
+      <div className="hud-player" aria-label="Состояние героя">
+        <HeroPortrait classId={build.classId} form={p.form} />
         <div className="hud-vitals">
-          {touch && (
-            <div className="touch-hero-name">
-              {heroName} <span>· ур. {build.stats.level}</span>
-            </div>
-          )}
+          <div className="hud-hero-name">
+            {heroName} <span>ур. {build.stats.level}</span>
+          </div>
           {bars
-            .filter((b) => b[2] > 0)
+            .filter((bar) => bar[2] > 0)
             .map(([name, value, max, id]) => (
               <div className={`resource-bar ${id}`} key={id}>
                 <span>{name}</span>
@@ -79,20 +117,27 @@ export function Hud({
             ))}
         </div>
         {!touch && (
-          <div className="hud-player-meta">
+          <button className="hud-heal" onClick={onHeal} disabled={!healCharges}>
+            <TouchIcon name="heal" />
             <span>
-              {p.form ? heroName : build.classId} · ур. {build.stats.level}
+              Лечение <b>{healCharges}</b>
             </span>
-            <button onClick={onHeal} disabled={!healCharges}>
-              Лечение {healCharges}
-            </button>
-          </div>
+            <kbd>{keycap(bindings.heal)}</kbd>
+          </button>
         )}
         {p.statusIds.length > 0 && (
           <div className="status-list">
-            {p.statusIds.map((id) => (
-              <span key={id}>{id}</span>
-            ))}
+            {p.statusIds.map((id) => {
+              const style = conditions[id as keyof typeof conditions];
+              const count = p.statusStacks[id] ?? 0;
+              return (
+                <span key={id} data-condition={id}>
+                  <SigilArt name={style?.[1] ?? 'circle'} />
+                  {style?.[0] ?? CATALOG.statuses[id]?.title ?? id}
+                  {count > 1 && <b>×{count}</b>}
+                </span>
+              );
+            })}
           </div>
         )}
         {touch && (banner || hint) && (
@@ -103,8 +148,25 @@ export function Hud({
         )}
       </div>
       <div className="hud-run">
-        {touch && (
-          <div className="touch-toolbar">
+        <div className="hud-run-info">
+          {location && (
+            <strong className="hud-location" title={location}>
+              {location}
+            </strong>
+          )}
+          <div className="hud-run-caption">
+            <span className="hud-run-mode">{runMode}</span>
+            <span className="hud-attempts">Попытки {snapshot.attemptsRemaining} / 3</span>
+            {bonus > 0 && <span className="hud-run-bonus">Урон +{bonus}%</span>}
+          </div>
+          {objective && (
+            <span className="hud-objective" role="status">
+              {objective}
+            </span>
+          )}
+        </div>
+        <div className={touch ? 'touch-toolbar' : 'hud-toolbar'}>
+          {touch && (
             <button
               aria-label={`Лечение, зарядов ${healCharges}`}
               title="Лечение"
@@ -114,36 +176,27 @@ export function Hud({
               <TouchIcon name="heal" />
               <b>{healCharges}</b>
             </button>
-            <button aria-label={paused ? 'Продолжить' : 'Пауза'} title="Пауза" onClick={onPause}>
-              <TouchIcon name="pause" />
-            </button>
-          </div>
-        )}
-        <span className="hud-run-mode">{runMode}</span>
-        {snapshot.exploration && !boss && !snapshot.outcome && (
-          <span className="hud-run-mode" role="status">
-            {snapshot.exploration.requiredGroupsRemaining > 0
-              ? `Зачистите двор · ${snapshot.exploration.requiredGroupsRemaining}`
-              : 'Ворота открыты'}
-          </span>
-        )}
-        <span className="hud-attempts">Попыток: {snapshot.attemptsRemaining} / 3</span>
-        {Boolean(snapshot.runBonuses?.length) && (
-          <span className="hud-run-bonus" title="Временный бонус этого забега за очищенные комнаты">
-            Урон +{Math.min(3, snapshot.runBonuses?.length ?? 0) * 5}%
-          </span>
-        )}
-        {!touch && <button onClick={onPause}>{paused ? 'Продолжить' : 'Пауза'}</button>}
+          )}
+          <button aria-label={paused ? 'Продолжить' : 'Пауза'} title="Пауза" onClick={onPause}>
+            <TouchIcon name="pause" />
+          </button>
+        </div>
       </div>
       {boss && (
         <div className="hud-boss">
-          <strong>{boss.archetypeId}</strong>
-          <meter aria-label="Здоровье босса" value={boss.hp} max={boss.maxHp} />
-          <div>
+          <header>
+            <strong>
+              {bossNames[boss.archetypeId] ??
+                CATALOG.bosses[boss.archetypeId]?.title ??
+                boss.archetypeId}
+            </strong>
             <span>Фаза {boss.boss?.phase ?? 1}</span>
-            <span>
+          </header>
+          <div className="hud-boss-health">
+            <meter aria-label="Здоровье босса" value={boss.hp} max={boss.maxHp} />
+            <b>
               {Math.ceil(boss.hp)} / {boss.maxHp}
-            </span>
+            </b>
           </div>
           {boss.boss && (
             <progress
@@ -160,35 +213,49 @@ export function Hud({
         </div>
       )}
       {!touch && (
-        <div className="hud-actions">
-          <button onClick={() => onAction?.('basic')}>
-            <kbd>ЛКМ</kbd>
-            <strong>{basicName}</strong>
-            <small>Восстанавливает ресурс</small>
+        <div className="hud-actions" aria-label="Боевые навыки">
+          <button
+            onClick={() => onAction('basic')}
+            aria-label={basicName}
+            title={`${basicName} · восстанавливает ресурс`}
+          >
+            <SkillArt id={basicId} />
+            <kbd>{keycap(bindings.basic)}</kbd>
+            <span>{shortSkillName(basicId, basicName)}</span>
           </button>
-          {build.skills.map((s, i) => {
-            const cd = p.cooldowns?.[s.id] ?? 0,
-              affordable = p.mana >= (s.cost.mana ?? 0) && p.secondary >= (s.cost.secondary ?? 0);
+          {skillSlots.map((slot, i) => {
+            const skill = build.skills[i];
+            if (!skill) return null;
+            const state = skillReadiness(skill, p);
+            const name = combatSkillName(skill.id, skill.title);
+            const costs = [
+              skill.cost.mana && `мана ${skill.cost.mana}`,
+              skill.cost.secondary && `${secondary.toLowerCase()} ${skill.cost.secondary}`,
+            ].filter(Boolean);
             return (
               <button
-                key={s.id}
-                disabled={cd > 0 || !affordable}
-                onClick={() => onAction?.(`skill${i + 1}` as 'skill1')}
+                key={slot}
+                aria-label={state.reason ? `${name} · ${state.reason}` : name}
+                data-state={
+                  state.cooldown > 0 ? 'cooldown' : state.affordable ? 'ready' : 'unaffordable'
+                }
+                title={[name, ...costs, state.reason].filter(Boolean).join(' · ')}
+                disabled={!state.available}
+                onClick={() => onAction(slot)}
               >
-                <kbd>{i + 1}</kbd>
-                <strong>{s.title}</strong>
-                <small>
-                  {cd > 0
-                    ? `${(cd / 60).toFixed(1)} с`
-                    : `${s.cost.mana ?? 0} маны · ${s.cost.secondary ?? 0} ресурса`}
-                </small>
+                <SkillArt id={skill.id} />
+                <kbd>{keycap(bindings[slot])}</kbd>
+                <span>{shortSkillName(skill.id, name)}</span>
+                {state.cooldown > 0 && <b className="hud-cooldown">{state.countdown}</b>}
               </button>
             );
           })}
-          <button onClick={() => onAction?.('dodge')}>
-            <kbd>Space</kbd>
-            <strong>Перекат</strong>
-            <small>Без затрат</small>
+          <button onClick={() => onAction('dodge')} title="Перекат">
+            <span className="hud-action-art">
+              <TouchIcon name="dodge" />
+            </span>
+            <kbd>{keycap(bindings.dodge)}</kbd>
+            <span>Перекат</span>
           </button>
         </div>
       )}

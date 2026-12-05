@@ -27,7 +27,10 @@ import { CATALOG, CHARACTER_RECIPES } from '../content';
 import { Hud } from '../components/Hud';
 import { TouchControls } from '../components/TouchControls';
 import { ExpeditionMap } from '../components/ExpeditionMap';
+import { playCombatAudio } from '../combatAudio';
 import { readPreferences } from './Settings';
+import { atlasLink, loginLink } from '../dungeonLinks';
+import './Play.css';
 export type PlayMode = 'sandbox' | 'ranked' | 'playtest';
 interface PlaytestPayload {
   definition: DungeonDefinitionV1;
@@ -54,6 +57,7 @@ export function PlayView({
   dungeonId,
   mode,
   classId,
+  revision,
   expeditionSeed,
   expeditionTheme,
 }: {
@@ -61,10 +65,12 @@ export function PlayView({
   dungeonId: string;
   mode: PlayMode;
   classId: string;
+  revision?: number;
   expeditionSeed?: number;
   expeditionTheme?: ExpeditionTheme;
 }) {
   const debugEnabled = useRef(false);
+  const [bindings] = useState(readBindings);
   const canvas = useRef<HTMLCanvasElement>(null),
     host = useRef<HTMLDivElement>(null),
     touch = useRef<TouchInput | null>(null),
@@ -74,7 +80,7 @@ export function PlayView({
     done = useRef(false),
     tutorialStep = useRef(0);
   const [snapshot, setSnapshot] = useState<FrameSnapshot | null>(null),
-    [expeditionDungeon, setExpeditionDungeon] = useState<CompiledDungeon | null>(null),
+    [dungeon, setDungeon] = useState<CompiledDungeon | null>(null),
     [build, setBuild] = useState<ResolvedBuild | null>(null),
     [result, setResult] = useState<RunResultDto | null>(null),
     [error, setError] = useState(''),
@@ -123,33 +129,12 @@ export function PlayView({
         void sound.resume();
       }
     };
-    const playSound = (event: CombatEvent) => {
-      if (!sound || sound.state !== 'running' || !prefs.sound) return;
-      if (!['DamageDealt', 'TelegraphStarted', 'ComboTriggered', 'PlayerDied'].includes(event.kind))
-        return;
-      const oscillator = sound.createOscillator(),
-        gain = sound.createGain();
-      oscillator.type = 'triangle';
-      oscillator.frequency.value =
-        event.kind === 'TelegraphStarted'
-          ? 220
-          : event.kind === 'ComboTriggered'
-            ? 660
-            : event.kind === 'PlayerDied'
-              ? 90
-              : 380;
-      gain.gain.setValueAtTime(0.025, sound.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + 0.08);
-      oscillator.connect(gain);
-      gain.connect(sound.destination);
-      oscillator.start();
-      oscillator.stop(sound.currentTime + 0.1);
-    };
+    let activeSkills = CATALOG.skills;
     const observe = (events: readonly CombatEvent[]) => {
+      if (sound) playCombatAudio(sound, events, latest, activeSkills);
       for (const e of events) {
         recent.push(e);
         if (recent.length > 10) recent.shift();
-        playSound(e);
         if (e.kind === 'AttemptConsumed') {
           setBanner(`Потеряна попытка. Осталось: ${e.attemptsRemaining}`);
           lastBanner = performance.now();
@@ -228,7 +213,7 @@ export function PlayView({
     void (async () => {
       try {
         if (mode !== 'sandbox' && !session) {
-          location.hash = '/login';
+          location.hash = loginLink(location.hash);
           return;
         }
         let definition: DungeonDefinitionV1 | undefined,
@@ -249,7 +234,7 @@ export function PlayView({
           sessionStorage.setItem('arpg.playtest', JSON.stringify(payload));
           if (!started) started = (await api.playtestDraft(payload.draftId, payload.draftHash)).run;
         } else {
-          const detail = await api.dungeon(dungeonId);
+          const detail = await api.dungeon(dungeonId, revision);
           definition = detail.definition;
           if (detail.catalogHash && detail.catalogHash !== CATALOG.catalogHash)
             catalog = await api.catalog(detail.catalogHash);
@@ -260,7 +245,8 @@ export function PlayView({
           return;
         }
         compiled ??= compileDungeon(definition!, catalog);
-        setExpeditionDungeon(compiled.expedition ? compiled : null);
+        activeSkills = catalog.skills;
+        setDungeon(compiled);
         const saved = session ? await api.hero() : null;
         const candidate = mode === 'ranked' ? saved?.builds[classId] : null;
         const resolved = resolveBuild(
@@ -288,7 +274,7 @@ export function PlayView({
         const keyboard = new KeyboardMouseInput({
           canvas: canvas.current,
           toWorld: (x, y) => renderer?.screenToWorld(x, y) ?? null,
-          bindings: readBindings(),
+          bindings,
           isBlocked: () => pause.current,
           onPause: togglePause,
           onDebug: () => {
@@ -329,6 +315,7 @@ export function PlayView({
         } else {
           started ??= await api.startRun({
             dungeonId,
+            revision: compiled.revision,
             build: resolved.build,
             chainId: new URLSearchParams(location.hash.split('?')[1]).get('chain') ?? undefined,
           });
@@ -502,7 +489,17 @@ export function PlayView({
       window.removeEventListener('keydown', enableSound);
       if (import.meta.env.DEV) delete (window as unknown as { __arpg?: unknown }).__arpg;
     };
-  }, [session, dungeonId, mode, classId, retry, expeditionSeed, expeditionTheme]);
+  }, [
+    session,
+    dungeonId,
+    mode,
+    classId,
+    revision,
+    retry,
+    expeditionSeed,
+    expeditionTheme,
+    bindings,
+  ]);
   const leave =
     expeditionSeed !== undefined
       ? '#/expedition'
@@ -517,7 +514,7 @@ export function PlayView({
               return '#/editor';
             }
           })()
-        : '#/atlas';
+        : atlasLink(dungeonId);
   if (error)
     return (
       <section className="empty-state">
@@ -565,7 +562,9 @@ export function PlayView({
             snapshot={snapshot}
             build={build}
             mode={mode}
+            location={dungeon?.title}
             paused={paused}
+            bindings={bindings}
             banner={banner}
             onPause={togglePause}
             onHeal={() => touch.current?.press('heal')}
@@ -575,9 +574,9 @@ export function PlayView({
           />
         )}
         {!showTouch && activeHint}
-        {expeditionDungeon && snapshot?.expedition && player && !paused && !result && (
+        {dungeon?.expedition && snapshot?.expedition && player && !paused && !result && (
           <ExpeditionMap
-            dungeon={expeditionDungeon}
+            dungeon={dungeon}
             progress={snapshot.expedition}
             player={player.pose.position}
           />
@@ -631,8 +630,12 @@ export function PlayView({
           />
         )}
         {!showTouch && !result && (
-          <button className="touch-toggle" onClick={toggleTouch}>
-            Touch
+          <button
+            className="touch-toggle"
+            aria-label="Включить сенсорное управление"
+            onClick={toggleTouch}
+          >
+            Сенсор
           </button>
         )}
       </div>

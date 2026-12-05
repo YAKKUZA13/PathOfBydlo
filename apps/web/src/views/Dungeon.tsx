@@ -5,12 +5,16 @@ import { api } from '../api';
 import type { Session } from '../App';
 import { CATALOG } from '../content';
 import { difficultyLabel } from './Atlas';
+import { atlasLink, dungeonLink, loginLink, playLink } from '../dungeonLinks';
+import { DungeonPreview, firstClearName } from '../components/DungeonPreview';
 export function DungeonView({
   session,
   dungeonId,
+  revision,
 }: {
   session: Session | null;
   dungeonId: string;
+  revision?: number;
 }) {
   const [detail, setDetail] = useState<DungeonDetailResponse | null>(null),
     [hero, setHero] = useState<HeroProgression | null>(null),
@@ -24,7 +28,7 @@ export function DungeonView({
     setDetail(null);
     setError('');
     Promise.all([
-      api.dungeon(dungeonId),
+      api.dungeon(dungeonId, revision),
       api.chains(),
       session ? api.hero() : Promise.resolve(null),
     ])
@@ -35,17 +39,19 @@ export function DungeonView({
           setHero(h);
         }
       })
-      .catch((e) => setError(String(e)));
+      .catch((e) => {
+        if (!cancelled) setError(String(e));
+      });
     return () => {
       cancelled = true;
     };
-  }, [dungeonId, session]);
+  }, [dungeonId, revision, session]);
   if (!detail)
     return (
       <section>
         <h1>Подземелье</h1>
         <p>{error || 'Загрузка…'}</p>
-        <a href="#/atlas">Вернуться в атлас</a>
+        <a href={atlasLink(dungeonId)}>Вернуться в атлас</a>
       </section>
     );
   const d = detail.definition,
@@ -59,20 +65,21 @@ export function DungeonView({
         location.hash = `/editor/${draft.id}`;
       })
       .catch((e) => setError(String(e)));
+  const rankedLink = playLink(dungeonId, 'ranked', summary.revision, classId);
   return (
-    <section>
+    <section className="dungeon-page">
       <div className="page-heading">
         <div>
-          <a href="#/atlas">← Атлас</a>
+          <a href={atlasLink(dungeonId)}>← Атлас</a>
           <h1>{d.title}</h1>
           <div className="dungeon-meta">
             <span>Автор: {summary.authorName}</span>
             <span>{difficultyLabel[summary.difficultyTier]}</span>
-            <span>Версия {summary.revision}</span>
+            <span>Ревизия {summary.revision}</span>
             <span>{summary.uniqueClears} прохождений</span>
           </div>
         </div>
-        {session && <button onClick={copy}>Копировать в редактор</button>}
+        {session && <button onClick={copy}>Копировать текущую карту в редактор</button>}
       </div>
       {error && <p className="notice error">{error}</p>}
       {notice && (
@@ -83,6 +90,23 @@ export function DungeonView({
       <div className="dungeon-layout">
         <section className="panel">
           <h2>Начать прохождение</h2>
+          {detail.publishedRevisions?.length > 1 && (
+            <label>
+              Опубликованная ревизия
+              <select
+                value={summary.revision}
+                onChange={(e) => {
+                  location.hash = dungeonLink(dungeonId, Number(e.target.value));
+                }}
+              >
+                {detail.publishedRevisions.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Класс
             <select value={classId} onChange={(e) => setClass(e.target.value)}>
@@ -98,13 +122,10 @@ export function DungeonView({
             восстанавливается.
           </p>
           <div className="button-row">
-            <a
-              className="button primary"
-              href={session ? `#/play/${dungeonId}?mode=ranked&class=${classId}` : '#/login'}
-            >
+            <a className="button primary" href={session ? rankedLink : loginLink(rankedLink)}>
               {session ? 'Начать забег' : 'Войти для прохождения'}
             </a>
-            <a className="button" href={`#/play/${dungeonId}?mode=sandbox&class=${classId}`}>
+            <a className="button" href={playLink(dungeonId, 'sandbox', summary.revision, classId)}>
               Тренировка
             </a>
           </div>
@@ -113,7 +134,8 @@ export function DungeonView({
             наград.
           </p>
           <h3>Награды</h3>
-          <p>Опыт, коллекционный предмет за первое прохождение и ключ к следующей карте автора.</p>
+          {summary.firstClearReward && <p>{firstClearName(summary)}</p>}
+          <p>За прохождение начисляется опыт и выдаётся ключ к следующему шагу цепочки автора.</p>
           <h3>Оценка карты</h3>
           <p>
             {summary.ratingCount
@@ -140,6 +162,7 @@ export function DungeonView({
           {!passed && <p className="muted">Оценить карту можно после прохождения.</p>}
         </section>
         <section className="panel">
+          <DungeonPreview summary={summary} />
           <h2>Состав подземелья</h2>
           <ul>
             {d.encounters.map((e) => (

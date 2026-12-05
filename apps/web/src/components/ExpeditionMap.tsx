@@ -28,9 +28,17 @@ export function ExpeditionMap({
             y={rect.z - rect.depth / 2}
             width={rect.width}
             height={rect.depth}
-            fill="#61596a"
+            fill="#776957"
           />
         ))}
+        <polyline
+          points={dungeon.expedition.alternate.map(({ x, z }) => `${x},${z}`).join(' ')}
+          stroke="#d0b586"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+          strokeDasharray="1.6 1.8"
+          fill="none"
+        />
         {dungeon.expedition.rooms.map(
           (room) =>
             progress.roomsRemaining.includes(room.id) && (
@@ -39,7 +47,7 @@ export function ExpeditionMap({
                 cx={room.x}
                 cy={room.z}
                 r={room.id === nextRoom ? 2.8 : 2.0}
-                fill={room.id === nextRoom ? '#edaf76' : '#9e8caa'}
+                fill={room.id === nextRoom ? '#f0ce84' : '#bb9b83'}
               />
             ),
         )}
@@ -48,7 +56,7 @@ export function ExpeditionMap({
           y={dungeon.exit.z - 2.1}
           width={4.2}
           height={4.2}
-          fill={progress.exitUnlocked ? '#9af0bd' : '#c1a3d8'}
+          fill={progress.exitUnlocked ? '#b9d4a0' : '#ac9cba'}
         />
         <circle
           cx={player.x}

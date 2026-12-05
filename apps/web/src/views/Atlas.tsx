@@ -3,7 +3,9 @@ import type { AuthorChain } from '@arpg/game-domain';
 import type { AtlasNodeDto } from '@arpg/game-protocol';
 import { api, type AtlasResponse } from '../api';
 import type { Session } from '../App';
-import { arrangeAtlas, AtlasGlyph, AtlasMap, locationGlyph } from '../components/AtlasMap';
+import { arrangeAtlas, AtlasGlyph, AtlasMap, isOfficialLocation } from '../components/AtlasMap';
+import { DungeonPreview, firstClearName } from '../components/DungeonPreview';
+import { atlasLink, dungeonLink, playLink } from '../dungeonLinks';
 import './Atlas.css';
 
 export const difficultyLabel: Record<string, string> = {
@@ -14,14 +16,17 @@ export const difficultyLabel: Record<string, string> = {
 };
 const emptyNodes: readonly AtlasNodeDto[] = [];
 
-export function Atlas({ session }: { session: Session | null }) {
+export function Atlas({ session, initialNode }: { session: Session | null; initialNode?: string }) {
   const [data, setData] = useState<AtlasResponse | null>(null);
   const [chains, setChains] = useState<AuthorChain[]>([]);
-  const [selected, setSelected] = useState('crypt-of-ashes');
-  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  const [selected, setSelected] = useState(initialNode ?? 'crypt-of-ashes');
+  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(
+    initialNode ? { id: initialNode } : null,
+  );
   const [activeChain, setActiveChain] = useState('');
   const [search, setSearch] = useState('');
   const [difficulty, setDifficulty] = useState('');
+  const [origin, setOrigin] = useState('');
   const [sort, setSort] = useState('new');
   const [error, setError] = useState('');
   const [request, setRequest] = useState(0);
@@ -49,6 +54,7 @@ export function Atlas({ session }: { session: Session | null }) {
     .filter(
       (node) =>
         (!difficulty || node.dungeon.difficultyTier === difficulty) &&
+        (!origin || isOfficialLocation(node.id) === (origin === 'official')) &&
         `${node.dungeon.title} ${node.dungeon.authorName}`.toLowerCase().includes(searchText),
     )
     .sort((a, b) =>
@@ -60,14 +66,15 @@ export function Atlas({ session }: { session: Session | null }) {
     );
   const current = nodes.find((node) => node.id === selected) ?? nodes[0];
   const currentChain = chains.find((chain) => chain.id === activeChain);
-  const filteredFocus = searchText || difficulty ? current?.id : undefined;
+  const filteredFocus = searchText || difficulty || origin ? current?.id : undefined;
   const focus = useMemo(() => {
     const point = points.get(focusRequest?.id ?? filteredFocus ?? '');
     return point && { ...point };
   }, [points, focusRequest, filteredFocus]);
-  const locate = (id: string) => {
+  const selectNode = (id: string, center: boolean) => {
     setSelected(id);
-    setFocusRequest({ id });
+    setFocusRequest(center ? { id } : null);
+    history.replaceState(history.state, '', atlasLink(id));
   };
 
   return (
@@ -98,6 +105,20 @@ export function Atlas({ session }: { session: Session | null }) {
               setFocusRequest(null);
             }}
           />
+        </label>
+        <label>
+          <span className="atlas-sr-only">Происхождение карты</span>
+          <select
+            value={origin}
+            onChange={(e) => {
+              setOrigin(e.target.value);
+              setFocusRequest(null);
+            }}
+          >
+            <option value="">Все карты</option>
+            <option value="official">Штатные</option>
+            <option value="ugc">Авторские</option>
+          </select>
         </label>
         <label>
           <span className="atlas-sr-only">Сложность</span>
@@ -147,19 +168,18 @@ export function Atlas({ session }: { session: Session | null }) {
           activeChain={activeChain}
           selected={current?.id}
           focus={focus}
-          onSelect={(id) => {
-            setSelected(id);
-            setFocusRequest(null);
-          }}
+          onSelect={(id) => selectNode(id, false)}
         />
         <aside className="atlas-detail" aria-label="Данные подземелья">
           {current ? (
             <>
-              <div className={`atlas-location-icon ${current.dungeon.difficultyTier}`}>
-                <AtlasGlyph name={locationGlyph(current.id)} />
+              <DungeonPreview summary={current.dungeon} />
+              <div className="atlas-detail-title">
+                <h2>{current.dungeon.title}</h2>
+                <p className="atlas-author">
+                  {current.dungeon.authorName} <span>· ревизия {current.dungeon.revision}</span>
+                </p>
               </div>
-              <h2>{current.dungeon.title}</h2>
-              <p className="atlas-author">{current.dungeon.authorName}</p>
               <dl>
                 <div>
                   <dt>Сложность</dt>
@@ -179,18 +199,20 @@ export function Atlas({ session }: { session: Session | null }) {
                       : 'Пока нет'}
                   </dd>
                 </div>
-                <div>
-                  <dt>Версия</dt>
-                  <dd>{current.dungeon.revision}</dd>
-                </div>
               </dl>
+              <p className="atlas-reward">
+                <AtlasGlyph name="marker" /> {firstClearName(current.dungeon)}
+              </p>
               <div className="atlas-actions">
-                <a className="button atlas-open" href={`#/dungeon/${current.id}`}>
+                <a
+                  className="button atlas-open"
+                  href={dungeonLink(current.id, current.dungeon.revision)}
+                >
                   Открыть подземелье
                 </a>
                 <a
                   className="button"
-                  href={`#/play/${current.id}?mode=sandbox`}
+                  href={playLink(current.id, 'sandbox', current.dungeon.revision)}
                   aria-describedby="atlas-training-note"
                 >
                   Быстрая тренировка
@@ -224,7 +246,7 @@ export function Atlas({ session }: { session: Session | null }) {
                 {nodes.map(({ id, dungeon }) => (
                   <li key={id}>
                     <button
-                      onClick={() => locate(id)}
+                      onClick={() => selectNode(id, true)}
                       aria-current={current?.id === id || undefined}
                     >
                       {dungeon.title}
@@ -258,7 +280,8 @@ export function Atlas({ session }: { session: Session | null }) {
                     onClick={() => {
                       setDifficulty('');
                       setSearch('');
-                      locate(id);
+                      setOrigin('');
+                      selectNode(id, true);
                     }}
                   >
                     {allNodes.find((node) => node.id === id)?.dungeon.title ?? id}

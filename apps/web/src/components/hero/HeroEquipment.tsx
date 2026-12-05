@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { HeroProgression, PlayerBuildV1, ResolvedBuild } from '@arpg/game-domain';
 import { CATALOG } from '../../content';
 import { ItemArt, SigilArt } from './HeroArt';
+import { HeroFigure } from '../TouchArtwork';
 import {
   classes,
   equip,
@@ -64,7 +65,7 @@ export function HeroEquipment({
           </span>
         </div>
         <div className={`hero-figure ${build.classId}`}>
-          <div className="hero-class-art" aria-hidden="true" />
+          <HeroFigure classId={build.classId} />
           <div className="hero-figure-name">{classes[build.classId] ?? build.classId}</div>
         </div>
         <div className="hero-slot-row">

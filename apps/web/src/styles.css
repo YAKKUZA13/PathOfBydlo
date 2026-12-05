@@ -496,16 +496,6 @@ body:has(.play-view) .app-main {
   touch-action: none;
   outline: none;
 }
-.play-exit {
-  position: absolute;
-  z-index: 7;
-  left: 20px;
-  top: 15px;
-  padding: 6px 10px;
-  background: #18212de8;
-  border-radius: 4px;
-  font-size: 13px;
-}
 .play-loading {
   position: absolute;
   inset: 0;
@@ -513,167 +503,6 @@ body:has(.play-view) .app-main {
   place-items: center;
   background: var(--bg);
   z-index: 10;
-}
-.hud {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-}
-.hud button {
-  pointer-events: auto;
-}
-.hud-player {
-  position: absolute;
-  top: 60px;
-  left: 20px;
-  width: 240px;
-  padding: 12px;
-  background: #18212de8;
-  border: 1px solid #47576b;
-  border-radius: 6px;
-}
-.resource-bar {
-  display: grid;
-  grid-template-columns: 58px 1fr;
-  position: relative;
-  gap: 5px;
-  margin-bottom: 6px;
-  font-size: 11px;
-  align-items: center;
-}
-.resource-bar meter {
-  width: 100%;
-  height: 16px;
-  appearance: none;
-  background: #10151d;
-  border: 1px solid #526075;
-  border-radius: 2px;
-}
-.resource-bar meter::-webkit-meter-bar {
-  background: #10151d;
-  border: 0;
-  border-radius: 0;
-}
-.resource-bar.hp meter::-webkit-meter-optimum-value {
-  background: #b25865;
-}
-.resource-bar.mana meter::-webkit-meter-optimum-value {
-  background: #5486b8;
-}
-.resource-bar.secondary meter::-webkit-meter-optimum-value {
-  background: #5da78d;
-}
-.resource-bar.shield meter::-webkit-meter-optimum-value {
-  background: #8c88ba;
-}
-.resource-bar > b {
-  position: absolute;
-  right: 4px;
-  font-size: 10px;
-  text-shadow: 0 1px 2px #000;
-}
-.hud-player-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  gap: 10px;
-  align-items: center;
-}
-.hud-player-meta button {
-  font-size: 11px;
-  min-height: 27px;
-  padding: 3px 7px;
-}
-.hud-run {
-  position: absolute;
-  right: 20px;
-  top: 15px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 7px 10px;
-  background: #18212de8;
-  border: 1px solid #47576b;
-  border-radius: 5px;
-  font-size: 12px;
-}
-.hud-run button {
-  padding: 4px 8px;
-  min-height: 28px;
-}
-.hud-boss {
-  position: absolute;
-  top: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 340px;
-  text-align: center;
-  font-size: 12px;
-}
-.hud-boss meter,
-.hud-boss progress {
-  display: block;
-  width: 100%;
-  height: 15px;
-  accent-color: #b25865;
-}
-.hud-boss progress {
-  height: 5px;
-  accent-color: #d5bd82;
-}
-.hud-boss > div {
-  display: flex;
-  justify-content: space-between;
-}
-.hud-actions {
-  position: absolute;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 8px;
-}
-.hud-actions button {
-  width: 135px;
-  height: 84px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 9px;
-  background: #18212df2;
-  font-size: 12px;
-}
-.hud-actions button strong {
-  font-size: 12px;
-  text-align: left;
-}
-.hud-actions button small {
-  font-size: 10px;
-}
-.hud-actions kbd {
-  font-family: inherit;
-  font-size: 10px;
-  color: var(--accent);
-}
-.hud-banner {
-  position: absolute;
-  top: 145px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1d3040ef;
-  padding: 10px 18px;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-}
-.status-list {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 10px;
-  color: var(--danger);
-  margin-top: 5px;
 }
 .game-dialog {
   position: absolute;
@@ -693,35 +522,6 @@ body:has(.play-view) .app-main {
 }
 .game-dialog p {
   margin: 0;
-}
-.tutorial {
-  position: absolute;
-  bottom: 135px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  max-width: 600px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: #1d2a37ed;
-  border: 1px solid var(--line);
-  padding: 10px 14px;
-  border-radius: 5px;
-  font-size: 12px;
-}
-.tutorial button {
-  padding: 2px 8px;
-  min-height: 26px;
-}
-.touch-toggle {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
-  z-index: 15;
-  font-size: 12px;
-  padding: 4px 8px;
-  min-height: 30px;
 }
 .debug-overlay {
   position: absolute;
@@ -744,40 +544,6 @@ body:has(.play-view) .app-main {
 .expedition-setup form button {
   width: 100%;
   margin-top: 8px;
-}
-.expedition-map {
-  position: absolute;
-  top: 70px;
-  right: 20px;
-  width: 150px;
-  padding: 7px;
-  border: 1px solid #706279;
-  border-radius: 4px;
-  background: #191524e6;
-  color: #f5e8d6;
-  pointer-events: none;
-}
-.expedition-map svg {
-  display: block;
-  width: 100%;
-}
-.expedition-map p {
-  margin: 4px 0 0;
-  font-size: 11px;
-  line-height: 1.2;
-  text-align: center;
-}
-.has-touch .expedition-map {
-  top: calc(var(--touch-top) + var(--touch-key) + 68px);
-  right: var(--touch-right);
-  width: 112px;
-  padding: 4px;
-}
-@media (max-height: 450px) and (orientation: landscape) {
-  .has-touch .expedition-map {
-    top: calc(var(--touch-top) + var(--touch-key) + 50px);
-    width: 84px;
-  }
 }
 @media (max-width: 1100px) {
   .app-header {
@@ -859,65 +625,6 @@ body:has(.play-view) .app-main {
   .tabs button {
     font-size: 12px;
     padding: 10px;
-  }
-  .hud-actions button {
-    width: 100px;
-    font-size: 11px;
-  }
-  .hud-actions button strong {
-    font-size: 11px;
-  }
-  .hud-player {
-    width: 210px;
-  }
-  .hud-boss {
-    width: 260px;
-    top: 65px;
-  }
-  .hud-run {
-    font-size: 11px;
-    gap: 10px;
-  }
-  .resource-bar {
-    grid-template-columns: 50px 1fr;
-  }
-  .hud-player {
-    font-size: 10px;
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .hud-player {
-    top: 46px;
-    left: 12px;
-    width: 205px;
-    padding: 8px;
-  }
-  .resource-bar {
-    margin-bottom: 3px;
-  }
-  .hud-player-meta {
-    font-size: 10px;
-  }
-  .hud-run {
-    top: 8px;
-    right: 12px;
-    padding: 4px 8px;
-  }
-  .play-exit {
-    top: 10px;
-    left: 12px;
-    font-size: 11px;
-  }
-  .hud-boss {
-    top: 10px;
-    width: 260px;
-  }
-  .tutorial {
-    padding: 6px 10px;
-    max-width: 400px;
-  }
-  .status-list {
-    font-size: 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

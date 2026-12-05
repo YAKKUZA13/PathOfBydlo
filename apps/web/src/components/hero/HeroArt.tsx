@@ -1,31 +1,20 @@
 import { TouchIcon } from '../TouchArtwork';
 import { items } from './hero-model';
 
-const gearArt = [
-  'weapon.ash-wand',
-  'weapon.hunting-bow',
-  'weapon.crossbow',
-  'weapon.spear',
-  'armor.hide',
-  'armor.ward',
-  'charm.life',
-  'charm.focus',
-];
+const gearArt = import.meta.glob('../../assets/relics/*.png', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>;
 
 export function ItemArt({ id }: { id: string }) {
-  const index = gearArt.indexOf(id);
+  const source = gearArt[`../../assets/relics/${id.split('.')[1]}.png`];
   const slot = items[id]?.slot;
   return (
-    <span
-      className={`hero-item-art ${index >= 0 ? 'has-art' : ''}`}
-      aria-hidden="true"
-      style={
-        index < 0
-          ? undefined
-          : { backgroundPosition: `${((index % 4) * 100) / 3}% ${index >= 4 ? 100 : 0}%` }
-      }
-    >
-      {index < 0 && (
+    <span className="hero-item-art" aria-hidden="true">
+      {source ? (
+        <img src={source} alt="" draggable={false} />
+      ) : (
         <TouchIcon name={slot === 'weapon' ? 'attack' : slot === 'armor' ? 'guard' : 'rune'} />
       )}
     </span>
@@ -45,6 +34,9 @@ const sigils = {
   wolf: 'm4 3 5 5h6l5-5-1 10-7 8-7-8L4 3Zm4 10 2 1m6-1-2 1m-3 4h2',
   shard: 'M12 2 19 9l-2 9-5 4-5-4-2-9 7-7Zm0 0v20M5 9l7 4 7-4',
   key: 'M9 13a5 5 0 1 1 4-4l8 8-3 3-2-2-2 2-2-2 2-2-5-3Z',
+  bolt: 'M4 20 20 4M14 4h6v6M4 14l6 0v6M5 19l2 2',
+  bow: 'M4 16c1-8 4-11 12-12L4 16Zm5 3L19 9m-4 0h4v4',
+  crossbow: 'M4 7c9 0 13 4 13 13M4 7l13 13m-9-3L20 5m-4 0h4v4',
   circle: 'M12 2 22 12 12 22 2 12l10-10Zm0 5 5 5-5 5-5-5 5-5Z',
 };
 
@@ -59,6 +51,13 @@ const skillArt: Record<string, Sigil> = {
   'ranger.shrapnel_volley': 'shard',
   'ranger.pinning_arrow': 'arrow',
   'ranger.spear_sweep': 'spear',
+  'ranger.basic_piercing_shot': 'bow',
+  'ranger.basic_crossbow': 'crossbow',
+  'ranger.basic_spear': 'spear',
+  'witch.basic_void_bolt': 'bolt',
+  'druid.basic_primal_swipe': 'paw',
+  'druid.basic_bear': 'paw',
+  'druid.basic_wolf': 'wolf',
 };
 const passiveArt: Record<string, Sigil> = {
   abyss: 'star',
