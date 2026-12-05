@@ -176,6 +176,17 @@ function tryLayout(rng: Rng, radius: number) {
   for (const order of orderedRoutes(rooms)) {
     const carved = new Uint8Array(ownership.length);
     const corridorCells = new Set<number>();
+    const carve = (path: readonly number[], span: number) => {
+      for (const cell of path) {
+        corridorCells.add(cell);
+        for (let dz = -span; dz <= span; dz++) {
+          for (let dx = -span; dx <= span; dx++) {
+            const tile = cell + dz * columns + dx;
+            if (ownership[tile] === -1) carved[tile] = 1;
+          }
+        }
+      }
+    };
     let connected = true;
     for (let i = 1; i < order.length; i++) {
       const edge: Edge = [order[i - 1]!, order[i]!];
@@ -184,19 +195,29 @@ function tryLayout(rng: Rng, radius: number) {
         connected = false;
         break;
       }
-      for (const cell of path) {
-        corridorCells.add(cell);
-        for (let dz = -radius; dz <= radius; dz++) {
-          for (let dx = -radius; dx <= radius; dx++) {
-            const tile = cell + dz * columns + dx;
-            if (ownership[tile] === -1) carved[tile] = 1;
-          }
-        }
-      }
+      carve(path, radius);
     }
-    if (connected) {
+    if (!connected) continue;
+
+    // Both passages join the same combat rooms. The shoulder between them and
+    // every other room remains solid, even when the main corridors are wide.
+    for (let i = 1; i < order.length - 2; i++) {
+      const edge: Edge = [order[i]!, order[i + 1]!];
+      const path = corridor(columns, rows, ownership, carved, rooms, edge, 0);
+      if (!path) continue;
+      const alternate = path.filter((cell) => ownership[cell] === -1);
+      if (alternate.length < 3) continue;
+      carve(path, 0);
       const floor = carved.map((tile, index) => Number(Boolean(tile) || ownership[index] !== -1));
-      return { columns, rows, rooms: order.map((id) => rooms[id]!), floor, corridorCells };
+      return {
+        columns,
+        rows,
+        rooms: order.map((id) => rooms[id]!),
+        floor,
+        corridorCells,
+        alternate,
+        alternateFrom: i,
+      };
     }
   }
   return undefined;
@@ -208,5 +229,5 @@ export function createExpeditionLayout(seed: number, wideCorridors: boolean) {
     const layout = tryLayout(rng, wideCorridors ? 1 : 0);
     if (layout) return layout;
   }
-  throw new Error('Could not generate a linear expedition layout');
+  throw new Error('Could not generate an expedition with separate passages');
 }

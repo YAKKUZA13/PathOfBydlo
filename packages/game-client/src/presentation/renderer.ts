@@ -19,19 +19,19 @@ import type {
   DamageType,
   EntityId,
   EntitySnapshot,
-  ExplorationLayout,
-  FixedWallDefinition,
   FrameSnapshot,
   SkillDefinitionV1,
   Tick,
   Vec2,
 } from '@arpg/game-domain';
-import { Rng, SIM_HZ } from '@arpg/game-domain';
+import { SIM_HZ } from '@arpg/game-domain';
 import { CharacterLibrary } from './characters';
 import type { CharacterPresentationAnimator } from './animation';
 import { PrefabMeshCache } from './prefabs';
 import { createMissile, HandWeapon } from './combat-meshes';
 import { combatClip, combatClipTime, missileKind, weaponForSkill } from './combat-visuals';
+import { buildLocation } from './location-architecture';
+import { LOCATION_COLORS, locationStyle, type LocationStyle } from './location-scenes';
 
 const DAMAGE_COLORS: Record<DamageType, Color3> = {
   physical: Color3.FromHexString('#cbb9a0'),
@@ -168,7 +168,9 @@ export class GameRenderer {
   private shake = 0;
   private gateMesh: Mesh | null = null;
   private gateMeshes: Mesh[] = [];
-  private readonly foregroundWalls: { body: Mesh; cap: Mesh }[] = [];
+  private readonly foregroundWalls: { body: Mesh; cap?: Mesh }[] = [];
+  private readonly location?: LocationStyle;
+  private lightNear?: (player: Vec2) => void;
   private aimMarker: Mesh | null = null;
   private cosmetic: Mesh | null = null;
   private floorY: number;
@@ -181,6 +183,7 @@ export class GameRenderer {
 
   private constructor(options: GameRendererOptions) {
     this.options = options;
+    this.location = locationStyle(options.dungeon);
     this.sourceAssetBytes = new TextEncoder().encode(
       JSON.stringify({ characters: options.characterRecipes, prefabs: options.catalog.prefabs }),
     ).byteLength;
@@ -190,7 +193,8 @@ export class GameRenderer {
       this.instrumentation = new EngineInstrumentation(this.engine);
       this.instrumentation.captureGPUFrameTime = true;
     }
-    const haze = Color3.FromHexString(this.environment.haze);
+    const palette = this.location ? LOCATION_COLORS[this.location] : this.environment;
+    const haze = Color3.FromHexString(palette.haze);
     this.scene.clearColor = new Color4(haze.r, haze.g, haze.b, 1);
     this.scene.fogMode = Scene.FOGMODE_EXP2;
     this.scene.fogDensity = 0.007;
@@ -212,12 +216,14 @@ export class GameRenderer {
     this.stage = createVoxelStage(this.scene, this.camera, {
       viewHeight: this.viewHeight,
       shadowMapSize: options.quality === 'low' ? 512 : 1024,
-      fillIntensity: 0.72,
-      keyIntensity: 0.88,
-      glowIntensity: options.quality === 'low' ? 0 : 0.45,
+      fillIntensity: this.location ? 0.76 : 0.72,
+      keyIntensity: this.location ? 0.72 : 0.88,
+      glowIntensity: options.quality === 'low' ? 0 : this.location ? 0.22 : 0.45,
     });
-    this.stage.fill.diffuse.set(0.66, 0.6, 0.76);
-    this.stage.fill.groundColor.set(0.12, 0.1, 0.16);
+    if (this.location) this.scene.clearColor = new Color4(haze.r, haze.g, haze.b, 1);
+    this.stage.fill.diffuse.set(0.66, this.location ? 0.72 : 0.6, this.location ? 0.81 : 0.76);
+    if (this.location) this.stage.fill.groundColor.set(0.37, 0.36, 0.4);
+    else this.stage.fill.groundColor.set(0.12, 0.1, 0.16);
     this.library = new CharacterLibrary(this.scene);
     for (const [id, recipe] of Object.entries(options.characterRecipes)) {
       try {
@@ -294,23 +300,83 @@ export class GameRenderer {
     const centerX = (bounds.minX + bounds.maxX) / 2;
     const centerZ = (bounds.minZ + bounds.maxZ) / 2;
     const colors = this.environment;
+    const template = this.options.catalog.templates[dungeon.templateId];
+    const architecture = this.location
+      ? buildLocation(this.scene, this.stage, dungeon, template?.fixedWalls ?? [], this.location)
+      : undefined;
+    if (architecture) {
+      this.foregroundWalls.push(...architecture.foreground);
+      this.lightNear = architecture.lightNear;
+    }
 
-    if (dungeon.expedition) this.buildExpeditionFloor(dungeon.expedition);
-    else {
+    if (!architecture) {
       const floor = MeshBuilder.CreateBox('floor', { width, height: 0.4, depth }, this.scene);
       floor.position.set(centerX, this.floorY - 0.22, centerZ);
       floor.material = this.material(Color3.FromHexString(colors.floor));
       floor.receiveShadows = true;
       this.stage.addMesh(floor, false);
 
-      if (dungeon.exploration) {
-        this.buildExplorationFloor(dungeon.exploration);
-      } else {
-        this.buildGrid(bounds, width, depth, centerX, centerZ);
-      }
+      this.buildGrid(bounds, width, depth, centerX, centerZ);
     }
 
     // Spawn dais: a surveyor's seal cut into the floor.
+    if (!architecture) this.buildLegacyMarkers();
+    if (dungeon.expedition) this.buildExpeditionExit();
+
+    if (template) {
+      const wallMaterial = this.material(Color3.FromHexString(colors.wall));
+      const trimMaterial = this.material(Color3.FromHexString(colors.trim));
+      for (const wall of architecture ? [] : template.fixedWalls) {
+        const mesh = MeshBuilder.CreateBox(
+          `wall:${wall.id}`,
+          { width: wall.width, height: wall.height, depth: wall.depth },
+          this.scene,
+        );
+        mesh.position.set(wall.x, this.floorY + wall.height / 2, wall.z);
+        mesh.material = wallMaterial;
+        mesh.isPickable = false;
+        mesh.receiveShadows = true;
+        this.stage.addMesh(mesh, true);
+        const cap = MeshBuilder.CreateBox(
+          `wall-cap:${wall.id}`,
+          { width: wall.width + 0.08, height: 0.12, depth: wall.depth + 0.08 },
+          this.scene,
+        );
+        cap.position.set(wall.x, this.floorY + wall.height, wall.z);
+        cap.material = trimMaterial;
+        cap.isPickable = false;
+      }
+      for (const gate of template.arenaGates) this.buildGate(gate, Boolean(architecture));
+    }
+
+    for (const obstacle of dungeon.obstacles) {
+      if (obstacle.placementId.startsWith('fixed:') || architecture?.propIds.has(obstacle.id))
+        continue;
+      const prefab = this.options.catalog.prefabs[obstacle.prefabId];
+      if (!prefab) continue;
+      const mesh = this.prefabs.createInstance(
+        this.scene,
+        prefab,
+        { x: obstacle.x, y: this.floorY, z: obstacle.z },
+        obstacle.rotationY,
+      );
+      if (!mesh) continue;
+      this.stage.addMesh(mesh, true);
+      if (architecture && (obstacle.blocksNav || obstacle.blocksLineOfSight)) {
+        mesh.computeWorldMatrix(true);
+        this.foregroundWalls.push({ body: mesh });
+      }
+      if (obstacle.destructible) {
+        const list = this.destructibleMeshes.get(obstacle.id) ?? [];
+        list.push(mesh);
+        this.destructibleMeshes.set(obstacle.id, list);
+      }
+    }
+  }
+
+  private buildLegacyMarkers(): void {
+    const dungeon = this.options.dungeon;
+    const colors = this.environment;
     const dais = MeshBuilder.CreateCylinder(
       'spawn-dais',
       { diameter: 4.4, height: 0.04, tessellation: 48 },
@@ -375,91 +441,56 @@ export class GameRenderer {
       ring.isPickable = false;
       this.stage.addMesh(ring, false);
     }
+  }
 
-    const template = this.options.catalog.templates[dungeon.templateId];
-    if (template) {
-      const wallMaterial = this.material(Color3.FromHexString(colors.wall));
-      const trimMaterial = this.material(
-        Color3.FromHexString(dungeon.exploration ? '#55525c' : colors.trim),
+  private buildGate(
+    gate: NonNullable<ContentCatalog['templates'][string]>['arenaGates'][number],
+    architectural: boolean,
+  ): void {
+    const bars: Mesh[] = [];
+    const barSurface = this.material(
+      Color3.FromHexString(architectural ? '#716153' : '#b04a5a'),
+      architectural ? 1 : 0.85,
+      !architectural,
+    );
+    const add = (name: string, z: number, y: number, height: number, depth: number) => {
+      const bar = MeshBuilder.CreateBox(name, { width: 0.095, height, depth }, this.scene);
+      bar.position.set(gate.x, this.floorY + y, z);
+      bar.material = barSurface;
+      bar.isPickable = false;
+      bar.setEnabled(false);
+      bars.push(bar);
+    };
+    const count = architectural ? Math.ceil(gate.depth / 0.38) : 8;
+    for (let i = 0; i < count; i++) {
+      add(
+        `gate-bar-${i}`,
+        gate.z + gate.depth * (i / (count - 1) - 0.5),
+        gate.height / 2,
+        gate.height,
+        0.092,
       );
-      for (const wall of template.fixedWalls) {
-        if (dungeon.expedition && wall.id.startsWith('feature-')) {
-          this.buildExpeditionFeature(wall);
-          continue;
-        }
-        const mesh = MeshBuilder.CreateBox(
-          `wall:${wall.id}`,
-          { width: wall.width, height: wall.height, depth: wall.depth },
-          this.scene,
-        );
-        mesh.position.set(wall.x, this.floorY + wall.height / 2, wall.z);
-        mesh.material = wallMaterial;
-        mesh.isPickable = false;
-        mesh.receiveShadows = true;
-        this.stage.addMesh(mesh, true);
-        const cap = MeshBuilder.CreateBox(
-          `wall-cap:${wall.id}`,
-          { width: wall.width + 0.08, height: 0.12, depth: wall.depth + 0.08 },
-          this.scene,
-        );
-        cap.position.set(wall.x, this.floorY + wall.height, wall.z);
-        cap.material = trimMaterial;
-        cap.isPickable = false;
-        if (dungeon.exploration) {
-          mesh.computeWorldMatrix(true);
-          this.foregroundWalls.push({ body: mesh, cap });
-        }
-      }
-      for (const gate of template.arenaGates) {
-        const mesh = MeshBuilder.CreateBox(
-          `gate:${gate.arenaId}`,
-          { width: gate.width, height: gate.height, depth: gate.depth },
-          this.scene,
-        );
-        mesh.position.set(gate.x, this.floorY + gate.height / 2, gate.z);
-        mesh.material = this.material(Color3.FromHexString('#3a1622'), 0.24, false);
-        mesh.isPickable = false;
-        mesh.setEnabled(false);
-        const bars: Mesh[] = [];
-        for (let i = 0; i < 8; i++) {
-          const t = i / 7;
-          const bar = MeshBuilder.CreateBox(
-            `gate-bar-${i}`,
-            { width: 0.09, height: gate.height, depth: 0.09 },
-            this.scene,
-          );
-          bar.position.set(
-            gate.x,
-            this.floorY + gate.height / 2,
-            gate.z - gate.depth / 2 + gate.depth * t,
-          );
-          bar.material = this.material(Color3.FromHexString('#b04a5a'), 0.85, true);
-          bar.isPickable = false;
-          bar.setEnabled(false);
-          bars.push(bar);
-        }
-        this.gateMeshes = [mesh, ...bars];
-      }
     }
-
-    for (const obstacle of dungeon.obstacles) {
-      if (obstacle.placementId.startsWith('fixed:')) continue;
-      const prefab = this.options.catalog.prefabs[obstacle.prefabId];
-      if (!prefab) continue;
-      const mesh = this.prefabs.createInstance(
+    if (architectural) {
+      for (const fraction of [0.26, 0.72, 0.97])
+        add(`gate-rail-${fraction}`, gate.z, gate.height * fraction, 0.13, gate.depth);
+    } else {
+      const barrier = MeshBuilder.CreateBox(
+        `gate:${gate.arenaId}`,
+        {
+          width: gate.width,
+          height: gate.height,
+          depth: gate.depth,
+        },
         this.scene,
-        prefab,
-        { x: obstacle.x, y: this.floorY, z: obstacle.z },
-        obstacle.rotationY,
       );
-      if (!mesh) continue;
-      this.stage.addMesh(mesh, true);
-      if (obstacle.destructible) {
-        const list = this.destructibleMeshes.get(obstacle.id) ?? [];
-        list.push(mesh);
-        this.destructibleMeshes.set(obstacle.id, list);
-      }
+      barrier.position.set(gate.x, this.floorY + gate.height / 2, gate.z);
+      barrier.material = this.material(Color3.FromHexString('#3a1622'), 0.24, false);
+      barrier.isPickable = false;
+      barrier.setEnabled(false);
+      bars.push(barrier);
     }
+    this.gateMeshes.push(...bars);
   }
 
   private buildGrid(
@@ -492,172 +523,8 @@ export class GameRenderer {
     }
   }
 
-  private buildExplorationFloor(layout: ExplorationLayout): void {
-    const paving = { court: '#52505a', passage: '#394951', chamber: '#413843' };
-    const lines: Vector3[][] = [];
-    for (const [index, section] of layout.floorSections.entries()) {
-      const { x, z, width, depth, kind } = section;
-      const slab = MeshBuilder.CreateBox(
-        `paving-${index}`,
-        { width, height: 0.08, depth },
-        this.scene,
-      );
-      slab.position.set(x, this.floorY - 0.041, z);
-      slab.material = this.material(Color3.FromHexString(paving[kind]));
-      slab.receiveShadows = true;
-      slab.isPickable = false;
-      this.stage.addMesh(slab, false);
-
-      const tile = kind === 'passage' ? 1.15 : 1.65;
-      const left = x - width / 2;
-      const right = x + width / 2;
-      const end = z + depth / 2;
-      const point = (px: number, pz: number) => new Vector3(px, this.floorY + 0.01, pz);
-      for (let row = 0, near = z - depth / 2; near < end - 0.02; row++, near += tile) {
-        lines.push([point(left, near), point(right, near)]);
-        for (let seam = left + tile * (row % 2 === 0 ? 1 : 0.5); seam < right; seam += tile)
-          lines.push([point(seam, near), point(seam, Math.min(end, near + tile))]);
-      }
-    }
-    const joints = MeshBuilder.CreateLineSystem('paving-joints', { lines }, this.scene);
-    joints.color = Color3.FromHexString('#282330');
-    joints.alpha = 0.52;
-    joints.isPickable = false;
-    this.stage.addPointLight(
-      new Vector3(layout.bossApproach.x, this.floorY + 2.7, layout.bossApproach.z),
-      Color3.FromHexString('#feb26c'),
-      0.8,
-      8,
-    );
-  }
-
-  private buildExpeditionFloor(expedition: NonNullable<CompiledDungeon['expedition']>): void {
+  private buildExpeditionExit(): void {
     const colors = this.environment;
-    const theme = this.options.dungeon.themeId;
-    const floorMeshes = expedition.floor.map((strip) => {
-      const mesh = MeshBuilder.CreateBox(
-        'floor-strip',
-        { width: strip.width, height: 0.48, depth: strip.depth },
-        this.scene,
-      );
-      mesh.position.set(strip.x, this.floorY - 0.25, strip.z);
-      return mesh;
-    });
-    const floor = Mesh.MergeMeshes(floorMeshes, true);
-    if (floor) {
-      floor.name = 'expedition-floor';
-      floor.material = this.material(Color3.FromHexString(colors.floor));
-      floor.receiveShadows = true;
-      floor.isPickable = false;
-      this.stage.addMesh(floor, false);
-    }
-    const inlay = this.material(Color3.FromHexString(colors.grid));
-    const rng = new Rng(expedition.seed);
-    const cracks: Vector3[][] = [];
-    const moss: Mesh[] = [];
-    expedition.rooms.forEach((room, index) => {
-      const plaque = MeshBuilder.CreateBox(
-        'room-floor-inlay',
-        { width: room.width - 1, depth: room.depth - 1, height: 0.018 },
-        this.scene,
-      );
-      plaque.position.set(room.x, this.floorY, room.z);
-      plaque.material = inlay;
-      plaque.receiveShadows = true;
-      plaque.isPickable = false;
-      const minX = room.x - room.width / 2 + 0.82;
-      const maxX = room.x + room.width / 2 - 0.82;
-      const minZ = room.z - room.depth / 2 + 0.82;
-      const maxZ = room.z + room.depth / 2 - 0.82;
-      const floorPoint = (x: number, z: number) => new Vector3(x, this.floorY + 0.02, z);
-      if (theme === 'furnace') {
-        for (let z = minZ, row = 0; z + 1.7 < maxZ; z += 1.7, row++) {
-          cracks.push([floorPoint(minX, z), floorPoint(maxX, z)]);
-          for (let x = minX + (row % 2 ? 1.35 : 2.7); x < maxX; x += 2.7)
-            cracks.push([floorPoint(x, z), floorPoint(x, z + 1.7)]);
-        }
-      } else if (theme === 'glacier') {
-        for (let crack = 0; crack < 13; crack++) {
-          const x = rng.range(minX + 1.4, maxX - 1.4);
-          const z = rng.range(minZ + 1.4, maxZ - 1.4);
-          const bend = rng.range(-0.55, 0.55);
-          cracks.push([
-            floorPoint(x - 1.05, z - 0.25),
-            floorPoint(x, z + bend),
-            floorPoint(x + 1.12, z + 0.24),
-          ]);
-        }
-      } else {
-        for (let patch = 0; patch < 12; patch++) {
-          const disc = MeshBuilder.CreateDisc(
-            'moss-patch',
-            { radius: rng.range(0.45, 1.4), tessellation: 6 },
-            this.scene,
-          );
-          disc.rotation.x = Math.PI / 2;
-          disc.scaling.x = rng.range(0.7, 1.3);
-          disc.position.set(
-            rng.range(minX + 1.4, maxX - 1.4),
-            this.floorY + 0.018,
-            rng.range(minZ + 1.4, maxZ - 1.4),
-          );
-          moss.push(disc);
-        }
-      }
-      for (let side = -1; side <= 1; side += 2) {
-        const x = room.x + side * (room.width / 2 + 0.65);
-        const z = room.z + side * (room.depth / 2 - 1.5);
-        const variant = ((expedition.seed >>> (index * 3)) + index) % 3;
-        const height = (theme === 'grove' ? 2.1 : 1.3) + variant * 0.35;
-        const feature = MeshBuilder.CreateCylinder(
-          'expedition-rock',
-          {
-            diameterTop: theme === 'glacier' ? 0.06 : theme === 'grove' ? 0.42 : 0.96,
-            diameterBottom: theme === 'grove' ? 0.64 : 1.28,
-            height,
-            tessellation: theme === 'glacier' ? 5 : 6,
-          },
-          this.scene,
-        );
-        feature.position.set(x, this.floorY + height / 2, z);
-        feature.rotation.z = theme === 'glacier' ? side * 0.22 : 0;
-        feature.material = this.material(
-          Color3.FromHexString(theme === 'grove' ? '#4b382a' : colors.trim),
-        );
-        feature.isPickable = false;
-        if (theme === 'grove') {
-          const canopy = MeshBuilder.CreateIcoSphere(
-            'grove-canopy',
-            { radius: 0.95, subdivisions: 1 },
-            this.scene,
-          );
-          canopy.position.set(x, this.floorY + height, z);
-          canopy.scaling.y = 0.7;
-          canopy.material = this.material(
-            Color3.FromHexString(variant === 0 ? '#728c49' : '#526c3c'),
-          );
-          canopy.isPickable = false;
-        }
-      }
-    });
-    if (cracks.length) {
-      const seams = MeshBuilder.CreateLineSystem(
-        'expedition-floor-seams',
-        { lines: cracks },
-        this.scene,
-      );
-      seams.color = Color3.FromHexString(theme === 'glacier' ? '#abc5cb' : '#433024');
-      seams.alpha = theme === 'glacier' ? 0.32 : 0.46;
-      seams.isPickable = false;
-    }
-    if (moss.length) {
-      const mossLayer = Mesh.MergeMeshes(moss, true);
-      if (mossLayer) {
-        mossLayer.material = this.material(Color3.FromHexString('#6e8050'));
-        mossLayer.isPickable = false;
-        mossLayer.receiveShadows = true;
-      }
-    }
     const exit = this.options.dungeon.exit;
     const ring = MeshBuilder.CreateTorus(
       'expedition-exit',
@@ -676,70 +543,6 @@ export class GameRenderer {
     this.exitBeacon.material = this.material(Color3.FromHexString(colors.accent), 0.35, true);
     this.exitBeacon.isPickable = false;
     this.exitBeacon.setEnabled(false);
-  }
-
-  private buildExpeditionFeature(feature: FixedWallDefinition): void {
-    const theme = this.options.dungeon.themeId;
-    const colors = this.environment;
-    const put = (mesh: Mesh, height: number, color: string, glow = false) => {
-      mesh.position.set(feature.x, this.floorY + height, feature.z);
-      mesh.material = this.material(Color3.FromHexString(color), 1, glow);
-      mesh.isPickable = false;
-      mesh.receiveShadows = !glow;
-      this.stage.addMesh(mesh, !glow);
-    };
-    const base = MeshBuilder.CreateBox(
-      feature.id,
-      { width: feature.width, depth: feature.depth, height: 0.36 },
-      this.scene,
-    );
-    put(base, 0.18, colors.wall);
-    if (theme === 'furnace') {
-      const grate = MeshBuilder.CreateBox(
-        'coal-grate',
-        { width: 1.33, depth: 1.33, height: 0.52 },
-        this.scene,
-      );
-      put(grate, 0.59, '#2f2422');
-      const coals = MeshBuilder.CreateBox(
-        'glowing-coals',
-        { width: 0.98, depth: 0.98, height: 0.07 },
-        this.scene,
-      );
-      put(coals, 0.87, '#e5733d', true);
-      for (let offset = -0.32; offset <= 0.33; offset += 0.32) {
-        const bar = MeshBuilder.CreateBox(
-          'grate-bar',
-          { width: 0.1, depth: 1.24, height: 0.12 },
-          this.scene,
-        );
-        put(bar, 0.91, '#49372a');
-        bar.position.x += offset;
-      }
-    } else if (theme === 'glacier') {
-      const height = feature.height - 0.2;
-      const ice = MeshBuilder.CreateCylinder(
-        'ice-spire',
-        { diameterBottom: 1.45, diameterTop: 0.15, height, tessellation: 5 },
-        this.scene,
-      );
-      put(ice, 0.2 + height / 2, '#99c6d6');
-      ice.rotation.z = 0.19;
-    } else {
-      const trunk = MeshBuilder.CreateCylinder(
-        'grove-trunk',
-        { diameterBottom: 0.93, diameterTop: 0.54, height: 2, tessellation: 6 },
-        this.scene,
-      );
-      put(trunk, 1.25, '#5b4932');
-      const crown = MeshBuilder.CreateIcoSphere(
-        'grove-leaves',
-        { radius: 1.5, subdivisions: 1 },
-        this.scene,
-      );
-      put(crown, 2.45, '#668848');
-      crown.scaling.y = 0.78;
-    }
   }
 
   resize(): void {
@@ -1363,6 +1166,7 @@ export class GameRenderer {
   private updateCamera(dt: number): void {
     const player = this.current?.entities.find((entity) => entity.kind === 'player');
     if (player) {
+      this.lightNear?.(player.pose.position);
       this.cosmetic?.position.set(
         player.pose.position.x + Math.cos(this.renderTime) * 0.9,
         this.floorY + 1.1 + Math.sin(this.renderTime * 2) * 0.12,
@@ -1388,6 +1192,8 @@ export class GameRenderer {
 
   private cameraFocusX(playerX: number): number {
     const approach = this.options.dungeon.exploration?.bossApproach;
+    if (this.location === 'court' && playerX > 17)
+      return playerX + Math.min(2.3, (playerX - 17) * 0.45);
     return approach ? playerX + Math.max(0, Math.min(3, approach.x - playerX)) : playerX;
   }
 
@@ -1407,12 +1213,45 @@ export class GameRenderer {
       Math.cos(camera.beta),
       Math.sin(camera.alpha) * Math.sin(camera.beta),
     );
-    const ray = new Ray(position.add(new Vector3(0, 0.85, 0)), direction);
+    const rays = [
+      new Ray(position.add(new Vector3(0, 0.77, 0)), direction, 14),
+      new Ray(position.add(new Vector3(-0.26, 0.42, 0.26)), direction, 14),
+      new Ray(position.add(new Vector3(0.26, 0.42, -0.26)), direction, 14),
+    ];
+    for (const entity of this.current?.entities ?? []) {
+      if ((entity.kind !== 'mob' && entity.kind !== 'boss') || entity.hp <= 0) continue;
+      const { x, z } = entity.pose.position;
+      const dx = x - position.x,
+        dz = z - position.z;
+      // Only the nearby fight needs cutaways. Distant rooms retain their silhouettes.
+      if (dx * dx + dz * dz > 121) continue;
+      rays.push(
+        new Ray(
+          new Vector3(x, this.floorY + (entity.kind === 'boss' ? 1.65 : 0.86), z),
+          direction,
+          10,
+        ),
+      );
+    }
     for (const { body, cap } of this.foregroundWalls) {
-      const target = ray.intersectsBox(body.getBoundingInfo().boundingBox) ? 0.23 : 1;
+      if (body.isDisposed() || !body.isEnabled()) continue;
+      const { minimumWorld, maximumWorld } = body.getBoundingInfo().boundingBox;
+      const target = rays.some((ray) => {
+        // intersectsBoxMinMax tests an infinite ray. Cull structures beyond the
+        // cutaway band first, including detached geometry behind the camera.
+        if (minimumWorld.y > ray.origin.y + direction.y * ray.length) return false;
+        if (
+          Math.max(0, minimumWorld.x - ray.origin.x, ray.origin.x - maximumWorld.x) > ray.length ||
+          Math.max(0, minimumWorld.z - ray.origin.z, ray.origin.z - maximumWorld.z) > ray.length
+        )
+          return false;
+        return ray.intersectsBoxMinMax(minimumWorld, maximumWorld);
+      })
+        ? 0.26
+        : 1;
       body.visibility += (target - body.visibility) * blend;
       if (Math.abs(body.visibility - target) < 0.005) body.visibility = target;
-      cap.visibility = body.visibility;
+      if (cap) cap.visibility = body.visibility;
     }
   }
 

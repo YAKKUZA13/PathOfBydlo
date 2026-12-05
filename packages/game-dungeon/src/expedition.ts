@@ -153,6 +153,7 @@ export function generateExpedition(
     [1, -1],
   ] as const;
   const featureSize = themeId === 'furnace' ? 1.6 : 1.25;
+  const landmarks = new Map<string, { x: number; z: number }>();
   for (const room of rooms) {
     const offset = rng.int(corners.length);
     const count = room.kind === 'combat' && rng.chance(0.65) ? 2 : 1;
@@ -164,6 +165,7 @@ export function generateExpedition(
       const clearance = featureSize / 2 + 1.1;
       if (travelLane.some((p) => Math.abs(p.x - x) < clearance && Math.abs(p.z - z) < clearance))
         continue;
+      if (placed === 0) landmarks.set(room.id, { x, z });
       walls.push({
         id: `feature-${room.id}-${placed++}`,
         prefabId: 'crypt-wall-01',
@@ -171,13 +173,13 @@ export function generateExpedition(
         z,
         width: featureSize,
         depth: featureSize,
-        height: themeId === 'grove' ? 2.5 : themeId === 'glacier' ? 2.1 : 0.85,
+        height: themeId === 'grove' ? 3.2 : themeId === 'glacier' ? 3.4 : 2.6,
         blocksNav: true,
         blocksLineOfSight: true,
       });
     }
   }
-  const id = `expedition-v2-${themeId}-${seed}`;
+  const id = `expedition-v3-${themeId}-${seed}`;
   const template: TemplateDefinitionV1 = {
     schemaVersion: 1,
     id,
@@ -238,6 +240,16 @@ export function generateExpedition(
   };
   return {
     catalog,
-    dungeon: { ...compileDungeon(definition, catalog), expedition: { seed, rooms, floor } },
+    dungeon: {
+      ...compileDungeon(definition, catalog),
+      expedition: {
+        seed,
+        rooms: rooms.map((room) => ({ ...room, landmark: landmarks.get(room.id) })),
+        floor,
+        alternate: [...layout.alternate]
+          .reverse()
+          .map((cell) => point((cell % columns) + 0.5, Math.floor(cell / columns) + 0.5)),
+      },
+    },
   };
 }

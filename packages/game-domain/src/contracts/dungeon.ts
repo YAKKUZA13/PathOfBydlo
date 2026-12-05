@@ -189,6 +189,7 @@ export interface CompiledDungeon {
     readonly seed: number;
     readonly rooms: readonly ExpeditionRoom[];
     readonly floor: readonly DungeonFloorSection[];
+    readonly alternate: readonly Vec2[];
   };
   readonly schemaVersion: 1;
   readonly id: string;
@@ -255,6 +256,7 @@ export interface ExplorationLayout {
 export interface ExpeditionRoom extends DungeonFloorSection {
   readonly id: string;
   readonly kind: 'entrance' | 'combat' | 'exit';
+  readonly landmark?: Vec2;
 }
 
 export interface EncounterProgress {

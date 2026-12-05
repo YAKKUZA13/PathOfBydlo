@@ -1,8 +1,15 @@
 import { CONTENT_CATALOG } from '@arpg/game-content';
 import { generateExpedition, EXPEDITION_THEMES } from '@arpg/game-dungeon';
-import { defaultBuildFor, DODGE_RULES, resolveBuild } from '@arpg/game-domain';
+import {
+  defaultBuildFor,
+  DODGE_RULES,
+  NavGrid,
+  PLAYER_RADIUS,
+  resolveBuild,
+} from '@arpg/game-domain';
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../src';
+import { compiledToObstacle } from '../src/world';
 
 function startExpedition(seed: number) {
   const { dungeon, catalog } = generateExpedition(seed, CONTENT_CATALOG, 'grove');
@@ -61,6 +68,38 @@ describe('procedural expeditions', () => {
       expect(step.events.some((event) => event.kind === 'RunCompleted')).toBe(true);
     } finally {
       sim.dispose();
+    }
+  });
+
+  it('keeps the marked side passage, landmark halls, boss and exit reachable with player clearance', () => {
+    for (const theme of ['glacier', 'furnace', 'grove'] as const) {
+      for (const seed of [29, 123, 663118744]) {
+        const { dungeon } = generateExpedition(seed, CONTENT_CATALOG, theme);
+        const layout = dungeon.expedition!;
+        const outside = (x: number, z: number) =>
+          !layout.floor.some(
+            (strip) =>
+              Math.abs(x - strip.x) < strip.width / 2 && Math.abs(z - strip.z) < strip.depth / 2,
+          );
+        const nav = NavGrid.build(
+          dungeon.bounds,
+          0.4,
+          dungeon.obstacles.map(compiledToObstacle),
+          PLAYER_RADIUS,
+          outside,
+        );
+        const reachable = nav.reachableFrom(dungeon.spawn.x, dungeon.spawn.z);
+        const points = [dungeon.exit, ...dungeon.arenas, ...layout.rooms, ...layout.alternate];
+        for (const point of points) {
+          const cell = nav.worldToCell(point.x, point.z);
+          expect(
+            nav.isBlockedCell(cell.col, cell.row),
+            `${theme}/${seed} ${point.x},${point.z}`,
+          ).toBe(false);
+          expect(reachable[cell.row * nav.cols + cell.col]).toBe(1);
+        }
+        expect(layout.rooms.some((room) => room.kind === 'combat' && room.landmark)).toBe(true);
+      }
     }
   });
 
