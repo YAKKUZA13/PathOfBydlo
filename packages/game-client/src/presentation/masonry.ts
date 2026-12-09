@@ -13,6 +13,8 @@ import {
 } from '@arpg/game-domain';
 
 const cube = CreateBoxVertexData({ size: 1 });
+const boxWithoutTop = cube.indices!.filter((index) => cube.normals![index * 3 + 1] !== 1);
+type SurfaceTint = (x: number, z: number, stone: RGB) => RGB;
 const colors = new Map<string, RGB>();
 export function rgb(hex: string): RGB {
   const cached = colors.get(hex);
@@ -45,6 +47,7 @@ export class MasonryBatch {
     tint: string | RGB,
     yaw = 0,
     roll = 0,
+    topTint?: SurfaceTint,
   ): void {
     const color = typeof tint === 'string' ? rgb(tint) : tint;
     const cy = Math.cos(yaw),
@@ -74,13 +77,63 @@ export class MasonryBatch {
       const tone = normal[i + 1]! > 0 ? 1 : normal[i + 1]! < 0 ? 0.63 : 0.84 + Math.abs(nz) * 0.08;
       this.colors.push(color[0] * tone, color[1] * tone, color[2] * tone, 1);
     }
-    for (const index of cube.indices!) this.indices.push(start + index);
+    for (const index of topTint ? boxWithoutTop : cube.indices!) this.indices.push(start + index);
+    if (topTint) this.tintedTop(x, y + height / 2, z, width, depth, color, topTint);
+  }
+
+  private tintedTop(
+    x: number,
+    y: number,
+    z: number,
+    width: number,
+    depth: number,
+    stone: RGB,
+    tint: SurfaceTint,
+  ): void {
+    // Replace the top of the flagstone so the color shares its surface and depth.
+    const columns = Math.ceil(width / 0.19);
+    const rows = Math.ceil(depth / 0.19);
+    const start = this.positions.length / 3;
+    for (let row = 0; row <= rows; row++) {
+      const pz = z + (row / rows - 0.5) * depth;
+      for (let column = 0; column <= columns; column++) {
+        const px = x + (column / columns - 0.5) * width;
+        this.positions.push(px, this.floorY + y, pz);
+        this.normals.push(0, 1, 0);
+        this.colors.push(...tint(px, pz, stone), 1);
+      }
+    }
+    const stride = columns + 1;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const corner = start + row * stride + column;
+        this.indices.push(
+          corner + stride,
+          corner,
+          corner + 1,
+          corner + stride,
+          corner + 1,
+          corner + stride + 1,
+        );
+      }
+    }
   }
 
   wall(wall: FixedWallDefinition, color: RGB, seed: number): void {
     const alongX = wall.width >= wall.depth;
     const span = alongX ? wall.width : wall.depth;
     const thickness = alongX ? wall.depth : wall.width;
+    // The chipped face meshes leave a gap between them. A solid interior keeps
+    // a continuous silhouette in the shadow map without flattening either face.
+    this.box(
+      wall.x,
+      (wall.height - 0.06) / 2,
+      wall.z,
+      alongX ? wall.width : wall.width * 0.22,
+      wall.height - 0.06,
+      alongX ? wall.depth * 0.22 : wall.depth,
+      [color[0] * 0.74, color[1] * 0.74, color[2] * 0.74],
+    );
     const width = Math.max(2, Math.round(span / 0.115));
     const height = Math.max(2, Math.round(wall.height / 0.115));
     const sx = span / width,
@@ -160,13 +213,16 @@ export interface ArchitecturalLight extends Vec2 {
 export function pave(
   batch: MasonryBatch,
   section: DungeonFloorSection,
-  color: string,
+  colors: { floor: string; worn: string; mineral: string },
   pitch: number,
   seed: number,
   lights: readonly ArchitecturalLight[],
+  surfaceAt?: (x: number, z: number) => SurfaceTint | undefined,
 ): void {
   const rng = new Rng(seed);
-  const base = rgb(color);
+  const base = rgb(colors.floor);
+  const worn = rgb(colors.worn);
+  const mineral = rgb(colors.mineral);
   const left = section.x - section.width / 2,
     right = left + section.width;
   const near = section.z - section.depth / 2,
@@ -184,31 +240,41 @@ export function pave(
       const x = (from + to) / 2;
       from = to;
       if (span < 0.09) continue;
-      const tone = rng.range(0.76, 1.13);
-      const tint: RGB = [base[0] * tone, base[1] * tone, base[2] * tone];
+      // Veins drift over several stones. Wear and embedded minerals have independent hues.
+      const vein = Math.sin(x * 0.53 + Math.cos(z * 0.72) * 1.7);
+      const stone = vein > 0.63 && rng.chance(0.67) ? mineral : rng.chance(0.26) ? worn : base;
+      const tone = rng.range(0.81, 1.1);
+      const tint: RGB = [stone[0] * tone, stone[1] * tone, stone[2] * tone];
       for (const light of lights) {
         const distance = Math.hypot(light.x - x, light.z - z);
         if (distance >= light.radius) continue;
         const c = rgb(light.color);
-        const strength = 0.25 * (1 - distance / light.radius) ** 1.5;
+        const strength = 0.11 * (1 - distance / light.radius) ** 1.5;
         for (const channel of [0, 1, 2] as const) tint[channel] += c[channel] * strength;
       }
-      const grout = rng.range(0.033, 0.062);
-      batch.box(x, -0.024, z, span - grout, 0.046, step - grout, tint);
-      if (rng.chance(0.31)) {
-        const fx = x + rng.range(-0.25, 0.25) * span;
-        const fz = z + rng.range(-0.25, 0.25) * step;
-        const fleck: RGB = [tint[0] * 0.78, tint[1] * 0.8, tint[2] * 0.82];
+      const grout = rng.range(0.028, 0.066);
+      const top = rng.range(-0.014, -0.002);
+      const surface = surfaceAt?.(x, z);
+      batch.box(x, top - 0.025, z, span - grout, 0.05, step - grout, tint, 0, 0, surface);
+      const stain: RGB = [
+        tint[0] * 0.55 + mineral[0] * 0.38,
+        tint[1] * 0.55 + mineral[1] * 0.38,
+        tint[2] * 0.55 + mineral[2] * 0.38,
+      ];
+      if (rng.chance(0.55)) {
+        const fx = x + rng.range(-0.27, 0.27) * span;
+        const fz = z + rng.range(-0.29, 0.29) * step;
         batch.box(
           fx,
-          0.001,
+          top + 0.001,
           fz,
-          rng.range(0.08, 0.22) * span,
+          rng.range(0.1, 0.3) * span,
           0.004,
-          0.035,
-          fleck,
-          rng.range(-1, 1),
+          0.05,
+          stain,
+          rng.range(-0.8, 0.8),
         );
+        batch.box(fx + 0.045, top + 0.001, fz - 0.035, 0.06, 0.005, 0.07, worn);
       }
     }
   }

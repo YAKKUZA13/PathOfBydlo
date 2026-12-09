@@ -197,7 +197,7 @@ export class GameRenderer {
     const haze = Color3.FromHexString(palette.haze);
     this.scene.clearColor = new Color4(haze.r, haze.g, haze.b, 1);
     this.scene.fogMode = Scene.FOGMODE_EXP2;
-    this.scene.fogDensity = 0.007;
+    this.scene.fogDensity = this.location ? 0.009 : 0.007;
     this.scene.fogColor = haze;
     this.floorY = options.dungeon.floorY;
     if (options.dungeon.exploration) this.viewHeight = 18;
@@ -216,14 +216,26 @@ export class GameRenderer {
     this.stage = createVoxelStage(this.scene, this.camera, {
       viewHeight: this.viewHeight,
       shadowMapSize: options.quality === 'low' ? 512 : 1024,
-      fillIntensity: this.location ? 0.76 : 0.72,
-      keyIntensity: this.location ? 0.72 : 0.88,
-      glowIntensity: options.quality === 'low' ? 0 : this.location ? 0.22 : 0.45,
+      fillIntensity: this.location ? 0.65 : 0.72,
+      keyIntensity: this.location ? 0.82 : 0.88,
+      glowIntensity: options.quality === 'low' ? 0 : this.location ? 0.28 : 0.45,
     });
-    if (this.location) this.scene.clearColor = new Color4(haze.r, haze.g, haze.b, 1);
-    this.stage.fill.diffuse.set(0.66, this.location ? 0.72 : 0.6, this.location ? 0.81 : 0.76);
-    if (this.location) this.stage.fill.groundColor.set(0.37, 0.36, 0.4);
-    else this.stage.fill.groundColor.set(0.12, 0.1, 0.16);
+    if (this.location) {
+      this.scene.clearColor = new Color4(haze.r, haze.g, haze.b, 1);
+      this.stage.key.diffuse.set(1, 0.98, 0.95);
+      // Babylon falls back to Poisson sampling on browsers without shadow samplers.
+      // The lower normal bias keeps the shadow close to the foot of the wall.
+      this.stage.shadows.usePercentageCloserFiltering = true;
+      this.stage.shadows.normalBias = 0.007;
+      this.stage.shadows.setDarkness(0.22);
+      this.stage.shadows.transparencyShadow = true;
+      this.stage.shadows.enableSoftTransparentShadow = true;
+      this.stage.fill.diffuse.set(0.8, 0.84, 0.91);
+      this.stage.fill.groundColor.set(0.28, 0.27, 0.29);
+    } else {
+      this.stage.fill.diffuse.set(0.66, 0.6, 0.76);
+      this.stage.fill.groundColor.set(0.12, 0.1, 0.16);
+    }
     this.library = new CharacterLibrary(this.scene);
     for (const [id, recipe] of Object.entries(options.characterRecipes)) {
       try {

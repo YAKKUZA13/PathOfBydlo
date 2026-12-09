@@ -41,17 +41,16 @@ export function buildLocation(
   else if (style === 'hollow' || style === 'reliquary' || style === 'vault')
     officialHall(world, style);
 
-  const expedition =
-    style === 'glacier' || style === 'furnace' || style === 'grove' ? style : undefined;
+  const biome = style === 'glacier' || style === 'furnace' || style === 'grove' ? style : undefined;
   const abutments = new Map<string, ReturnType<LocationScenes['part']>>();
   for (const [index, wall] of walls.entries()) {
-    if (expedition && wall.id.startsWith('feature-')) {
-      expeditionLandmark(world, expedition, wall);
+    if (biome && wall.id.startsWith('feature-')) {
+      expeditionLandmark(world, biome, wall);
       continue;
     }
     const alongX = wall.width >= wall.depth;
     const span = alongX ? wall.width : wall.depth;
-    const count = Math.ceil(span / (expedition ? 8 : 5.3));
+    const count = Math.ceil(span / (biome ? 8 : 5.3));
     const step = span / count;
     for (let piece = 0; piece < count; piece++) {
       const offset = (piece + 0.5) * step - span / 2;
@@ -72,19 +71,25 @@ export function buildLocation(
         rgb(palette.wall),
         index * 149 + piece,
       );
-      panel.stone.box(
-        x,
-        wall.height + 0.005,
-        z,
-        alongX ? step : wall.width,
-        0.085,
-        alongX ? wall.depth : step,
-        palette.trim,
-      );
+      const caps = Math.max(1, Math.ceil(step / 0.74));
+      const capWidth = step / caps;
+      for (let cap = 0; cap < caps; cap++) {
+        const offset = (cap + 0.5) * capWidth - step / 2;
+        const chipped = (index + piece + cap) % 4 === 1;
+        panel.stone.box(
+          x + (alongX ? offset : 0),
+          wall.height + (chipped ? -0.015 : 0.015),
+          z + (alongX ? 0 : offset),
+          alongX ? capWidth - 0.045 : wall.width * (chipped ? 0.9 : 1),
+          0.12,
+          alongX ? wall.depth * (chipped ? 0.9 : 1) : capWidth - 0.045,
+          chipped ? palette.wall : cap % 3 === 0 ? palette.worn : palette.trim,
+        );
+      }
       if (tombBacking) {
         panel.stone.box(x, 0.09, z, step, 0.18, wall.depth, palette.trim);
       }
-      if (expedition && dungeon.expedition && step >= 2.8) {
+      if (biome && dungeon.expedition && step >= 2.8) {
         for (const sign of [-1, 1]) {
           const dx = x + (alongX ? 0 : sign * 1.18),
             dz = z + (alongX ? sign * 1.18 : 0);
@@ -104,7 +109,7 @@ export function buildLocation(
           expeditionBackdrop(
             detail.stone,
             detail.glow,
-            expedition,
+            biome,
             dx,
             dz,
             step - 0.62,
@@ -115,7 +120,7 @@ export function buildLocation(
           break;
         }
       }
-      if (!expedition && span > 3 && piece % 2 === 0 && !tombBacking) {
+      if (!dungeon.expedition && span > 3 && piece % 2 === 0 && !tombBacking) {
         const thickness = alongX ? wall.depth : wall.width;
         const w = Math.min(0.66, step * 0.84);
         pier(
@@ -147,7 +152,14 @@ export function buildLocation(
     if (prop.prefabId === 'crypt-brazier') {
       // Small walk-over details reuse the original decorative footprint.
       pier(details.stone, prop.x, prop.z, 0.42, 0.42, 0.91, palette.wall, palette.trim);
-      lamp(details.stone, details.glow, prop.x, prop.z, 0.98, style === 'reliquary');
+      lamp(
+        details.stone,
+        details.glow,
+        prop.x,
+        prop.z,
+        0.98,
+        style === 'reliquary' || style === 'glacier',
+      );
       world.light(prop.x, prop.z, 1.65, palette.light, 4.65);
       propIds.add(prop.id);
     }
@@ -170,8 +182,8 @@ export function buildLocation(
       propIds.add(prop.id);
     }
   }
-  if (dungeon.expedition && expedition) {
-    expeditionInlay(world, dungeon.expedition, expedition);
+  if (dungeon.expedition && biome) {
+    expeditionInlay(world, dungeon.expedition, biome);
     const tracks = world.part('side-passage-markers', false);
     const path = dungeon.expedition.alternate;
     for (const [i, point] of path.entries()) {
@@ -235,11 +247,11 @@ export function buildLocation(
         const tone =
           style === 'court'
             ? section.x > 16 && Math.abs(section.z) < 8
-              ? '#514a55'
+              ? '#494553'
               : section.z > 6 && section.x < 10
-                ? '#4d4650'
+                ? '#4a4045'
                 : section.z < -5
-                  ? '#58666b'
+                  ? '#465061'
                   : palette.floor
             : dungeon.expedition && !room
               ? palette.wall
@@ -247,8 +259,8 @@ export function buildLocation(
         pave(
           batch,
           section,
-          tone,
-          expedition ? (room ? 1.48 : 0.93) : 1.21,
+          { floor: tone, worn: palette.worn, mineral: palette.mineral },
+          dungeon.expedition ? (room ? 1.48 : 0.93) : 1.21,
           seed++ >>> 0,
           world.lights,
         );
@@ -289,7 +301,7 @@ export function buildLocation(
       nearest = active;
     if (nearest === active) return;
     active = nearest;
-    lantern.intensity = nearest ? 1.1 : 0;
+    lantern.intensity = nearest ? 1.2 : 0;
     if (!nearest) return;
     lantern.position.set(nearest.x, y + nearest.height, nearest.z);
     lantern.diffuse.copyFrom(Color3.FromHexString(nearest.color));

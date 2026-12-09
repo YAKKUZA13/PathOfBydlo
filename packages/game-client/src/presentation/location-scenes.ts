@@ -22,14 +22,11 @@ export type LocationStyle =
   | 'grove';
 
 export function locationStyle(dungeon: CompiledDungeon): LocationStyle | undefined {
-  if (dungeon.expedition) {
-    if (
-      dungeon.themeId === 'glacier' ||
-      dungeon.themeId === 'furnace' ||
-      dungeon.themeId === 'grove'
-    )
-      return dungeon.themeId;
-  }
+  if (
+    dungeon.expedition &&
+    (dungeon.themeId === 'glacier' || dungeon.themeId === 'furnace' || dungeon.themeId === 'grove')
+  )
+    return dungeon.themeId;
   if (dungeon.id === 'crypt-of-ashes' && dungeon.templateId === 'ash-courtyard-v1') return 'court';
   if (dungeon.templateId !== 'crypt-small-v1') return undefined;
   if (dungeon.id === 'hollow-vestibule' && dungeon.authorId === 'user_002') return 'hollow';
@@ -38,35 +35,80 @@ export function locationStyle(dungeon: CompiledDungeon): LocationStyle | undefin
   return undefined;
 }
 
-export const LOCATION_COLORS: Record<
-  LocationStyle,
-  { floor: string; wall: string; trim: string; light: string; haze: string }
-> = {
-  court: { floor: '#666260', wall: '#655f59', trim: '#887d6d', light: '#ffc278', haze: '#161820' },
-  hollow: { floor: '#615a55', wall: '#625a54', trim: '#887469', light: '#dca46c', haze: '#1e191d' },
-  reliquary: {
-    floor: '#596c73',
-    wall: '#54656f',
-    trim: '#8fa5a6',
-    light: '#a5dcdf',
-    haze: '#14202c',
+interface LocationPalette {
+  readonly floor: string;
+  readonly worn: string;
+  readonly mineral: string;
+  readonly wall: string;
+  readonly trim: string;
+  readonly light: string;
+  readonly haze: string;
+}
+
+export const LOCATION_COLORS: Record<LocationStyle, LocationPalette> = {
+  court: {
+    floor: '#494a4b',
+    worn: '#656256',
+    mineral: '#515746',
+    wall: '#49454a',
+    trim: '#777062',
+    light: '#ffc278',
+    haze: '#14171d',
   },
-  vault: { floor: '#665650', wall: '#645149', trim: '#93745a', light: '#ffa45e', haze: '#211718' },
+  hollow: {
+    floor: '#4d474c',
+    worn: '#685951',
+    mineral: '#554958',
+    wall: '#48424a',
+    trim: '#71615c',
+    light: '#dca46c',
+    haze: '#181419',
+  },
+  reliquary: {
+    floor: '#485763',
+    worn: '#748488',
+    mineral: '#577479',
+    wall: '#435159',
+    trim: '#6f8489',
+    light: '#a5dcdf',
+    haze: '#131b25',
+  },
+  vault: {
+    floor: '#4d4040',
+    worn: '#69554e',
+    mineral: '#6c493d',
+    wall: '#473b3c',
+    trim: '#796254',
+    light: '#ffa45e',
+    haze: '#1b1416',
+  },
   glacier: {
-    floor: '#5d727a',
-    wall: '#526772',
-    trim: '#91a5a7',
+    floor: '#475663',
+    worn: '#738a94',
+    mineral: '#56737a',
+    wall: '#41515e',
+    trim: '#708996',
     light: '#a0dce6',
-    haze: '#152334',
+    haze: '#0f1822',
   },
   furnace: {
-    floor: '#63524c',
-    wall: '#645048',
-    trim: '#8b6a51',
+    floor: '#4c3e42',
+    worn: '#6b5b54',
+    mineral: '#835449',
+    wall: '#483b3f',
+    trim: '#73594e',
     light: '#ffac62',
-    haze: '#251919',
+    haze: '#1c1416',
   },
-  grove: { floor: '#5c695b', wall: '#535d4e', trim: '#818470', light: '#c4ce8d', haze: '#19241f' },
+  grove: {
+    floor: '#424b49',
+    worn: '#636b5d',
+    mineral: '#5e6543',
+    wall: '#404a47',
+    trim: '#697464',
+    light: '#acd9a2',
+    haze: '#141c1a',
+  },
 };
 
 interface ScenePart {
