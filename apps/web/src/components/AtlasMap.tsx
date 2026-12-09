@@ -14,6 +14,9 @@ const officialLocations = new Map<string, Point>([
   ['hollow-vestibule', { x: 661, y: 230 }],
   ['crypt-of-ashes', { x: 304, y: 539 }],
   ['ember-vault', { x: 946, y: 469 }],
+  ['rime-causeway', { x: 392, y: 306 }],
+  ['cinder-foundry', { x: 765, y: 520 }],
+  ['drowned-cloister', { x: 584, y: 508 }],
 ]);
 
 const officialRoutes = [
@@ -28,6 +31,10 @@ const officialRoutes = [
     'C346 522 365 473 421 460 S486 472 516 434 S518 370 563 348 S606 277',
   ],
   ['hollow-vestibule', 'ember-vault', 'C716 247 712 314 756 342 S814 333 833 376 S867 435'],
+  ['frost-reliquary', 'rime-causeway', 'C283 240 325 299 356 308 Q373 312'],
+  ['crypt-of-ashes', 'drowned-cloister', 'C347 545 378 575 432 562 S481 528 515 532 Q555 538'],
+  ['drowned-cloister', 'cinder-foundry', 'C607 514 637 558 660 550 S729 516'],
+  ['cinder-foundry', 'ember-vault', 'C821 522 841 499 868 492 S911 478'],
 ] as const;
 
 // Secondary paths on the terrain, without dungeon destinations.
@@ -106,6 +113,7 @@ const glyphs = {
     'M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M8 4l4 3 4-3M8 20l4-3 4 3M3 11l4-2V5m14 8-4 2v4M3 13l4 2v4m14-8-4-2V5',
   gate: 'M3 21h18M5 20V9l7-6 7 6v11m-10 0v-8l3-3 3 3v8M3 8l9-7 9 7',
   crypt: 'M5 21h14M6 21V9h12v12M4 9l8-6 8 6M12 11v7m-3-4h6',
+  grove: 'M12 2v20m0-14 3-3m-3 6L7 6m5 9 6-5m-6 7-6-5m3 10 3-3 3 3',
   flame:
     'M12 22c-6 0-8-4-7-8 1-3 3-4 3-7 2 2 3 4 3 6 4-4 4-7 3-11 5 4 7 9 6 14-1 4-4 6-8 6Zm0 0c-3-2-3-5 0-8 0 2 2 3 2 5 0 1-1 2-2 3Z',
   marker: 'M12 2 22 12 12 22 2 12Z M12 8 16 12 12 16 8 12Z',
@@ -132,12 +140,16 @@ export function AtlasGlyph({ name }: { name: keyof typeof glyphs }) {
 
 export function locationGlyph(id: string): keyof typeof glyphs {
   switch (id) {
+    case 'rime-causeway':
     case 'frost-reliquary':
       return 'frost';
     case 'hollow-vestibule':
       return 'gate';
     case 'crypt-of-ashes':
       return 'crypt';
+    case 'drowned-cloister':
+      return 'grove';
+    case 'cinder-foundry':
     case 'ember-vault':
       return 'flame';
     default:

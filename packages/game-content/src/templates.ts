@@ -1,5 +1,6 @@
 ﻿import type { TemplateDefinitionV1 } from '@arpg/game-domain';
 import { ASH_COURTYARD_TEMPLATE } from './ash-courtyard';
+import { CAMPAIGN_TEMPLATES } from './campaign-dungeons';
 
 /**
  * Templates are approved level shells: bounds, fixed geometry, spawn zones and
@@ -156,3 +157,5 @@ for (const [id, title, scale] of [
 }
 
 TEMPLATES[ASH_COURTYARD_TEMPLATE.id] = ASH_COURTYARD_TEMPLATE;
+
+for (const template of CAMPAIGN_TEMPLATES) TEMPLATES[template.id] = template;

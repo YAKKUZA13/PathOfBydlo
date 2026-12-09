@@ -14,6 +14,14 @@ export const difficultyLabel: Record<string, string> = {
   hard: 'Сложная',
   extreme: 'Очень сложная',
 };
+const campaignBriefs: Readonly<Record<string, string>> = {
+  'rime-causeway':
+    'Инейные дозорные обстреливают проход. За разрушаемым укрытием можно переждать залп.',
+  'cinder-foundry':
+    'Пауки гонят к литейной площадке, где через равные интервалы вспыхивает огненная зона.',
+  'drowned-cloister':
+    'После гибели врагов на полу остаются опасные зоны. На забег даётся один заряд лечения.',
+};
 const emptyNodes: readonly AtlasNodeDto[] = [];
 
 export function Atlas({ session, initialNode }: { session: Session | null; initialNode?: string }) {
@@ -65,6 +73,7 @@ export function Atlas({ session, initialNode }: { session: Session | null; initi
           : b.dungeon.publishedAt.localeCompare(a.dungeon.publishedAt),
     );
   const current = nodes.find((node) => node.id === selected) ?? nodes[0];
+  const campaignBrief = current && isOfficialLocation(current) && campaignBriefs[current.id];
   const currentChain = chains.find((chain) => chain.id === activeChain);
   const filteredFocus = searchText || difficulty || origin ? current?.id : undefined;
   const focus = useMemo(() => {
@@ -180,6 +189,7 @@ export function Atlas({ session, initialNode }: { session: Session | null; initi
                 </p>
               </div>
               <DungeonPreview summary={current.dungeon} />
+              {campaignBrief && <p className="atlas-brief">{campaignBrief}</p>}
               <dl>
                 <div>
                   <dt>Сложность</dt>

@@ -1,4 +1,5 @@
 ﻿import type { DungeonDefinitionV1 } from '@arpg/game-domain';
+import { CAMPAIGN_DUNGEONS } from './campaign-dungeons';
 import { ASH_COURTYARD_PLACEMENTS, ASH_COURTYARD_TEMPLATE } from './ash-courtyard';
 
 const PLACEMENTS = [
@@ -375,4 +376,5 @@ export const SEED_DUNGEONS: readonly DungeonDefinitionV1[] = [
   HOLLOW_VESTIBULE,
   FROST_RELIQUARY,
   EMBER_VAULT,
+  ...CAMPAIGN_DUNGEONS,
 ];

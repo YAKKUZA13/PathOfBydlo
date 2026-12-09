@@ -22,10 +22,8 @@ export type LocationStyle =
   | 'grove';
 
 export function locationStyle(dungeon: CompiledDungeon): LocationStyle | undefined {
-  if (
-    dungeon.expedition &&
-    (dungeon.themeId === 'glacier' || dungeon.themeId === 'furnace' || dungeon.themeId === 'grove')
-  )
+  // These themes also have authored templates in the published atlas.
+  if (dungeon.themeId === 'glacier' || dungeon.themeId === 'furnace' || dungeon.themeId === 'grove')
     return dungeon.themeId;
   if (dungeon.id === 'crypt-of-ashes' && dungeon.templateId === 'ash-courtyard-v1') return 'court';
   if (dungeon.templateId !== 'crypt-small-v1') return undefined;

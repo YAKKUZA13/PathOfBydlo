@@ -42,6 +42,13 @@ export function buildLocation(
     officialHall(world, style);
 
   const biome = style === 'glacier' || style === 'furnace' || style === 'grove' ? style : undefined;
+  if (biome && !dungeon.expedition) {
+    campaignTerrain(world, dungeon, biome);
+  }
+  const surfaceAt =
+    !dungeon.expedition && (biome === 'glacier' || biome === 'grove')
+      ? groundPatina(biome)
+      : undefined;
   const abutments = new Map<string, ReturnType<LocationScenes['part']>>();
   for (const [index, wall] of walls.entries()) {
     if (biome && wall.id.startsWith('feature-')) {
@@ -263,6 +270,7 @@ export function buildLocation(
           dungeon.expedition ? (room ? 1.48 : 0.93) : 1.21,
           seed++ >>> 0,
           world.lights,
+          surfaceAt,
         );
         x = end;
       }
@@ -310,6 +318,67 @@ export function buildLocation(
   lantern.intensity = 0;
   lightNear(dungeon.spawn);
   return { foreground, propIds, lightNear };
+}
+
+function campaignTerrain(
+  world: LocationScenes,
+  dungeon: CompiledDungeon,
+  biome: 'glacier' | 'furnace' | 'grove',
+): void {
+  const { minX, maxX, minZ, maxZ } = dungeon.bounds;
+  // Continue the terrain behind the playable walls and keep the near edge clear of the camera.
+  for (let x = minX + 4; x < maxX; x += 8) {
+    const ridge = world.part(`outer-ridge-${x}`, false);
+    expeditionBackdrop(ridge.stone, ridge.glow, biome, x, minZ - 1.8, 8, true, x + 971, true);
+  }
+  for (let z = minZ + 3.5; z < maxZ; z += 7) {
+    const ridge = world.part(`side-ridge-${z}`, false);
+    expeditionBackdrop(ridge.stone, ridge.glow, biome, minX - 1.75, z, 7, false, z + 171, true);
+  }
+
+  if (biome === 'furnace') {
+    const { stone, glow } = world.part('campaign-ground-details', false);
+    // Recessed casting rails cross the paving beside the working furnaces.
+    for (const z of [-5.7, 5.7]) {
+      for (let x = -24; x < 10; x += 1.2) {
+        stone.box(x, 0.008, z, 1.19, 0.013, 0.76, '#231d25');
+        glow.box(x, 0.014, z, 0.98, 0.008, 0.22, '#8e3e32');
+        for (const offset of [-0.38, 0, 0.38])
+          stone.box(x + offset, 0.024, z, 0.09, 0.02, 0.72, '#50414b');
+      }
+    }
+  }
+}
+
+function groundPatina(biome: 'glacier' | 'grove') {
+  const ice = biome === 'glacier';
+  const base = rgb(ice ? '#6d899a' : '#354948');
+  const edge = rgb(ice ? '#829ba6' : '#63694a');
+  const patches = [
+    { x: -21, z: -6.5 },
+    { x: -17, z: 7.5 },
+    { x: -11, z: -9.5 },
+    { x: -5, z: 6.7 },
+    { x: 5, z: -8.7 },
+    { x: 17, z: 8.5 },
+  ];
+  return (x: number, z: number) => {
+    const patch = patches.find(
+      (point) => Math.abs(x - point.x) < 3.2 && Math.abs(z - point.z) < 2.4,
+    );
+    if (!patch) return undefined;
+    return (px: number, pz: number, stone: ReturnType<typeof rgb>): ReturnType<typeof rgb> => {
+      const reach = Math.hypot((px - patch.x) / 2.3, (pz - patch.z) / 1.5);
+      const erosion = (Math.sin(px * 7.9 + pz * 4.3) + Math.cos(pz * 9.1 - px * 2.7)) * 0.13;
+      const coverage = Math.max(0, Math.min(1, (1 - reach + erosion) * 2.7));
+      const pigment = coverage > 0.48 ? base : edge;
+      return [
+        stone[0] + (pigment[0] - stone[0]) * coverage,
+        stone[1] + (pigment[1] - stone[1]) * coverage,
+        stone[2] + (pigment[2] - stone[2]) * coverage,
+      ];
+    };
+  };
 }
 
 function inside(point: Vec2, rect: DungeonFloorSection): boolean {

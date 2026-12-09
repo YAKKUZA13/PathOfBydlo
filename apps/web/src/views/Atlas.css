@@ -478,6 +478,13 @@ body:has(.atlas-page) .app-header nav a[aria-current='page'] {
   overflow-wrap: anywhere;
 }
 
+.atlas-brief {
+  margin: 3px 0 7px;
+  color: var(--atlas-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .atlas-detail dl {
   margin-block: 10px 19px;
 }
@@ -776,6 +783,9 @@ body:has(.atlas-page) .app-header nav a[aria-current='page'] {
 }
 .atlas-viewport [data-site='crypt'] .atlas-marker {
   --site-ink: #ffce91;
+}
+.atlas-viewport [data-site='grove'] .atlas-marker {
+  --site-ink: #aff1ab;
 }
 .atlas-viewport [data-site='flame'] .atlas-marker {
   --site-ink: #ff9a79;
