@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { AtlasNodeDto } from '@arpg/game-protocol';
+import { SEED_DUNGEONS } from '@arpg/game-content';
 import type { AuthorChain } from '@arpg/game-domain';
 
 type Point = { x: number; y: number };
@@ -9,32 +10,60 @@ type Camera = Point & { zoom: number };
 const world: Size = { width: 1200, height: 800 };
 const home: Camera = { x: world.width / 2, y: world.height / 2, zoom: 1 };
 const officialLocations = new Map<string, Point>([
-  ['frost-reliquary', { x: 289, y: 226 }],
-  ['hollow-vestibule', { x: 642, y: 272 }],
-  ['crypt-of-ashes', { x: 416, y: 478 }],
-  ['ember-vault', { x: 912, y: 469 }],
+  ['frost-reliquary', { x: 261, y: 233 }],
+  ['hollow-vestibule', { x: 661, y: 230 }],
+  ['crypt-of-ashes', { x: 304, y: 539 }],
+  ['ember-vault', { x: 946, y: 469 }],
 ]);
+
 const officialRoutes = [
-  ['frost-reliquary', 'hollow-vestibule', 'C366 217 385 241 435 249 S545 237 590 246 S624 260'],
-  ['crypt-of-ashes', 'hollow-vestibule', 'C457 450 483 459 516 422 S534 353 583 334 S620 322'],
-  ['hollow-vestibule', 'ember-vault', 'C685 285 684 328 738 345 S836 374 864 412 S898 447'],
-] as const;
-const districts = [
-  { x: 254, y: 112, name: 'Ледяной кряж' },
-  { x: 672, y: 150, name: 'Заброшенные ворота' },
-  { x: 325, y: 593, name: 'Пепельный низ' },
-  { x: 973, y: 298, name: 'Жаровни' },
+  [
+    'frost-reliquary',
+    'hollow-vestibule',
+    'C312 222 334 207 376 218 S439 242 481 234 S545 233 582 242 S630 237',
+  ],
+  [
+    'crypt-of-ashes',
+    'hollow-vestibule',
+    'C346 522 365 473 421 460 S486 472 516 434 S518 370 563 348 S606 277',
+  ],
+  ['hollow-vestibule', 'ember-vault', 'C716 247 712 314 756 342 S814 333 833 376 S867 435'],
 ] as const;
 
-export function isOfficialLocation(id: string): boolean {
-  return officialLocations.has(id);
+// Secondary paths on the terrain, without dungeon destinations.
+const terrainPaths = [
+  'M111 305 Q152 293 180 316 T253 362 Q316 375 392 306',
+  'M261 233 Q236 285 253 362 T236 464 Q223 505 304 539',
+  'M142 620 Q175 572 232 582 T304 539',
+  'M236 464 Q273 427 323 441 T421 460',
+  'M392 306 Q409 363 477 384 L516 434',
+  'M421 460 Q429 542 475 554 T548 608 T678 650',
+  'M516 434 Q567 458 584 508 T660 550 Q704 559 727 600 T775 642',
+  'M563 348 Q618 365 641 402 T695 427 Q752 421 756 342',
+  'M584 508 Q617 465 695 427 T833 376 Q865 332 923 317 T1055 259',
+  'M756 342 Q791 293 798 254 T856 197',
+  'M946 469 Q1000 454 1041 406',
+  'M853 496 Q888 531 882 570 T955 627',
+];
+
+const districts = [
+  { x: 243, y: 140, name: 'Ледяной кряж' },
+  { x: 667, y: 145, name: 'Заброшенные ворота' },
+  { x: 300, y: 650, name: 'Пепельный низ' },
+  { x: 997, y: 335, name: 'Жаровни' },
+] as const;
+
+const officialAuthors = new Map(SEED_DUNGEONS.map(({ id, authorId }) => [id, authorId]));
+
+export function isOfficialLocation(node: AtlasNodeDto): boolean {
+  return officialAuthors.get(node.id) === node.dungeon.authorId;
 }
 
 export function arrangeAtlas(nodes: readonly AtlasNodeDto[]): ReadonlyMap<string, Point> {
   const points = new Map<string, Point>();
-  const published = nodes.filter((node) => !officialLocations.has(node.id));
+  const published = nodes.filter((node) => !isOfficialLocation(node));
   for (const node of nodes) {
-    const point = officialLocations.get(node.id);
+    const point = isOfficialLocation(node) && officialLocations.get(node.id);
     if (point) points.set(node.id, point);
   }
 
@@ -220,6 +249,7 @@ export function AtlasMap({
     if (!pointers.current.size) setDragging(false);
   };
   const shown = new Set(nodes.map((node) => node.id));
+  const shownOfficial = new Set(nodes.filter(isOfficialLocation).map((node) => node.id));
   const visiblePoint = (id: string) => (shown.has(id) ? points.get(id) : undefined);
 
   return (
@@ -295,25 +325,27 @@ export function AtlasMap({
                 viewBox={`0 0 ${world.width} ${world.height}`}
                 aria-hidden="true"
               >
+                <g className="atlas-trails">
+                  {terrainPaths.map((path) => (
+                    <path key={path} d={path} />
+                  ))}
+                </g>
                 {districts.map(({ x, y, name }) => (
                   <text key={name} x={x} y={y} className="atlas-region-name" textAnchor="middle">
                     {name}
                   </text>
                 ))}
                 {officialRoutes.map(([from, to, curve]) => {
-                  const a = visiblePoint(from);
-                  const b = visiblePoint(to);
+                  if (!shownOfficial.has(from) || !shownOfficial.has(to)) return null;
+                  const a = officialLocations.get(from)!;
+                  const b = officialLocations.get(to)!;
+                  const path = `M${a.x} ${a.y} ${curve} ${b.x} ${b.y}`;
+                  const active = selected === from || selected === to;
                   return (
-                    a &&
-                    b && (
-                      <g key={`${from}-${to}`}>
-                        <path
-                          className="atlas-road-bed"
-                          d={`M${a.x} ${a.y} ${curve} ${b.x} ${b.y}`}
-                        />
-                        <path className="atlas-road" d={`M${a.x} ${a.y} ${curve} ${b.x} ${b.y}`} />
-                      </g>
-                    )
+                    <g key={from + to} className={active ? 'atlas-route is-active' : 'atlas-route'}>
+                      <path className="atlas-road-bed" d={path} />
+                      <path className="atlas-road" d={path} />
+                    </g>
                   );
                 })}
                 {chains.map((chain) => (
@@ -347,8 +379,8 @@ export function AtlasMap({
               return (
                 <button
                   className={`atlas-node ${node.dungeon.difficultyTier}`}
-                  data-landmark={officialLocations.has(node.id) || undefined}
-                  data-site={locationGlyph(node.id)}
+                  data-landmark={isOfficialLocation(node) || undefined}
+                  data-site={isOfficialLocation(node) ? locationGlyph(node.id) : undefined}
                   data-size={node.size}
                   data-label-edge={x < 76 ? 'left' : x > size.width - 76 ? 'right' : undefined}
                   key={node.id}
@@ -358,7 +390,9 @@ export function AtlasMap({
                   aria-pressed={selected === node.id}
                 >
                   <span className="atlas-marker">
-                    <AtlasGlyph name={locationGlyph(node.id)} />
+                    <AtlasGlyph
+                      name={isOfficialLocation(node) ? locationGlyph(node.id) : 'marker'}
+                    />
                   </span>
                   <span className="atlas-marker-name">{node.dungeon.title}</span>
                 </button>
@@ -370,6 +404,11 @@ export function AtlasMap({
       <div className="atlas-compass" aria-hidden="true">
         <span>С</span>
         <i />
+      </div>
+      <div className="atlas-map-legend" aria-hidden="true">
+        <span>
+          <i /> Маршрут выбранной карты
+        </span>
       </div>
       <div className="atlas-map-controls">
         <button

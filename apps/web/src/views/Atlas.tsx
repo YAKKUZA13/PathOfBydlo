@@ -54,7 +54,7 @@ export function Atlas({ session, initialNode }: { session: Session | null; initi
     .filter(
       (node) =>
         (!difficulty || node.dungeon.difficultyTier === difficulty) &&
-        (!origin || isOfficialLocation(node.id) === (origin === 'official')) &&
+        (!origin || isOfficialLocation(node) === (origin === 'official')) &&
         `${node.dungeon.title} ${node.dungeon.authorName}`.toLowerCase().includes(searchText),
     )
     .sort((a, b) =>
@@ -173,13 +173,13 @@ export function Atlas({ session, initialNode }: { session: Session | null; initi
         <aside className="atlas-detail" aria-label="Данные подземелья">
           {current ? (
             <>
-              <DungeonPreview summary={current.dungeon} />
               <div className="atlas-detail-title">
                 <h2>{current.dungeon.title}</h2>
                 <p className="atlas-author">
                   {current.dungeon.authorName} <span>· ревизия {current.dungeon.revision}</span>
                 </p>
               </div>
+              <DungeonPreview summary={current.dungeon} />
               <dl>
                 <div>
                   <dt>Сложность</dt>
