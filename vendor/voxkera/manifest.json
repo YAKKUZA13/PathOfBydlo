@@ -4,10 +4,10 @@
   "packages": [
     {
       "name": "@voxkera/engine-recipe",
-      "version": "0.2.0",
-      "filename": "voxkera-engine-recipe-0.2.0-3571fcaa19bd0f16.tgz",
-      "sha256": "3571fcaa19bd0f1672645b8b0fcb4e5f3b2067aee4c2834b295e10d43f8031a1",
-      "integrity": "sha512-Fu0xdzS0ycoPH5Jv+PVaWPdZfOowpwQiF5k4RV9Xc59uFY2CZQXlRQHT5pBzE81a5I/c6t9n0gqV2POy7HiJcQ==",
+      "version": "0.3.0",
+      "filename": "voxkera-engine-recipe-0.3.0-1bcb08610ecc4618.tgz",
+      "sha256": "1bcb08610ecc4618ce334537bcd0250c992fd699eefb67a69e0665a05fcbd8e2",
+      "integrity": "sha512-rd5jHU44mWZGBq3EHWwpgphizPvN8kAl1etF/UwK9FLL+PdTY8c80CopEW6kFDWt03j8UH/JXQhNNqpvmzf03w==",
       "files": [
         "LICENSE",
         "README.md",
@@ -37,10 +37,10 @@
     },
     {
       "name": "@voxkera/engine-terrain",
-      "version": "0.2.0",
-      "filename": "voxkera-engine-terrain-0.2.0-1dc2d71ae6aef516.tgz",
-      "sha256": "1dc2d71ae6aef51639e27912a15b06397594f4dab152dba3d857edb746a932cf",
-      "integrity": "sha512-TdsPCUxHmIpiGyKTgSU0htJtyWUxWqmgOXfI7Ra+zSp0XYkFMZh5pTUwoM1b6NqcIIiEFenQo2m3s9kRaso6FQ==",
+      "version": "0.3.0",
+      "filename": "voxkera-engine-terrain-0.3.0-40f28852ab47e409.tgz",
+      "sha256": "40f28852ab47e409a6f021628b6df49b686ac56fbd8419659d06d49596a73860",
+      "integrity": "sha512-e/56T4wcGZCDGLLupZVX/vViB6dbRIhDf0VynT0uUH/tiluwbXbGNQPrJ7hj8Oa/tsJX9blQJGj2lYP3NmQXVA==",
       "files": [
         "LICENSE",
         "README.md",
@@ -61,10 +61,10 @@
     },
     {
       "name": "@voxkera/engine-scene",
-      "version": "0.2.0",
-      "filename": "voxkera-engine-scene-0.2.0-323bb417f877893e.tgz",
-      "sha256": "323bb417f877893e36e6c66bc0ad66d9be7c691f90a581e8390e7f7469a88bf2",
-      "integrity": "sha512-1lqWHvqCvhPCQ1mAnkWHkcQesStQ7n+o8mH7KE+KaZMqnG8TorLyfBmUlOwvUUP1KsU+ZKoL0MxzN/h3Lp4Rug==",
+      "version": "0.3.0",
+      "filename": "voxkera-engine-scene-0.3.0-7ee0b5118a059b5f.tgz",
+      "sha256": "7ee0b5118a059b5f11258b6de6a5adbfcb08df887498651fa6435e6dd44b0157",
+      "integrity": "sha512-arC6oFOK3vExMZoULMWPHSg8MdSxGkwTZeXRkSfswPhHGvTmLx+RfHMF5LxmwxE266MpjA5uQf6sDpHo7k4H2A==",
       "files": [
         "LICENSE",
         "README.md",
@@ -85,10 +85,10 @@
     },
     {
       "name": "@voxkera/voxel-core",
-      "version": "0.2.0",
-      "filename": "voxkera-voxel-core-0.2.0-8bdefbeeac557f1a.tgz",
-      "sha256": "8bdefbeeac557f1a7ffa7a982beb6abd14bb067061c497ffe182749c588df9a8",
-      "integrity": "sha512-Iw5Y2kz1IoxCJlxL9leF/FO4BEW8QoIC8/dsDhl520THtDaaYKwP0i/W6Rhj9CsD6sC8gPRILAPsssRs+Gwryg==",
+      "version": "0.3.0",
+      "filename": "voxkera-voxel-core-0.3.0-80a7a96f26fabb23.tgz",
+      "sha256": "80a7a96f26fabb237fa47b451506a0a2b240ddb40bc95acc44e04954e5e0d521",
+      "integrity": "sha512-fUG40A42eJQZU/Ou+VktRFWVIjYif2s1/V68XjafU1kukxYVm0UoV4fI8L+hiDX7SQ95wgWci23vhCT6FIuzZA==",
       "files": [
         "LICENSE",
         "README.md",
@@ -143,10 +143,10 @@
     },
     {
       "name": "@voxkera/voxel-babylon",
-      "version": "0.2.0",
-      "filename": "voxkera-voxel-babylon-0.2.0-892e3877254cc55a.tgz",
-      "sha256": "892e3877254cc55a1d0f4e4a90ca5c730cc1b1989368cdb8a5d48a1e8f36dd69",
-      "integrity": "sha512-+BkD53QjAPEYbr516amLa73KvTk+L6IeFzVTxahUF1Lcxb8Ty2V8s7ybOxJPFO+rKFCgtG4jdh/XTXqY9dhERg==",
+      "version": "0.3.0",
+      "filename": "voxkera-voxel-babylon-0.3.0-fb51f34986c39e38.tgz",
+      "sha256": "fb51f34986c39e38be5916b0562d4e7623b5d14e4a6f90110cef612b2f1e448d",
+      "integrity": "sha512-TfohhbTeMyreUbdGyvCXzVN0iIQ3bNYKg+2jc8a7nbYWWE10k5GyXhl+ZT1AHsTkoFLggw3EN/5EmF5tBY7cEA==",
       "files": [
         "LICENSE",
         "README.md",
@@ -199,10 +199,10 @@
     },
     {
       "name": "@voxkera/scene-babylon",
-      "version": "0.2.0",
-      "filename": "voxkera-scene-babylon-0.2.0-9ba2a7f882ba097a.tgz",
-      "sha256": "9ba2a7f882ba097a3a75c9983da9d5b7c81e3f00a62ed7df6319d2f21b8d5acb",
-      "integrity": "sha512-EA9sNHA1yzs5ErRmN2qIA0iqdcfLSWp/DM3TQHwj1mugXQP4KsEaa0tKRayAoJB4sAxXc3jqlxlwUaloURQKRg==",
+      "version": "0.3.0",
+      "filename": "voxkera-scene-babylon-0.3.0-00e683709dfc057c.tgz",
+      "sha256": "00e683709dfc057cb7a555e6bde4560113dc35bcbeffaa1dd59b01e682467baa",
+      "integrity": "sha512-iLatYOuOHB37hnIWrsGonTo6qdHWMD7e6OBq6PWZqo0XF2Voqkp1UUUJXDRiarHknad13/Nv2ecyqZaLQX93UQ==",
       "files": [
         "LICENSE",
         "README.md",
