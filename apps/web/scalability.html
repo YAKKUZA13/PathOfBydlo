@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PathOfBydlo scalability benchmark</title>
+    <style>
+      body {
+        margin: 0;
+        background: #101117;
+        color: #eee;
+        font: 14px monospace;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      output {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        background: #101117e8;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas aria-label="PathOfBydlo benchmark arena"></canvas>
+    <output>Loading benchmark arena…</output>
+    <script>
+      addEventListener(
+        'error',
+        (event) => {
+          window.pathOfBydloScalabilityError = event.message || 'Benchmark asset failed to load';
+        },
+        true,
+      );
+    </script>
+    <script type="module" src="/src/scalability.ts"></script>
+  </body>
+</html>

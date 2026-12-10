@@ -89,6 +89,7 @@ export interface GameRendererOptions {
   readonly cosmeticId?: string;
   readonly basicSkillId?: string;
   readonly assetPreparation?: { readonly playerCharacterId: string };
+  readonly animationRateHz?: (entity: Readonly<EntitySnapshot>) => number;
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
   readonly dungeon: CompiledDungeon;
@@ -105,6 +106,8 @@ interface RigEntry {
   weapon?: HandWeapon;
   departing?: EntitySnapshot;
   deathRemaining?: number;
+  animationElapsed?: number;
+  animationDistance?: number;
 }
 
 interface ProjectileView {
@@ -166,6 +169,8 @@ export class GameRenderer {
 
   private previous: FrameSnapshot | null = null;
   private current: FrameSnapshot | null = null;
+  private previousById = new Map<EntityId, Readonly<EntitySnapshot>>();
+  private currentById = new Map<EntityId, Readonly<EntitySnapshot>>();
   private cueTick = -1;
   private snapshotAt = 0;
   private renderTime = 0;
@@ -579,6 +584,13 @@ export class GameRenderer {
   pushSnapshot(snapshot: FrameSnapshot): void {
     this.previous = this.current;
     this.current = snapshot;
+    const next = this.previousById;
+    next.clear();
+    for (const entity of snapshot.entities) {
+      if (!next.has(entity.id)) next.set(entity.id, entity);
+    }
+    this.previousById = this.currentById;
+    this.currentById = next;
     this.cueTick = -1;
     this.snapshotAt = performance.now();
     this.syncEntities(snapshot);
@@ -677,7 +689,7 @@ export class GameRenderer {
 
     for (const [id, entry] of [...this.rigs.entries()]) {
       if (present.has(id)) continue;
-      entry.departing ??= this.previous?.entities.find((entity) => entity.id === id);
+      entry.departing ??= this.previousById.get(id);
     }
     for (const [id, projectile] of [...this.projectiles.entries()]) {
       if (present.has(id)) continue;
@@ -739,7 +751,7 @@ export class GameRenderer {
   private placeLaunch(event: Extract<CombatEvent, { kind: 'ProjectileSpawned' }>): void {
     const source =
       this.entityAt(event.sourceId) ??
-      this.previous?.entities.find((entity) => entity.id === event.sourceId);
+      this.previousById.get(event.sourceId);
     const entry = this.rigs.get(event.sourceId);
     const projectile = this.entityAt(event.projectileId);
     const view = this.projectiles.get(event.projectileId);
@@ -775,7 +787,7 @@ export class GameRenderer {
   private showAttackTrace(event: Extract<CombatEvent, { kind: 'ActionActivated' }>): void {
     const source =
       this.entityAt(event.actorId) ??
-      this.previous?.entities.find((entity) => entity.id === event.actorId);
+      this.previousById.get(event.actorId);
     const id = this.actions.get(event.actionInstanceId)?.id ?? source?.action?.actionId;
     const skill = id && this.options.catalog.skills[id];
     if (!source || !skill) return;
@@ -903,7 +915,7 @@ export class GameRenderer {
   }
 
   private entityAt(id: EntityId): EntitySnapshot | undefined {
-    return this.current?.entities.find((entity) => entity.id === id);
+    return this.currentById.get(id);
   }
 
   private spawnTelegraph(event: Extract<CombatEvent, { kind: 'TelegraphStarted' }>): void {
@@ -1008,7 +1020,7 @@ export class GameRenderer {
       this.scene,
     );
     mesh.material = this.material(color, 0.7, true);
-    const target = this.current?.entities.find((e) => e.id === 'player');
+    const target = this.currentById.get('player');
     mesh.position.set(
       point?.x ?? target?.pose.position.x ?? 0,
       this.floorY + 0.6,
@@ -1089,7 +1101,7 @@ export class GameRenderer {
     if (!this.current) return;
     const previous = this.previous;
     for (const [id, entry] of this.rigs) {
-      const current = this.current.entities.find((entity) => entity.id === id);
+      const current = this.currentById.get(id);
       const dying = entry.deathRemaining !== undefined;
       const entity = current ?? entry.departing;
       if (!entity || (!current && !dying) || (entry.deathRemaining ?? 1) <= 0) {
@@ -1099,7 +1111,7 @@ export class GameRenderer {
         continue;
       }
       if (dying) entry.deathRemaining! -= dt;
-      const prior = previous?.entities.find((e) => e.id === entity.id);
+      const prior = this.previousById.get(id);
       const before =
         prior &&
         Math.hypot(
@@ -1117,6 +1129,20 @@ export class GameRenderer {
       const distance = Math.hypot(x - entry.rig.root.position.x, z - entry.rig.root.position.z);
       entry.rig.root.position.set(x, this.floorY, z);
       entry.rig.root.rotation.y = Math.atan2(entity.pose.facing.x, entity.pose.facing.z);
+      let animationDt = dt;
+      let animationDistance = dt && distance < 0.8 ? distance : 0;
+      if (this.options.animationRateHz && !dying) {
+        const rate = this.options.animationRateHz(entity);
+        if (rate === 0) continue;
+        if (Number.isFinite(rate) && rate > 0) {
+          entry.animationElapsed = (entry.animationElapsed ?? 0) + dt;
+          entry.animationDistance = (entry.animationDistance ?? 0) + animationDistance;
+          if (entry.animationElapsed < 1 / rate && !this.hitActors.has(id)) continue;
+          animationDt = entry.animationElapsed;
+          animationDistance = entry.animationDistance;
+          entry.animationElapsed = entry.animationDistance = 0;
+        }
+      }
 
       const tick = this.current.tick;
       const renderTick = before && previous ? previous.tick + (tick - previous.tick) * alpha : tick;
@@ -1127,8 +1153,8 @@ export class GameRenderer {
       const animationState = dying
         ? { hp: 0, locomotion: 'idle' as const, action: undefined }
         : entity;
-      const frame = entry.animator.advance(animationState, dt, {
-        distance: dt && distance < 0.8 ? distance : 0,
+      const frame = entry.animator.advance(animationState, animationDt, {
+        distance: animationDistance,
         rollSeconds,
         renderTick,
         actionClip:
@@ -1193,7 +1219,7 @@ export class GameRenderer {
         if (!entity.projectile) continue;
         const view = this.projectiles.get(entity.id);
         if (!view) continue;
-        const prior = this.previous?.entities.find((candidate) => candidate.id === entity.id);
+        const prior = this.previousById.get(entity.id);
         const logical = this.flightPosition(entity);
         if (prior) Vector3.LerpToRef(this.flightPosition(prior), logical, alpha, logical);
         view.mesh.setEnabled(!view.launch || renderTick >= view.launch.tick);
@@ -1389,6 +1415,9 @@ export class GameRenderer {
     this.instrumentation = null;
     for (const entry of this.rigs.values()) this.releaseRig(entry);
     this.rigs.clear();
+    this.currentById.clear();
+    this.previousById.clear();
+    this.current = this.previous = null;
     for (const projectile of this.projectiles.values()) projectile.mesh.dispose();
     this.projectiles.clear();
     for (const mesh of this.zones.values()) mesh.dispose();
