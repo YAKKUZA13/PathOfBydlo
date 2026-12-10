@@ -5,11 +5,14 @@ import {
   CRYPT_OF_ASHES_COURTYARD,
   HOLLOW_VESTIBULE,
 } from '@arpg/game-content';
-import { defaultBuildFor, resolveBuild } from '@arpg/game-domain';
+import { defaultBuildFor, hashData, resolveBuild } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
 import { Simulation } from '@arpg/game-simulation';
 
-const catalog = CONTENT_CATALOG;
+// The optional benchmark mode holds the RNG seed fixed across engine tarball revisions.
+const catalog = process.argv.includes('--same-combat-identity')
+  ? { ...CONTENT_CATALOG, catalogHash: hashData({ ...CONTENT_CATALOG, assetManifestHash: undefined, catalogHash: undefined }) }
+  : CONTENT_CATALOG;
 const build = resolveBuild(catalog, defaultBuildFor(catalog, 'witch'));
 const runs = [];
 for (const definition of [CRYPT_OF_ASHES, HOLLOW_VESTIBULE, CRYPT_OF_ASHES_COURTYARD]) {

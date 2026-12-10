@@ -96,6 +96,7 @@ try {
     window.__engineSmoke.verifyPublicCharacterContracts(),
   );
   report.forms = await page.evaluate(() => window.__engineSmoke.verifyForms());
+  report.packedActor = await page.evaluate(() => window.__engineSmoke.verifyPackedActor());
   let initialCounts;
   for (let cycle = 0; cycle < 20; cycle++) {
     if (cycle) await page.evaluate(() => window.__engineSmoke.start());
@@ -106,6 +107,7 @@ try {
     const initial = await page.evaluate(() => window.__engineSmoke.diagnostics());
     assert.equal(initial.actors, 25, 'Stress fixture must contain 25 actual simulation actors');
     assert.equal(initial.stats.rigs, 25, 'Renderer must instantiate every simulation actor');
+    assert.equal(initial.stats.packedRigs, 24, 'All mobs must use the production packed renderer');
     assert.ok(initial.prefabs > 0, 'Dungeon prefab templates must render');
     assert.equal(initial.rootY, initial.floorY, 'Player root must use grounded placement');
     if (!initialCounts) initialCounts = initial.counts;

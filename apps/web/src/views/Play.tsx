@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/game-dungeon';
-import { Simulation } from '@arpg/game-simulation';
+import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
 import {
+  SIM_HZ,
   defaultBuildFor,
   resolveBuild,
   type CombatCommand,
@@ -30,6 +31,7 @@ import { ExpeditionMap } from '../components/ExpeditionMap';
 import { playCombatAudio } from '../combatAudio';
 import { readPreferences } from './Settings';
 import { atlasLink, loginLink } from '../dungeonLinks';
+import { createLocalSimulation } from '../local-simulation';
 import './Play.css';
 export type PlayMode = 'sandbox' | 'ranked' | 'playtest';
 interface PlaytestPayload {
@@ -105,9 +107,11 @@ export function PlayView({
     let cancelled = false,
       renderer: GameRenderer | null = null,
       sim: Simulation | null = null,
+      local: ReturnType<typeof createLocalSimulation> | null = null,
       input: CompositeInput | null = null,
       observer: ResizeObserver | null = null,
       timer: number | undefined,
+      inputTimer: number | undefined,
       runId: string | undefined,
       remoteDone = false,
       inFlight = false,
@@ -188,15 +192,17 @@ export function PlayView({
       accumulator = 0;
       buffer = [];
       input?.reset();
-      if (sim) {
-        sim.enqueue({
-          kind: 'move',
-          tick: sim.currentTick,
-          actorId: 'player',
-          dir: { x: 0, z: 0 },
-        });
-        sim.enqueue({ kind: 'guard', tick: sim.currentTick, actorId: 'player', enabled: false });
-        sim.enqueue({ kind: 'sprint', tick: sim.currentTick, actorId: 'player', enabled: false });
+      if (sim || local) {
+        const tick = local?.currentTick ?? sim!.currentTick;
+        const commands: CombatCommand[] = [
+          { kind: 'move', tick, actorId: 'player', dir: { x: 0, z: 0 } },
+          { kind: 'guard', tick, actorId: 'player', enabled: false },
+          { kind: 'sprint', tick, actorId: 'player', enabled: false },
+        ];
+        if (local) {
+          local.setPaused(pause.current);
+          local.enqueue(commands);
+        } else for (const command of commands) sim!.enqueue(command);
       }
     };
     const background = () => {
@@ -291,6 +297,18 @@ export function PlayView({
         const pad = new GamepadInput({ onPause: togglePause });
         touch.current = new TouchInput();
         input = new CompositeInput([keyboard, pad, touch.current]);
+        const skillIds = resolved.skills.map(skill => skill.id);
+        const sampleCommands = (tick: number) => {
+          const commands = resolveSkillSlots(input!.sample(tick, 'player'), skillIds);
+          if (tutorialStep.current === 0 && commands.some(c => c.kind === 'move' && Math.hypot(c.dir.x, c.dir.z) > .2)) {
+            tutorialStep.current = 1;
+            setTutorial(1);
+          } else if (tutorialStep.current === 1 && commands.some(c => c.kind === 'aim')) {
+            tutorialStep.current = 2;
+            setTutorial(2);
+          }
+          return commands;
+        };
         observer = new ResizeObserver(() => {
           if (host.current && renderer) {
             const r = host.current.getBoundingClientRect();
@@ -303,7 +321,7 @@ export function PlayView({
         });
         if (host.current) observer.observe(host.current);
         if (mode === 'sandbox') {
-          sim = new Simulation({
+          const setup: SimulationSetup = {
             runId: `sandbox-${Date.now()}`,
             seed: expeditionSeed ?? 42,
             catalog:
@@ -313,8 +331,39 @@ export function PlayView({
             dungeon: compiled,
             build: resolved,
             rulesetVersion: catalog.combatRulesetVersion,
-          });
-          latest = sim.getSnapshot();
+          };
+          const simMode = new URLSearchParams(location.hash.split('?')[1]).get('sim');
+          if (typeof Worker === 'function' && (simMode === 'worker' || (!import.meta.env.DEV && simMode !== 'main'))) {
+            try {
+              const session = createLocalSimulation(setup, frame => {
+                if (cancelled || done.current) return;
+                if (frame.snapshot.tick !== latest?.tick || frame.events.length) update(frame.snapshot, frame.events);
+                if (frame.snapshot.outcome) {
+                  done.current = true;
+                  if (frame.result) setResult({ ...frame.result, rewards: [] });
+                  setSnapshot(frame.snapshot);
+                }
+              }, error => {
+                if (!cancelled) { done.current = true; setError(error.message); }
+              });
+              local = session;
+              latest = (await session.initial).snapshot;
+              session.setPaused(pause.current);
+              inputTimer = window.setInterval(() => {
+                if (cancelled || done.current || pause.current) return;
+                session.enqueue(sampleCommands(session.currentTick));
+              }, 1000 / SIM_HZ);
+            } catch (error) {
+              local?.dispose();
+              local = null;
+              if (cancelled) return;
+              console.warn('Using main-thread simulation after worker initialization failed', error);
+            }
+          }
+          if (!local) {
+            sim = new Simulation(setup);
+            latest = sim.getSnapshot();
+          }
         } else {
           started ??= await api.startRun({
             dungeonId,
@@ -380,7 +429,7 @@ export function PlayView({
             sim,
             renderer,
             snapshot: () => latest,
-            tick: () => sim?.currentTick ?? serverTick,
+            tick: () => local?.currentTick ?? sim?.currentTick ?? serverTick,
             inputs: input,
             touch: touch.current,
             keyboard,
@@ -390,29 +439,17 @@ export function PlayView({
           if (cancelled || !renderer || !input) return;
           const dt = Math.min(0.1, renderer.engine.getDeltaTime() / 1000);
           if (pause.current) {
-            pad.sample(sim?.currentTick ?? serverTick, 'player');
+            pad.sample(local?.currentTick ?? sim?.currentTick ?? serverTick, 'player');
             pad.reset();
           }
-          if (!pause.current && !done.current) {
+          if (local) local.pull();
+          else if (!pause.current && !done.current) {
             accumulator += dt;
             let steps = 0;
             while (accumulator >= 1 / 60 && steps < 6) {
               const tick =
                 sim?.currentTick ?? serverTick + Math.min(5, Math.floor(buffer.length / 6));
-              const commands = resolveSkillSlots(
-                input.sample(tick, 'player'),
-                resolved.skills.map((s) => s.id),
-              );
-              if (
-                tutorialStep.current === 0 &&
-                commands.some((c) => c.kind === 'move' && Math.hypot(c.dir.x, c.dir.z) > 0.2)
-              ) {
-                tutorialStep.current = 1;
-                setTutorial(1);
-              } else if (tutorialStep.current === 1 && commands.some((c) => c.kind === 'aim')) {
-                tutorialStep.current = 2;
-                setTutorial(2);
-              }
+              const commands = sampleCommands(tick);
               if (sim) {
                 for (const c of commands) sim.enqueue(c);
                 const start = performance.now(),
@@ -444,7 +481,7 @@ export function PlayView({
               JSON.stringify(
                 {
                   simulation: sim?.getDiagnostics(),
-                  tick: sim?.currentTick ?? serverTick,
+                  tick: local?.currentTick ?? sim?.currentTick ?? serverTick,
                   checksum: sim?.getStateHash(),
                   simStepMs: simMs,
                   entities: latest?.entities.length,
@@ -477,6 +514,7 @@ export function PlayView({
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.clearInterval(inputTimer);
       observer?.disconnect();
       renderer?.engine.stopRenderLoop();
       input?.dispose();
@@ -484,6 +522,7 @@ export function PlayView({
       renderer?.dispose();
       rendererRef.current = null;
       sim?.dispose();
+      local?.dispose();
       void sound?.close();
       if (runId && !remoteDone) void api.abandonRun(runId).catch(() => {});
       window.removeEventListener('blur', background);

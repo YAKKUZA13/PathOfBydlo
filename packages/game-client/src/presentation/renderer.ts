@@ -11,7 +11,12 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Ray } from '@babylonjs/core/Culling/ray.js';
-import { createVoxelStage, collectRigMeshes, type CharacterInstance } from '@voxkera/voxel-babylon';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import {
+  createVoxelStage, collectRigMeshes, createPackedCharacterBatch,
+  type CharacterInstance, type PackedCharacterBatch, type PackedCharacterHandle,
+} from '@voxkera/voxel-babylon';
 import type {
   CombatEvent,
   CompiledDungeon,
@@ -25,7 +30,7 @@ import type {
   Vec2,
 } from '@arpg/game-domain';
 import { SIM_HZ } from '@arpg/game-domain';
-import { CharacterLibrary } from './characters';
+import { CharacterLibrary, type CharacterTemplateHandle } from './characters';
 import type { CharacterPresentationAnimator } from './animation';
 import { PrefabMeshCache } from './prefabs';
 import { createMissile, HandWeapon } from './combat-meshes';
@@ -90,6 +95,8 @@ export interface GameRendererOptions {
   readonly basicSkillId?: string;
   readonly assetPreparation?: { readonly playerCharacterId: string };
   readonly animationRateHz?: (entity: Readonly<EntitySnapshot>) => number;
+  readonly characterBackend?: 'packed' | 'objects';
+  readonly characterShadows?: boolean;
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
   readonly dungeon: CompiledDungeon;
@@ -98,17 +105,26 @@ export interface GameRendererOptions {
   readonly onEvent?: (event: CombatEvent) => void;
 }
 
-interface RigEntry {
-  rig: CharacterInstance;
+type RenderPhases = { rigsMs: number; effectsMs: number; uploadMs: number; sceneMs: number };
+
+type RigEntry = {
   archetypeId: string;
   animator: CharacterPresentationAnimator;
   hurtTint: boolean;
-  weapon?: HandWeapon;
+  x: number;
+  z: number;
   departing?: EntitySnapshot;
   deathRemaining?: number;
   animationElapsed?: number;
   animationDistance?: number;
-}
+} & (
+  | { rig: CharacterInstance; weapon?: HandWeapon; packed?: undefined }
+  | { rig?: undefined; weapon?: undefined; packed: {
+    batch: PackedCharacterBatch; handle: PackedCharacterHandle; scale: number;
+  } }
+);
+const projectileSockets = ['maw', 'censer', 'hand_l', 'core', 'heart', 'anchor'];
+const hitTint = { all: { tint: [1, 0.55, 0.55] as [number, number, number] } };
 
 interface ProjectileView {
   mesh: Mesh;
@@ -151,6 +167,10 @@ export class GameRenderer {
   private readonly library: CharacterLibrary;
   private readonly prefabs = new PrefabMeshCache();
   private readonly rigs = new Map<EntityId, RigEntry>();
+  private readonly crowd = new Map<CharacterTemplateHandle, PackedCharacterBatch[]>();
+  private readonly batchEntities = new Map<PackedCharacterBatch, Map<PackedCharacterHandle, EntityId>>();
+  private readonly batchMeshes = new WeakMap<AbstractMesh, PackedCharacterBatch>();
+  private readonly rigMeshes = new WeakMap<AbstractMesh, EntityId>();
   private readonly projectiles = new Map<EntityId, ProjectileView>();
   private readonly zones = new Map<EntityId, Mesh>();
   private readonly telegraphs = new Map<string, TelegraphEntry>();
@@ -163,6 +183,7 @@ export class GameRenderer {
   private readonly options: GameRendererOptions;
   private instrumentation: EngineInstrumentation | null = null;
   private renderCpuMs: number | null = null;
+  private renderPhases: RenderPhases | null = null;
   private vfxPeak = 0;
   private disposedAssetCount = 0;
   private readonly sourceAssetBytes: number;
@@ -198,6 +219,7 @@ export class GameRenderer {
     ).byteLength;
     this.engine = new Engine(options.canvas, true, { preserveDrawingBuffer: true, stencil: true });
     this.scene = new Scene(this.engine);
+    this.scene.skipPointerMovePicking = true;
     if (options.diagnostics) {
       this.instrumentation = new EngineInstrumentation(this.engine);
       this.instrumentation.captureGPUFrameTime = true;
@@ -617,17 +639,30 @@ export class GameRenderer {
           const template = this.library.get(characterId);
           if (!template) continue;
           try {
-            const rig = template.instantiate();
             const mob =
               entity.kind === 'mob' ? this.options.catalog.mobs[entity.archetypeId] : undefined;
-            if (mob) rig.root.scaling.scaleInPlace(mob.visualScale);
-            rig.root.position.set(entity.pose.position.x, this.floorY, entity.pose.position.z);
-            for (const mesh of this.collectRigMeshes(rig)) this.stage.addMesh(mesh, true);
-            this.rigs.set(entity.id, {
-              rig,
+            const common = {
               archetypeId: characterId,
               animator: template.createAnimator(),
               hurtTint: false,
+              x: entity.pose.position.x,
+              z: entity.pose.position.z,
+            };
+            const batch = mob && this.options.characterBackend !== 'objects' ? this.crowdBatch(template) : undefined;
+            if (batch) {
+              const scale = mob?.visualScale ?? 1;
+              const handle = batch.spawn(common.x, this.floorY, common.z, 0, scale);
+              this.batchEntities.get(batch)!.set(handle, entity.id);
+              this.rigs.set(entity.id, { ...common, packed: { batch, handle, scale } });
+            } else {
+              const rig = template.instantiate();
+              if (mob) rig.root.scaling.scaleInPlace(mob.visualScale);
+              rig.root.position.set(common.x, this.floorY, common.z);
+              for (const mesh of collectRigMeshes(rig.root)) {
+                this.stage.addMesh(mesh, this.options.characterShadows !== false);
+                this.rigMeshes.set(mesh, entity.id);
+              }
+              this.rigs.set(entity.id, { ...common, rig,
               weapon:
                 entity.kind === 'player' && !entity.form
                   ? new HandWeapon(
@@ -637,7 +672,8 @@ export class GameRenderer {
                       (mesh) => this.stage.removeMesh(mesh),
                     )
                   : undefined,
-            });
+              });
+            }
           } catch (error) {
             // eslint-disable-next-line no-console
             console.warn('[renderer] failed to instantiate rig', characterId, error);
@@ -762,21 +798,27 @@ export class GameRenderer {
     const pose = clip && entry.animator.releasePose(clip);
     const facing = source.pose.facing;
     const yaw = Math.atan2(facing.x, facing.z);
-    entry.rig.root.position.set(source.pose.position.x, this.floorY, source.pose.position.z);
-    entry.rig.root.rotation.y = yaw;
-    if (pose) entry.rig.applyPose(pose);
-
-    const weapon = weaponForSkill(id);
-    const nock = entry.weapon?.update(weapon, entry.rig, yaw, 0.5);
-    const sockets = entry.rig.sockets;
-    const socket =
-      sockets.get('maw') ??
-      sockets.get('censer') ??
-      sockets.get('hand_l') ??
-      sockets.get('core') ??
-      sockets.get('heart') ??
-      sockets.get('anchor');
-    const origin = nock ?? socket?.computeWorldMatrix(true).getTranslation();
+    this.placeRig(entry, source.pose.position.x, source.pose.position.z, yaw);
+    if (pose) {
+      if (entry.packed) entry.packed.batch.applyPose(entry.packed.handle, pose);
+      else entry.rig.applyPose(pose);
+    }
+    const nock = entry.rig && entry.weapon?.update(weaponForSkill(id), entry.rig, yaw, 0.5);
+    let origin = nock;
+    if (!origin) {
+      if (entry.packed) {
+        const point = new Vector3();
+        const { batch, handle } = entry.packed;
+        if (projectileSockets.some(socket => batch.socketPosition(handle, socket, point))) origin = point;
+      } else {
+        for (const id of projectileSockets) {
+          const socket = entry.rig.sockets.get(id);
+          if (!socket) continue;
+          origin = socket.computeWorldMatrix(true).getTranslation();
+          break;
+        }
+      }
+    }
     if (!origin) return;
     view.launch = { tick: event.tick, offset: origin.subtract(this.flightPosition(projectile)) };
     if (!nock) {
@@ -824,8 +866,14 @@ export class GameRenderer {
   }
 
   private releaseRig(entry: RigEntry): void {
+    if (entry.packed) {
+      this.batchEntities.get(entry.packed.batch)?.delete(entry.packed.handle);
+      entry.packed.batch.release(entry.packed.handle);
+      return;
+    }
     entry.weapon?.dispose();
-    for (const mesh of this.collectRigMeshes(entry.rig)) {
+    for (const mesh of collectRigMeshes(entry.rig.root)) {
+      this.rigMeshes.delete(mesh);
       try {
         this.stage.removeMesh(mesh);
       } catch {
@@ -835,8 +883,49 @@ export class GameRenderer {
     entry.rig.dispose();
   }
 
-  private collectRigMeshes(rig: CharacterInstance): Mesh[] {
-    return collectRigMeshes(rig.root);
+  private crowdBatch(template: CharacterTemplateHandle) {
+    let batches = this.crowd.get(template);
+    if (batches?.length === 0) return;
+    if (!batches) this.crowd.set(template, batches = []);
+    const available = batches.find(batch => batch.liveCount < batch.capacity);
+    if (available) return available;
+    const batch = createPackedCharacterBatch(template.template, { capacity: 512, highlight: hitTint });
+    if (!batch) return;
+    batches.push(batch);
+    this.batchEntities.set(batch, new Map());
+    for (const mesh of batch.meshes) {
+      this.stage.addMesh(mesh, this.options.characterShadows !== false);
+      this.batchMeshes.set(mesh, batch);
+    }
+    return batch;
+  }
+
+  private placeRig(entry: RigEntry, x: number, z: number, yaw: number) {
+    entry.x = x;
+    entry.z = z;
+    if (entry.packed) entry.packed.batch.place(entry.packed.handle, x, this.floorY, z, yaw, entry.packed.scale);
+    else {
+      entry.rig.root.position.set(x, this.floorY, z);
+      entry.rig.root.rotation.y = yaw;
+    }
+  }
+
+  attachCharacter(id: EntityId, socket: string, child: TransformNode, scale?: number, anchor?: TransformNode) {
+    const entry = this.rigs.get(id);
+    if (!entry) throw new RangeError(`Unknown character: ${id}`);
+    return entry.packed
+      ? entry.packed.batch.attach(entry.packed.handle, socket, child, scale, anchor)
+      : entry.rig.attach(socket, child, scale, anchor);
+  }
+
+  pickCharacter(ray: Ray): EntityId | undefined {
+    const hit = this.scene.pickWithRay(ray, mesh => mesh.isEnabled() &&
+      (this.batchMeshes.has(mesh) || this.rigMeshes.has(mesh)));
+    if (!hit?.hit || !hit.pickedMesh) return;
+    const batch = this.batchMeshes.get(hit.pickedMesh);
+    if (!batch) return this.rigMeshes.get(hit.pickedMesh);
+    const handle = batch.resolvePick(hit.pickedMesh, hit.thinInstanceIndex);
+    return handle === undefined ? undefined : this.batchEntities.get(batch)?.get(handle);
   }
 
   applyEvents(events: readonly CombatEvent[]): void {
@@ -1086,15 +1175,28 @@ export class GameRenderer {
     const cueAlpha = (this.cueTick - (this.previous?.tick ?? 0)) / span;
     const alpha = Math.min(1, Math.max(interpolated, cueAlpha));
     this.updateRigs(dt, alpha);
+    const rigDone = this.options.diagnostics ? performance.now() : 0;
     this.updateEffects(dt, alpha);
     this.updateCamera(dt);
     if (this.foregroundWalls.length) this.updateForegroundWalls(paused ? 1 : Math.min(1, dt * 12));
     this.updateGate();
     this.updateTelegraphs();
+    const effectsDone = this.options.diagnostics ? performance.now() : 0;
+    for (const batch of this.batchEntities.keys()) batch.sync();
+    const uploadDone = this.options.diagnostics ? performance.now() : 0;
     this.vfxPeak = Math.max(this.vfxPeak, this.particles.length);
     this.scene.render();
+    const sceneDone = this.options.diagnostics ? performance.now() : 0;
     this.prepareCharactersAtIdle();
-    if (this.options.diagnostics) this.renderCpuMs = performance.now() - frameStarted;
+    if (this.options.diagnostics) {
+      this.renderCpuMs = performance.now() - frameStarted;
+      this.renderPhases = {
+        rigsMs: rigDone - frameStarted,
+        effectsMs: effectsDone - rigDone,
+        uploadMs: uploadDone - effectsDone,
+        sceneMs: sceneDone - uploadDone,
+      };
+    }
   }
 
   private updateRigs(dt: number, alpha: number): void {
@@ -1126,9 +1228,9 @@ export class GameRenderer {
       const z = before
         ? before.pose.position.z + (entity.pose.position.z - before.pose.position.z) * alpha
         : entity.pose.position.z;
-      const distance = Math.hypot(x - entry.rig.root.position.x, z - entry.rig.root.position.z);
-      entry.rig.root.position.set(x, this.floorY, z);
-      entry.rig.root.rotation.y = Math.atan2(entity.pose.facing.x, entity.pose.facing.z);
+      const distance = Math.hypot(x - entry.x, z - entry.z);
+      const facing = Math.atan2(entity.pose.facing.x, entity.pose.facing.z);
+      this.placeRig(entry, x, z, facing);
       let animationDt = dt;
       let animationDistance = dt && distance < 0.8 ? distance : 0;
       if (this.options.animationRateHz && !dying) {
@@ -1167,21 +1269,23 @@ export class GameRenderer {
           ),
         hit: this.hitActors.delete(id),
       });
-      entry.rig.applyPose(frame.pose);
-      const basic =
-        this.options.basicSkillId ?? this.options.catalog.classes[entity.archetypeId]?.basicSkillId;
-      const attackWeapon = weaponForSkill(entity.action?.actionId);
-      const held = attackWeapon ?? weaponForSkill(basic);
-      const phase =
-        frame.actionInstanceId && entity.action ? combatClipTime(entity.action, renderTick) : 1;
-      const yaw =
-        entry.rig.root.rotation.y +
-        (entity.action?.actionId === 'ranger.spear_sweep'
-          ? (Math.min(1, phase / 0.68) - 0.5) * 2.8
-          : 0);
-      entry.weapon?.update(dying ? undefined : held, entry.rig, yaw, phase);
+      if (entry.packed) entry.packed.batch.applyPose(entry.packed.handle, frame.pose);
+      else {
+        entry.rig.applyPose(frame.pose);
+        if (entry.weapon) {
+          const basic =
+            this.options.basicSkillId ?? this.options.catalog.classes[entity.archetypeId]?.basicSkillId;
+          const held = weaponForSkill(entity.action?.actionId) ?? weaponForSkill(basic);
+          const phase =
+            frame.actionInstanceId && entity.action ? combatClipTime(entity.action, renderTick) : 1;
+          const yaw = facing + (entity.action?.actionId === 'ranger.spear_sweep'
+            ? (Math.min(1, phase / 0.68) - 0.5) * 2.8 : 0);
+          entry.weapon.update(dying ? undefined : held, entry.rig, yaw, phase);
+        }
+      }
       if (frame.hurt !== entry.hurtTint) {
-        if (frame.hurt) entry.rig.setMaterialOverrides({ all: { tint: [1, 0.55, 0.55] } });
+        if (entry.packed) entry.packed.batch.setHighlighted(entry.packed.handle, frame.hurt);
+        else if (frame.hurt) entry.rig.setMaterialOverrides(hitTint);
         else entry.rig.clearMaterialOverrides();
         entry.hurtTint = frame.hurt;
       }
@@ -1278,7 +1382,7 @@ export class GameRenderer {
   }
 
   private updateForegroundWalls(blend: number): void {
-    const position = this.rigs.get('player')?.rig.root.position;
+    const position = this.rigs.get('player')?.rig?.root.position;
     if (!position) return;
     const camera = this.camera;
     const direction = new Vector3(
@@ -1378,6 +1482,9 @@ export class GameRenderer {
     materials: number;
     particles: number;
     characterLiveInstances: number;
+    packedRigs: number;
+    packedBatches: number;
+    renderPhases: RenderPhases | null;
     renderCpuMs: number | null;
     gpuFrameMs: number | null;
     fps: number;
@@ -1399,6 +1506,9 @@ export class GameRenderer {
       materials: this.scene.materials.length,
       particles: this.particles.length,
       characterLiveInstances: live,
+      packedRigs: [...this.batchEntities.values()].reduce((count, batch) => count + batch.size, 0),
+      packedBatches: this.batchEntities.size,
+      renderPhases: this.renderPhases,
     };
   }
 
@@ -1415,6 +1525,9 @@ export class GameRenderer {
     this.instrumentation = null;
     for (const entry of this.rigs.values()) this.releaseRig(entry);
     this.rigs.clear();
+    for (const batch of this.batchEntities.keys()) batch.dispose();
+    this.batchEntities.clear();
+    this.crowd.clear();
     this.currentById.clear();
     this.previousById.clear();
     this.current = this.previous = null;

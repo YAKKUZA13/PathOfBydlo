@@ -6,7 +6,7 @@ import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { CONTENT_CATALOG } from '@arpg/game-content';
 import { createApp } from '../apps/server/src/app';
-const output = resolve('artifacts/acceptance/ui');
+const output = resolve(process.env.ARPG_UI_OUTPUT ?? 'artifacts/acceptance/ui');
 mkdirSync(output, { recursive: true });
 const app = createApp({ storePath: join(mkdtempSync(join(tmpdir(), 'arpg-ui-')), 'db.json') });
 const port = await app.listen(0);
@@ -32,7 +32,7 @@ const errors: string[] = [];
 const checks: string[] = [];
 try {
   try {
-    browser = await chromium.launch(options);
+    browser = await chromium.launch({ ...options, channel: process.env.BROWSER_CHANNEL });
   } catch {
     browser = await chromium.launch({ ...options, channel: 'chrome' });
   }
@@ -130,9 +130,13 @@ try {
   await page.getByRole('link', { name: 'Настройки', exact: true }).click();
   await page.getByRole('heading', { name: 'Настройки', exact: true }).waitFor();
   await page.screenshot({ path: join(output, 'settings.png'), fullPage: true });
-  await page.goto(`${url}/#/play/crypt-of-ashes?mode=sandbox&class=witch`, {
-    waitUntil: 'networkidle',
+  const sandboxWorker = page.waitForEvent('worker', {
+    predicate: worker => worker.url().includes('simulation-worker-'),
+    timeout: 60_000,
   });
+  await Promise.all([sandboxWorker, page.goto(`${url}/#/play/crypt-of-ashes?mode=sandbox&class=witch`, {
+    waitUntil: 'networkidle',
+  })]);
   await page.locator('.hud-player').waitFor({ timeout: 60000 });
   await page.mouse.move(800, 400);
   await page.getByRole('button', { name: 'Кровавая печать', exact: true }).click();
@@ -147,7 +151,7 @@ try {
   await page.mouse.move(800, 400);
   await page.mouse.click(800, 400);
   await page.screenshot({ path: join(output, 'combat-desktop.png'), fullPage: true });
-  checks.push('Production sandbox render, keyboard and attack controls loaded');
+  checks.push('Production simulation worker, sandbox render, keyboard and attack controls loaded');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.getByRole('heading', { name: 'Пауза', exact: true }).waitFor();
   checks.push('Focus loss pauses local game');

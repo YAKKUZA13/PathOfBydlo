@@ -26,6 +26,9 @@ const { values } = parseArgs({
     'video-dir': { type: 'string' },
     'build-only': { type: 'boolean' },
     'baseline-dist': { type: 'string' },
+    'stage-i-dist': { type: 'string' },
+    'cpu-profile': { type: 'boolean' },
+    'heap-probe': { type: 'string' },
   },
 });
 const engine = { chromium, firefox, webkit }[values.browser];
@@ -35,14 +38,17 @@ assert.ok(
   'Channel and ANGLE apply to Chromium',
 );
 assert.ok(
-  !values.allocations || values.browser === 'chromium',
-  'Allocation sampling requires Chromium CDP',
+  !(values.allocations || values['cpu-profile']) || values.browser === 'chromium',
+  'Profiling requires Chromium CDP',
 );
 const blocks = Number(values.blocks);
 assert.ok(Number.isInteger(blocks) && blocks >= 1 && blocks <= 100, 'Expected 1–100 blocks');
 const cases = (
   values.case ?? ['enemies=25,seconds=30', 'enemies=100,seconds=30', 'enemies=300,seconds=30']
 ).map((raw) => new URLSearchParams(raw.replaceAll(',', '&')));
+const heapProbe = values['heap-probe'] === undefined ? 0 : Number(values['heap-probe']);
+assert.ok(values['heap-probe'] === undefined || (values.browser === 'chromium' &&
+  Number.isSafeInteger(heapProbe) && heapProbe >= 1), 'Heap probe requires a positive interval in seconds and Chromium');
 const output = resolve(values.output);
 const videoDir = values['video-dir'] ? resolve(values['video-dir']) : null;
 const dist = resolve(app, 'dist-scalability');
@@ -80,20 +86,17 @@ await build({
 await writeFile(resolve(dist, 'bench-manifest.json'), JSON.stringify(manifest, null, 2));
 if (values['build-only']) process.exit(0);
 
-const variants = [{ id: 'candidate', dist, manifest }];
-if (values['baseline-dist']) {
-  assert.ok(
-    cases.every((c) => (c.get('animation') ?? 'full') === 'full'),
-    'Use the full animation policy when comparing with the Stage I renderer',
-  );
-  const baseline = resolve(values['baseline-dist']);
+const variants = [{ id: 'candidate', dist, manifest, control: false }];
+for (const [id, input] of [['baseline', values['baseline-dist']], ['stage-i', values['stage-i-dist']]]) {
+  if (!input) continue;
+  const baseline = resolve(input);
   const baselineManifest = JSON.parse(await readFile(resolve(baseline, 'bench-manifest.json')));
   assert.equal(
     baselineManifest.fixture,
     manifest.fixture,
     'Baseline must use the same arena fixture',
   );
-  variants.unshift({ id: 'baseline', dist: baseline, manifest: baselineManifest });
+  variants.unshift({ id, dist: baseline, manifest: baselineManifest, control: true });
 }
 const contentTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const server = createServer(async (req, res) => {
@@ -124,6 +127,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 let browser;
 const results = [];
+const dungeonHashes = new Map();
 try {
   browser = await engine.launch({
     channel: values.channel,
@@ -150,12 +154,18 @@ try {
     softwareRequested: Boolean(values.software),
     headed: Boolean(values.headed),
     allocationSampling: Boolean(values.allocations),
+    cpuProfiling: Boolean(values['cpu-profile']),
+    heapProbeSeconds: heapProbe,
     recording: Boolean(videoDir),
   };
   await mkdir(dirname(output), { recursive: true });
   for (let block = 0; block < blocks; block++) {
-    for (const [index, query] of cases.entries()) {
-      const order = (block + index) % 2 ? [...variants].reverse() : variants;
+    const orderOfCases = [...cases.entries()];
+    if (block % 2) orderOfCases.reverse();
+    for (const [index, query] of orderOfCases) {
+      const comparable = variants.filter(variant => variant.id !== 'stage-i' || (query.get('animation') ?? 'full') === 'full');
+      const shift = (block + index) % comparable.length;
+      const order = comparable.slice(shift).concat(comparable.slice(0, shift));
       const resolution = Number(query.get('resolution') ?? 720);
       for (const variant of order) {
         const viewport = { width: Math.round((resolution * 16) / 9), height: resolution };
@@ -166,13 +176,19 @@ try {
           }),
         });
         const recording = page.video();
+        let progress, heapTimer;
         const errors = [];
         page.on('pageerror', (error) => {
           errors.push(error.message);
           console.error(error.stack ?? error.message);
         });
         try {
-          await page.goto(`${origin}/${variant.id}/scalability.html?${query}`);
+          const route = new URLSearchParams(query);
+          if (variant.control) {
+            route.set('rigs', 'objects');
+            route.set('clock', 'coupled');
+          }
+          await page.goto(`${origin}/${variant.id}/scalability.html?${route}`);
           await page.waitForFunction(
             () => window.pathOfBydloScalability?.ready || window.pathOfBydloScalabilityError,
             null,
@@ -180,9 +196,40 @@ try {
           );
           assert.deepEqual(errors, []);
           const seconds = Number(query.get('seconds') ?? 30);
+          if (seconds >= 300) progress = setInterval(async () => {
+            try {
+              const checkpoint = await page.evaluate(() => window.pathOfBydloScalability.checkpoint);
+              if (!checkpoint) return;
+              await writeFile(`${output}.checkpoint.json`, JSON.stringify(checkpoint, null, 2));
+              console.log(`endurance ${variant.id} ${(checkpoint.elapsedMs / 1000).toFixed(0)}s · ${checkpoint.simulatedTicks} ticks`);
+            } catch (error) {
+              if (!page.isClosed()) console.warn(String(error));
+            }
+          }, 60_000);
           const cdp =
             values.browser === 'chromium' ? await page.context().newCDPSession(page) : null;
           const heapAtStart = cdp ? await cdp.send('Runtime.getHeapUsage') : null;
+          const retainedHeap = [];
+          let heapMeasurement = Promise.resolve();
+          let heapError;
+          const collectHeap = (phase) => {
+            heapMeasurement = heapMeasurement.then(async () => {
+              if (heapError) return;
+              const before = await cdp.send('Runtime.getHeapUsage');
+              await cdp.send('HeapProfiler.collectGarbage');
+              const after = await cdp.send('Runtime.getHeapUsage');
+              retainedHeap.push({ phase, before, after });
+            }).catch(error => { heapError = error; });
+          };
+          if (heapProbe) {
+            const start = performance.now();
+            collectHeap('start');
+            heapTimer = setInterval(() => collectHeap(Math.round((performance.now() - start) / 1000)), heapProbe * 1000);
+          }
+          if (values['cpu-profile']) {
+            await cdp.send('Profiler.enable');
+            await cdp.send('Profiler.start');
+          }
           if (values.allocations)
             await cdp.send('HeapProfiler.startSampling', {
               samplingInterval: 32768,
@@ -203,6 +250,16 @@ try {
           ]);
           const result = await page.evaluate(() => window.pathOfBydloScalability.result);
           const heapAfterDispose = cdp ? await cdp.send('Runtime.getHeapUsage') : null;
+          if (heapProbe) {
+            clearInterval(heapTimer);
+            collectHeap('disposed');
+            await heapMeasurement;
+            if (heapError) throw heapError;
+          }
+          if (values['cpu-profile']) {
+            const { profile } = await cdp.send('Profiler.stop');
+            await writeFile(`${output}.${block}.${index}.${variant.id}.cpuprofile`, JSON.stringify(profile));
+          }
           if (values.allocations) {
             const { profile } = await cdp.send('HeapProfiler.stopSampling');
             result.sampledAllocationBytes = profile.samples.reduce(
@@ -217,9 +274,16 @@ try {
           await cdp?.detach();
           assert.deepEqual(errors, []);
           assert.equal(result.peakEnemies, result.config.enemies);
+          const dungeonHash = dungeonHashes.get(index);
+          if (dungeonHash === undefined) dungeonHashes.set(index, result.dungeonHash);
+          else assert.equal(result.dungeonHash, dungeonHash, 'Paired trials must have the same gameplay identity');
           assert.deepEqual(result.size, [Math.round((resolution * 16) / 9), resolution]);
           assert.deepEqual(result.cleanup, { meshes: 0, materials: 0, liveInstances: 0 });
           assert.ok(result.frame.samples > 0 && result.simulatedTicks > 0);
+          if (result.enduranceDurability) {
+            assert.equal(result.outcome, null, 'Combat ended early during the endurance workload');
+            assert.ok(result.elapsedMs >= seconds * 1000, 'Endurance workload ended before its time window');
+          }
           const videoFile = videoDir
             ? resolve(videoDir, `${variant.id}-case-${index + 1}-block-${block + 1}.webm`)
             : null;
@@ -227,7 +291,9 @@ try {
             await page.evaluate(
               ({ variant, result }) => {
                 const label = document.querySelector('output');
-                label.value = `${variant} · ${result.config.enemies} mobs · first frame ${result.navToFirstFrameMs.toFixed(0)} ms · frame p95 ${result.frame.p95.toFixed(1)} ms · tick p95 ${result.simulation.p95.toFixed(2)} ms`;
+                const stage = { baseline: 'Stage II', candidate: 'Stage III', 'stage-i': 'Stage I' }[variant];
+                const inputMs = result.inputToRenderSubmission.p95;
+                label.value = `${stage} · ${result.config.enemies} mobs · first frame ${result.navToFirstFrameMs.toFixed(0)} ms · frame p95 ${result.frame.p95.toFixed(1)} ms · ${result.simulatedTicks} ticks, ${result.skippedTicks} skipped${inputMs === null ? '' : ` · input p95 ${inputMs.toFixed(0)} ms`}`;
               },
               { variant: variant.id, result },
             );
@@ -243,6 +309,7 @@ try {
             ...result,
             heapAtStart,
             heapAfterDispose,
+            ...(heapProbe && { retainedHeap }),
             ...(videoFile && { videoFile }),
           });
           await writeFile(
@@ -264,6 +331,8 @@ try {
           if (errors.length) console.error(errors.join('\n'));
           throw error;
         } finally {
+          clearInterval(progress);
+          clearInterval(heapTimer);
           await page.close();
         }
       }

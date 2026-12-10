@@ -1,9 +1,11 @@
 import { Scene } from '@babylonjs/core/scene.js';
 import { EngineStore } from '@babylonjs/core/Engines/engineStore.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Ray } from '@babylonjs/core/Culling/ray.js';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { CONTENT_CATALOG, CRYPT_OF_ASHES } from '@arpg/game-content';
 import { defaultBuildFor, resolveBuild, type CombatCommand } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
@@ -148,6 +150,29 @@ function dispose() {
   sim = undefined;
   return result;
 }
+function verifyPackedActor() {
+  check(renderer && sim, 'Game renderer or simulation missing');
+  const original = sim.getSnapshot();
+  const actor = original.entities.find(entity => entity.kind === 'mob');
+  check(actor, 'Expected a mob with the jaw socket');
+  const { x, z } = actor.pose.position;
+  renderer.pushSnapshot({ ...original, entities: [actor] });
+  renderer.render(true);
+  check(renderer.stats().packedRigs === 1, 'Default renderer must select the packed mob');
+  const prop = new TransformNode('packed-jaw-prop', renderer.scene);
+  renderer.attachCharacter(actor.id, 'jaw', prop);
+  renderer.render(true);
+  check(prop.parent && prop.getAbsolutePosition().y > dungeon.floorY, 'Packed jaw attachment did not follow its socket');
+  const picked = renderer.pickCharacter(new Ray(new Vector3(x, dungeon.floorY + 8, z), Vector3.Down(), 9));
+  check(picked === actor.id, 'Packed thin-instance picking did not return the simulation actor');
+  renderer.pushSnapshot({ ...original, entities: [] });
+  renderer.render(true);
+  check(prop.isDisposed(), 'Removing the actor leaked its socket attachment');
+  check(renderer.stats().packedRigs === 0, 'Removing the actor left an active packed slot');
+  renderer.pushSnapshot(original);
+  renderer.render(true);
+  return { picked, removed: true };
+}
 function verifyPublicCharacterContracts() {
   check(renderer, 'Renderer missing');
   const scene = new Scene(renderer.engine),
@@ -266,6 +291,7 @@ const hooks = {
   start,
   dispose,
   diagnostics,
+  verifyPackedActor,
   verifyPublicCharacterContracts,
   verifyForms,
   pixels,

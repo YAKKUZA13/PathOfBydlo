@@ -49,6 +49,7 @@ const MAX_FUTURE_TICKS = 600;
 
 export class Simulation {
   private readonly world: SimWorld;
+  private readonly commandTickLimit: Tick;
   private lastTick: Tick = 0;
   private disposed = false;
   private readonly stepHistory: number[] = [];
@@ -56,6 +57,10 @@ export class Simulation {
   private hitChecksPerTick = 0;
 
   constructor(setup: SimulationSetup) {
+    this.commandTickLimit = setup.commandTickLimit ?? 60 * 60 * 30;
+    if (!Number.isSafeInteger(this.commandTickLimit) || this.commandTickLimit < 0) {
+      throw new RangeError('Invalid simulation command tick limit');
+    }
     this.world = createWorld(setup);
     populateResidentGroups(this.world);
   }
@@ -73,7 +78,7 @@ export class Simulation {
     if (!command || typeof command !== 'object' || typeof command.kind !== 'string') return;
     if (typeof command.actorId !== 'string' || command.actorId.length > 64) return;
     const tick = command.tick;
-    if (!Number.isInteger(tick) || tick < 0 || tick > 60 * 60 * 30) return;
+    if (!Number.isInteger(tick) || tick < 0 || tick > this.commandTickLimit) return;
     if (tick < this.world.tick || tick > this.world.tick + MAX_FUTURE_TICKS) return;
     if (this.world.commands.length >= MAX_QUEUED_COMMANDS) return;
     this.world.commandSequence += 1;

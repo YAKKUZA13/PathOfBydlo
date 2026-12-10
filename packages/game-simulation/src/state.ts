@@ -46,6 +46,8 @@ export interface SimulationSetup {
   readonly dungeon: CompiledDungeon;
   readonly build: ResolvedBuild;
   readonly rulesetVersion: string;
+  /** Trusted host limit for recorded long-running sessions. */
+  readonly commandTickLimit?: Tick;
 }
 
 export interface ActiveActionState {

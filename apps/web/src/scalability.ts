@@ -9,12 +9,17 @@ import {
   hashData,
   resolveBuild,
   SIM_HZ,
+  type CombatCommand,
+  type CombatEvent,
   type CompiledDungeon,
   type EntitySnapshot,
+  type FrameSnapshot,
   type Vec2,
 } from '@arpg/game-domain';
-import { Simulation } from '@arpg/game-simulation';
+import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
 import { buildVoxelMeshGreedy, type Voxel } from '@voxkera/voxel-babylon';
+import { createLocalSimulation } from './local-simulation';
+import type { SimulationFrame } from './simulation-worker';
 
 const query = new URLSearchParams(location.search);
 function choice<T extends string | number>(key: string, values: readonly T[], fallback: T): T {
@@ -36,15 +41,23 @@ const config = {
   seconds: choice('seconds', [3, 10, 30, 300, 1800, 3600], 30),
   budgetHz: choice('budgetHz', [60, 120, 144, 240], 60),
   backend: choice('backend', ['babylon'], 'babylon'),
+  rigs: choice('rigs', ['objects', 'packed'], 'packed'),
+  clock: choice('clock', ['coupled', 'worker'], 'worker'),
+  characterShadows: choice('characterShadows', ['on', 'off'], 'on'),
+  durability: choice('durability', ['standard', 'stress'], 'standard'),
 };
 const seed = 1348;
+const endurance = config.seconds >= 300 || config.durability === 'stress';
 const warmupMs = 2000;
 const bootAt = performance.now();
 const output = document.querySelector('output')!;
 const canvas = document.querySelector('canvas')!;
+// Rendering package updates must not change the simulation's seeded workload.
+const combatIdentity = hashData({ ...CONTENT_CATALOG, assetManifestHash: undefined, catalogHash: undefined });
+const catalog = { ...CONTENT_CATALOG, catalogHash: combatIdentity };
 
 function createArena(): CompiledDungeon {
-  const crypt = compileDungeon(HOLLOW_VESTIBULE, CONTENT_CATALOG);
+  const crypt = compileDungeon(HOLLOW_VESTIBULE, catalog);
   const positions: Vec2[][] = crypt.encounters.map(() => []);
   const visible = Math.ceil((config.enemies * config.visible) / 100);
   const columns = Math.ceil(Math.sqrt(visible));
@@ -69,26 +82,32 @@ function createArena(): CompiledDungeon {
       optionalSpawnZoneIds: [],
       floorSections: [{ kind: 'court', x: -4, z: 0, width: 48, depth: 24 }],
     },
-    dungeonRevisionHash: hashData({ arena: crypt.dungeonRevisionHash, positions }),
+    dungeonRevisionHash: hashData({ arena: crypt.dungeonRevisionHash, positions, ...(endurance ? { endurance } : {}) }),
     encounters: crypt.encounters.map((entry, i) => ({
       ...entry,
       count: positions[i]!.length,
       initialPositions: positions[i]!,
       damageMultiplier: 0.001,
+      healthMultiplier: endurance ? entry.healthMultiplier * 1000 : entry.healthMultiplier,
     })),
   };
 }
 
 const dungeon = createArena();
-const build = resolveBuild(CONTENT_CATALOG, defaultBuildFor(CONTENT_CATALOG, 'witch'));
-const simulation = new Simulation({
+const standardBuild = resolveBuild(catalog, defaultBuildFor(catalog, 'witch'));
+const build = endurance
+  ? { ...standardBuild, stats: { ...standardBuild.stats, maxHp: 1_000_000_000 } }
+  : standardBuild;
+const setup: SimulationSetup = {
   runId: 'scalability',
   seed,
-  catalog: CONTENT_CATALOG,
+  catalog,
   dungeon,
   rulesetVersion: CONTENT_CATALOG.combatRulesetVersion,
+  commandTickLimit: Math.max(60 * 60 * 30, (config.seconds + 60) * SIM_HZ),
   build,
-});
+};
+const simulation = config.clock === 'coupled' ? new Simulation(setup) : undefined;
 const rendererOptions = {
   canvas,
   dungeon,
@@ -96,6 +115,8 @@ const rendererOptions = {
   characterRecipes: CHARACTER_RECIPES,
   basicSkillId: build.basicSkillId,
   diagnostics: true,
+  characterBackend: config.rigs,
+  characterShadows: config.characterShadows === 'on',
   animationRateHz:
     config.animation === 'full'
       ? undefined
@@ -182,6 +203,7 @@ let nextHud = last,
   nextHeap = last,
   nextEffectTick = 0,
   nextInput: number | null = null;
+let nextTerrainTick = 30;
 let observedInput = false,
   firstFrame: number | null = null,
   simulatedTicks = 0,
@@ -192,49 +214,38 @@ let submittedIndices = 0,
   peakEnemies = 0,
   commandDirection = 1;
 const budgets = [60, 120, 144, 240].map((hz) => ({ hz, over: 0 }));
+let workerFrame: SimulationFrame | undefined;
+let lastPublishedTick = -1;
+const workerLateness: number[] = [];
+const renderPhases = { rigsMs: [] as number[], effectsMs: [] as number[], uploadMs: [] as number[], sceneMs: [] as number[] };
+const worker = simulation ? undefined : createLocalSimulation(setup, frame => { workerFrame = frame; },
+  error => { throw error; }, { basicSkill: build.basicSkillId });
+if (worker) {
+  workerFrame = await worker.initial;
+  worker.setPaused(false);
+}
 function handleInput(event: KeyboardEvent) {
   if (!event.isTrusted || event.repeat || event.code !== 'Space') return;
   nextInput = event.timeStamp;
   observedInput = false;
   commandDirection *= -1;
-  simulation.enqueue({
+  const command: CombatCommand = {
     kind: 'move',
     actorId: 'player',
-    tick: simulation.currentTick,
+    tick: worker?.currentTick ?? simulation!.currentTick,
     dir: { x: 0, z: commandDirection },
-  });
+  };
+  if (worker) worker.enqueue([command]);
+  else simulation!.enqueue(command);
 }
 window.addEventListener('keydown', handleInput);
 
-const state: { ready: boolean; result: unknown } = { ready: false, result: null };
+const state: { ready: boolean; result: unknown; checkpoint?: unknown } = { ready: false, result: null };
 Object.assign(window, { pathOfBydloScalability: state });
 let previousPlayerZ: number | undefined;
-renderer.engine.runRenderLoop(() => {
-  const now = performance.now();
-  const measuring = now >= startAt;
-  let steps = 0;
-  while (now >= nextTick && steps < 4) {
-    const tick = simulation.currentTick;
-    if (tick % 120 === 0 && nextInput === null) {
-      simulation.enqueue({
-        kind: 'move',
-        tick,
-        actorId: 'player',
-        dir: { x: 0, z: tick % 240 === 0 ? 0.22 : -0.22 },
-      });
-      simulation.enqueue({
-        kind: 'action-start',
-        tick,
-        actorId: 'player',
-        actionId: build.basicSkillId,
-      });
-    }
-    const stepAt = performance.now();
-    const frame = simulation.step({ checksum: false });
-    if (measuring) {
-      simulations.push(performance.now() - stepAt);
-      simulatedTicks++;
-    }
+let outcome: FrameSnapshot['outcome'] = null;
+function present(frame: { snapshot: FrameSnapshot; events: readonly CombatEvent[] }, tick: number, measuring: boolean) {
+    outcome = frame.snapshot.outcome;
     const syncAt = performance.now();
     renderer.pushSnapshot(frame.snapshot);
     if (measuring) snapshots.push(performance.now() - syncAt);
@@ -265,9 +276,10 @@ renderer.engine.runRenderLoop(() => {
         })),
       );
     }
-    if (terrainPatchCount && tick > 0 && tick % 30 === 0) {
+    while (terrainPatchCount && tick >= nextTerrainTick) {
       const editAt = performance.now();
-      editPatches(tick / 30);
+      editPatches(nextTerrainTick / 30);
+      nextTerrainTick += 30;
       if (measuring) terrain.push(performance.now() - editAt);
     }
     peakEnemies = Math.max(
@@ -284,12 +296,50 @@ renderer.engine.runRenderLoop(() => {
     )
       observedInput = true;
     previousPlayerZ = playerZ;
-    steps++;
-    nextTick += 1000 / SIM_HZ;
-  }
-  if (now >= nextTick) {
-    if (measuring) skippedTicks += Math.floor(((now - nextTick) * SIM_HZ) / 1000) + 1;
-    nextTick = now + 1000 / SIM_HZ;
+}
+renderer.engine.runRenderLoop(() => {
+  const now = performance.now();
+  const measuring = now >= startAt;
+  if (simulation) {
+    let steps = 0;
+    while (now >= nextTick && steps < 4) {
+      const tick = simulation.currentTick;
+      if (tick % 120 === 0 && nextInput === null) {
+        simulation.enqueue({ kind: 'move', tick, actorId: 'player', dir: { x: 0, z: tick % 240 === 0 ? .22 : -.22 } });
+        simulation.enqueue({ kind: 'action-start', tick, actorId: 'player', actionId: build.basicSkillId });
+      }
+      const stepAt = performance.now();
+      const frame = simulation.step({ checksum: false });
+      if (measuring) {
+        simulations.push(performance.now() - stepAt);
+        simulatedTicks++;
+      }
+      present(frame, tick, measuring);
+      steps++;
+      nextTick += 1000 / SIM_HZ;
+    }
+    if (now >= nextTick) {
+      if (measuring) skippedTicks += Math.floor(((now - nextTick) * SIM_HZ) / 1000) + 1;
+      nextTick = now + 1000 / SIM_HZ;
+    }
+  } else {
+    if (workerFrame) {
+      if (workerFrame.snapshot.tick !== lastPublishedTick || workerFrame.events.length) {
+        present(workerFrame, workerFrame.snapshot.tick, measuring);
+        lastPublishedTick = workerFrame.snapshot.tick;
+      }
+      if (measuring) {
+        workerLateness.push(workerFrame.latenessMs);
+        for (const step of workerFrame.steps) {
+          const at = step.at - performance.timeOrigin;
+          if (at < startAt || at >= startAt + config.seconds * 1000) continue;
+          simulations.push(step.ms);
+          simulatedTicks++;
+        }
+      }
+      workerFrame = undefined;
+    }
+    worker?.pull();
   }
   renderer.render();
   if (firstFrame === null && sceneCounters.drawCallsCounter.current > 0) {
@@ -305,6 +355,11 @@ renderer.engine.runRenderLoop(() => {
     dropped += Math.max(0, Math.round((delta * config.budgetHz) / 1000) - 1);
     if (stats.renderCpuMs !== null) cpu.push(stats.renderCpuMs);
     if (stats.gpuFrameMs !== null) gpu.push(stats.gpuFrameMs);
+    if (stats.renderPhases) {
+      for (const key of Object.keys(renderPhases) as (keyof typeof renderPhases)[]) {
+        renderPhases[key].push(stats.renderPhases[key]);
+      }
+    }
     drawCalls = Math.max(drawCalls, sceneCounters.drawCallsCounter.current);
     submittedIndices = Math.max(submittedIndices, renderer.scene.getActiveIndices());
     if (observedInput && nextInput !== null) {
@@ -322,19 +377,24 @@ renderer.engine.runRenderLoop(() => {
     nextHud = now + 250;
     output.value = `${stats.rigs} rigs · ${stats.fps.toFixed(1)} FPS · CPU ${stats.renderCpuMs?.toFixed(1)} ms · GPU ${stats.gpuFrameMs?.toFixed(1) ?? 'unavailable'} ms`;
     state.ready = measuring;
+    if (measuring && endurance) {
+      state.checkpoint = { elapsedMs: now - startAt, simulatedTicks, skippedTicks, frames: frames.length,
+        heap: heap.at(-1), stats };
+    }
   }
-  if (now < startAt + config.seconds * 1000) return;
+  if (now < startAt + config.seconds * 1000 && !(outcome && endurance)) return;
   renderer.engine.stopRenderLoop();
   const hardware = renderer.engine.getGlInfo();
   const size = [renderer.engine.getRenderWidth(), renderer.engine.getRenderHeight()];
   const elapsedMs = now - startAt;
-  const simulationTick = simulation.currentTick;
+  const simulationTick = worker?.currentTick ?? simulation!.currentTick;
   const peakFrameStats = { drawCalls, estimatedTriangles: submittedIndices / 3 };
   window.removeEventListener('keydown', handleInput);
   sceneCounters.dispose();
   props.dispose();
   renderer.dispose();
-  simulation.dispose();
+  simulation?.dispose();
+  worker?.dispose();
   state.result = {
     config,
     seed,
@@ -347,6 +407,10 @@ renderer.engine.runRenderLoop(() => {
     simulatedTicks,
     simulationTick,
     skippedTicks,
+    outcome,
+    enduranceDurability: endurance,
+    workerLateness: metrics(workerLateness),
+    renderPhases: Object.fromEntries(Object.entries(renderPhases).map(([name, values]) => [name, metrics(values)])),
     peakEnemies,
     frame: metrics(frames),
     cpu: metrics(cpu),
