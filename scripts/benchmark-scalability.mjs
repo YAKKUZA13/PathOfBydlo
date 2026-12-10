@@ -23,6 +23,7 @@ const { values } = parseArgs({
     software: { type: 'boolean' },
     allocations: { type: 'boolean' },
     output: { type: 'string', default: 'artifacts/scalability/results.json' },
+    'video-dir': { type: 'string' },
     'build-only': { type: 'boolean' },
     'baseline-dist': { type: 'string' },
   },
@@ -43,6 +44,7 @@ const cases = (
   values.case ?? ['enemies=25,seconds=30', 'enemies=100,seconds=30', 'enemies=300,seconds=30']
 ).map((raw) => new URLSearchParams(raw.replaceAll(',', '&')));
 const output = resolve(values.output);
+const videoDir = values['video-dir'] ? resolve(values['video-dir']) : null;
 const dist = resolve(app, 'dist-scalability');
 const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const manifest = {
@@ -148,6 +150,7 @@ try {
     softwareRequested: Boolean(values.software),
     headed: Boolean(values.headed),
     allocationSampling: Boolean(values.allocations),
+    recording: Boolean(videoDir),
   };
   await mkdir(dirname(output), { recursive: true });
   for (let block = 0; block < blocks; block++) {
@@ -155,9 +158,14 @@ try {
       const order = (block + index) % 2 ? [...variants].reverse() : variants;
       const resolution = Number(query.get('resolution') ?? 720);
       for (const variant of order) {
+        const viewport = { width: Math.round((resolution * 16) / 9), height: resolution };
         const page = await browser.newPage({
-          viewport: { width: Math.round((resolution * 16) / 9), height: resolution },
+          viewport,
+          ...(videoDir && {
+            recordVideo: { dir: resolve(videoDir, 'raw'), size: { width: 1280, height: 720 } },
+          }),
         });
+        const recording = page.video();
         const errors = [];
         page.on('pageerror', (error) => {
           errors.push(error.message);
@@ -212,6 +220,22 @@ try {
           assert.deepEqual(result.size, [Math.round((resolution * 16) / 9), resolution]);
           assert.deepEqual(result.cleanup, { meshes: 0, materials: 0, liveInstances: 0 });
           assert.ok(result.frame.samples > 0 && result.simulatedTicks > 0);
+          const videoFile = videoDir
+            ? resolve(videoDir, `${variant.id}-case-${index + 1}-block-${block + 1}.webm`)
+            : null;
+          if (recording && videoFile) {
+            await page.evaluate(
+              ({ variant, result }) => {
+                const label = document.querySelector('output');
+                label.value = `${variant} · ${result.config.enemies} mobs · first frame ${result.navToFirstFrameMs.toFixed(0)} ms · frame p95 ${result.frame.p95.toFixed(1)} ms · tick p95 ${result.simulation.p95.toFixed(2)} ms`;
+              },
+              { variant: variant.id, result },
+            );
+            await page.waitForTimeout(2200);
+            await page.close();
+            await recording.saveAs(videoFile);
+            await recording.delete();
+          }
           results.push({
             block,
             case: index,
@@ -219,6 +243,7 @@ try {
             ...result,
             heapAtStart,
             heapAfterDispose,
+            ...(videoFile && { videoFile }),
           });
           await writeFile(
             output,
