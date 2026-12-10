@@ -1,8 +1,6 @@
 ﻿import {
   hasLineOfSight,
   type MobDefinitionV1,
-  type PerceptionSnapshot,
-  type ThreatZone,
   type Vec2,
 } from '@arpg/game-domain';
 import { getBoss, getPlayer, isAlive, type EntityState, type SimWorld } from './state';
@@ -12,63 +10,15 @@ import { getSkillFor, validTargets } from './combat';
 
 const DECISION_JITTER = 3;
 
-function buildPerception(world: SimWorld, entity: EntityState): PerceptionSnapshot {
-  const player = getPlayer(world);
-  const targetAlive = isAlive(player);
-  const dx = player.x - entity.x;
-  const dz = player.z - entity.z;
-  const distance = Math.hypot(dx, dz);
-  const threats: ThreatZone[] = [];
-  for (const zoneEntity of world.entities.values()) {
-    const zone = zoneEntity.zone;
-    if (!zone || !zone.danger) continue;
-    if (zoneEntity.faction === entity.faction) continue;
-    if (zone.remainingTicks <= 0) continue;
-    threats.push({
-      id: zoneEntity.id,
-      center: { x: zoneEntity.x, z: zoneEntity.z },
-      radius: zone.radius,
-      endTick: world.tick + zone.remainingTicks,
-      avoidance: zone.avoidance,
-    });
-  }
-  const cooldowns: Record<string, number> = {};
-  for (const [skillId, ready] of entity.cooldowns) {
-    cooldowns[skillId] = Math.max(0, ready - world.tick);
-  }
-  return {
-    tick: world.tick,
-    selfId: entity.id,
-    selfPosition: { x: entity.x, z: entity.z },
-    selfHpPct: entity.maxHp > 0 ? entity.hp / entity.maxHp : 0,
-    targetId: targetAlive ? player.id : null,
-    targetPosition: targetAlive ? { x: player.x, z: player.z } : null,
-    distanceToTarget: targetAlive ? distance : Infinity,
-    hasLineOfSight: targetAlive
-      ? hasLineOfSight({ x: entity.x, z: entity.z }, { x: player.x, z: player.z }, world.obstacles)
-      : false,
-    threats,
-    cooldowns,
-    lastDamageTick: entity.lastDamageTick,
-    allyCount: [...world.entities.values()].filter(
-      (e) => e.kind === 'mob' && !e.dead && e.faction === entity.faction,
-    ).length,
-    arena:
-      entity.kind === 'boss'
-        ? { center: { x: world.arena.x, z: world.arena.z }, radius: world.arena.radius }
-        : null,
-  };
-}
-
-function threatEscapeDirection(perception: PerceptionSnapshot, entity: EntityState): Vec2 | null {
-  for (const threat of perception.threats) {
-    const dist = Math.hypot(entity.x - threat.center.x, entity.z - threat.center.z);
-    if (dist > threat.radius + entity.radius + 0.5) continue;
-    const dx = entity.x - threat.center.x;
-    const dz = entity.z - threat.center.z;
-    const len = Math.hypot(dx, dz);
-    if (len < 1e-5) return { x: 1, z: 0 };
-    return { x: dx / len, z: dz / len };
+function threatEscapeDirection(zones: readonly EntityState[], entity: EntityState): Vec2 | null {
+  for (const threat of zones) {
+    if (threat.faction === entity.faction) continue;
+    const dx = entity.x - threat.x;
+    const dz = entity.z - threat.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > threat.zone!.radius + entity.radius + 0.5) continue;
+    if (distance < 1e-5) return { x: 1, z: 0 };
+    return { x: dx / distance, z: dz / distance };
   }
   return null;
 }
@@ -86,34 +36,39 @@ function moveDirectionFor(world: SimWorld, entity: EntityState, desired: Vec2): 
 }
 
 export function updateAi(world: SimWorld): void {
-  for (const entity of [...world.entities.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+  const entities = [...world.entities.values()];
+  const activeZones = entities.filter(entity => entity.zone?.danger && entity.zone.remainingTicks > 0);
+  for (const entity of entities.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (entity.dead || entity.removed) continue;
-    if (entity.kind === 'mob') updateMobAi(world, entity);
+    if (entity.kind === 'mob') updateMobAi(world, entity, activeZones);
     else if (entity.kind === 'boss') updateBossAi(world, entity);
     else if (entity.kind === 'summon') updateSummonAi(world, entity);
   }
 }
 
-function updateMobAi(world: SimWorld, entity: EntityState): void {
+function updateMobAi(world: SimWorld, entity: EntityState, activeZones: readonly EntityState[]): void {
   if (!entity.ai) return;
   const ai = entity.ai;
-  const perception = buildPerception(world, entity);
   const mob = world.catalog.mobs[entity.archetypeId];
   if (!mob) return;
+  const player = getPlayer(world);
+  const distance = Math.hypot(player.x - entity.x, player.z - entity.z);
 
-  if (!perception.targetPosition || perception.distanceToTarget > mob.ai.disengageRadius) {
+  if (!isAlive(player) || distance > mob.ai.disengageRadius) {
     ai.attackTargetId = null;
     ai.intent = { kind: 'idle' };
     entity.moveIntent = { x: 0, z: 0 };
     return;
   }
   const exploration = world.dungeon.exploration;
+  let visible: boolean | undefined;
   if (exploration) {
+    visible = hasLineOfSight(entity, player, world.obstacles);
     const noticeDistance = Math.min(exploration.noticeDistance, mob.ai.aggroRadius);
-    const recentlyHit = world.tick - perception.lastDamageTick <= mob.ai.decisionIntervalTicks;
-    if (perception.hasLineOfSight && (perception.distanceToTarget <= noticeDistance || recentlyHit))
+    const recentlyHit = world.tick - entity.lastDamageTick <= mob.ai.decisionIntervalTicks;
+    if (visible && (distance <= noticeDistance || recentlyHit))
       ai.attackTargetId = world.playerId;
-    if (!perception.hasLineOfSight || !ai.attackTargetId) {
+    if (!visible || !ai.attackTargetId) {
       ai.intent = { kind: 'idle' };
       entity.moveIntent = { x: 0, z: 0 };
       return;
@@ -122,8 +77,7 @@ function updateMobAi(world: SimWorld, entity: EntityState): void {
   if (world.tick < ai.nextDecisionTick) return;
   ai.nextDecisionTick = world.tick + mob.ai.decisionIntervalTicks + world.rng.int(DECISION_JITTER);
 
-  const player = getPlayer(world);
-  const escape = threatEscapeDirection(perception, entity);
+  const escape = threatEscapeDirection(activeZones, entity);
   if (escape && mob.ai.enabledDecisions.includes('dodge')) {
     const dir = moveDirectionFor(world, entity, escape);
     entity.moveIntent = dir;
@@ -136,7 +90,7 @@ function updateMobAi(world: SimWorld, entity: EntityState): void {
   setAimAt(entity, target);
 
   if (mob.role === 'melee') {
-    if (perception.distanceToTarget > mob.ai.preferredRange.max + 0.6) {
+    if (distance > mob.ai.preferredRange.max + 0.6) {
       let desired = { x: target.x - entity.x, z: target.z - entity.z };
       const len = Math.hypot(desired.x, desired.z) || 1;
       desired = { x: desired.x / len, z: desired.z / len };
@@ -177,13 +131,13 @@ function updateMobAi(world: SimWorld, entity: EntityState): void {
   const dz = entity.z - target.z;
   const awayLen = Math.hypot(dx, dz) || 1;
   const away = { x: dx / awayLen, z: dz / awayLen };
-  if (perception.distanceToTarget < mob.ai.preferredRange.min - 0.4) {
+  if (distance < mob.ai.preferredRange.min - 0.4) {
     const dir = moveDirectionFor(world, entity, away);
     entity.moveIntent = dir;
     ai.intent = { kind: 'move', dir, targetX: target.x, targetZ: target.z };
     return;
   }
-  if (perception.distanceToTarget > mob.ai.preferredRange.max + 0.8) {
+  if (distance > mob.ai.preferredRange.max + 0.8) {
     const toward = { x: -away.x, z: -away.z };
     const dir = moveDirectionFor(world, entity, toward);
     entity.moveIntent = dir;
@@ -194,9 +148,9 @@ function updateMobAi(world: SimWorld, entity: EntityState): void {
   if (
     skillId &&
     !entity.action &&
-    perception.hasLineOfSight &&
+    (visible ?? hasLineOfSight(entity, player, world.obstacles)) &&
     world.tick >= (entity.cooldowns.get(skillId) ?? 0) &&
-    Math.abs(perception.distanceToTarget - desiredRange) < 5
+    Math.abs(distance - desiredRange) < 5
   ) {
     ai.intent = { kind: 'attack', abilityId: skillId, skillId };
     startAction(world, entity, skillId);
