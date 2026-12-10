@@ -12,6 +12,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@voxkera/engine-terrain": "file:../../vendor/voxkera/voxkera-engine-terrain-0.1.0-3998410ad2ba1ed7.tgz"
+    "@voxkera/engine-terrain": "file:../../vendor/voxkera/voxkera-engine-terrain-0.2.0-1dc2d71ae6aef516.tgz"
   }
 }

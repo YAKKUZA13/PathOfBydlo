@@ -24,6 +24,12 @@
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 const TOKEN_KEY = 'arpg.token';
+type ContentCatalog = import('@arpg/game-domain').ContentCatalog;
+const catalogCache = new Map<string, { value: ContentCatalog; bytes: number }>();
+const pendingCatalogs = new Map<string, Promise<ContentCatalog>>();
+const catalogBudget = 8 * 1024 * 1024;
+let catalogBytes = 0;
+let catalogGeneration = 0;
 
 let token: string | null = (() => {
   try {
@@ -34,6 +40,12 @@ let token: string | null = (() => {
 })();
 
 export function setToken(value: string | null): void {
+  if (value !== token) {
+    catalogGeneration++;
+    catalogCache.clear();
+    pendingCatalogs.clear();
+    catalogBytes = 0;
+  }
   token = value;
   try {
     if (value) localStorage.setItem(TOKEN_KEY, value);
@@ -93,6 +105,36 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return parsed as T;
 }
 
+function catalog(hash: string): Promise<ContentCatalog> {
+  const cached = catalogCache.get(hash);
+  if (cached) {
+    catalogCache.delete(hash);
+    catalogCache.set(hash, cached);
+    return Promise.resolve(cached.value);
+  }
+  const pending = pendingCatalogs.get(hash);
+  if (pending) return pending;
+  const generation = catalogGeneration;
+  const result = request<ContentCatalog>('GET', `/api/catalogs/${encodeURIComponent(hash)}`).then(value => {
+    if (value.catalogHash !== hash) throw new ApiError(502, 'CATALOG_HASH', 'Unexpected content catalog revision');
+    if (generation !== catalogGeneration) return value;
+    const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength;
+    if (bytes > catalogBudget) return value;
+    while (catalogCache.size >= 4 || catalogBytes + bytes > catalogBudget) {
+      const oldest = catalogCache.keys().next().value!;
+      catalogBytes -= catalogCache.get(oldest)!.bytes;
+      catalogCache.delete(oldest);
+    }
+    catalogCache.set(hash, { value, bytes });
+    catalogBytes += bytes;
+    return value;
+  }).finally(() => {
+    if (pendingCatalogs.get(hash) === result) pendingCatalogs.delete(hash);
+  });
+  pendingCatalogs.set(hash, result);
+  return result;
+}
+
 export const api = {
   health: () =>
     request<{ ok: boolean; demoAuth: boolean; catalogHash: string; combatRulesetVersion: string }>(
@@ -109,8 +151,7 @@ export const api = {
     request('PUT', '/api/hero/cosmetic', { cosmeticId }),
   saveBuild: (build: import('@arpg/game-domain').PlayerBuildV1) =>
     request<import('@arpg/game-domain').PlayerBuildV1>('PUT', '/api/hero/build', { build }),
-  catalog: (hash: string) =>
-    request<import('@arpg/game-domain').ContentCatalog>('GET', `/api/catalogs/${hash}`),
+  catalog,
   chains: () => request<import('@arpg/game-domain').AuthorChain[]>('GET', '/api/chains'),
   createChain: (title: string, dungeonIds: string[]) =>
     request('POST', '/api/chains', { title, dungeonIds }),

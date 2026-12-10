@@ -88,6 +88,7 @@ export interface GameRendererOptions {
   readonly reducedMotion?: boolean;
   readonly cosmeticId?: string;
   readonly basicSkillId?: string;
+  readonly assetPreparation?: { readonly playerCharacterId: string };
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
   readonly dungeon: CompiledDungeon;
@@ -137,6 +138,9 @@ interface TelegraphEntry {
  * never writes back into the simulation (COMBAT_SYSTEM В§15.3/В§15.4).
  */
 export class GameRenderer {
+  private readonly deferredCharacters: string[] = [];
+  private readonly attemptedCharacters = new Set<string>();
+  private idleCharacterTask: number | undefined;
   readonly engine: Engine;
   readonly scene: Scene;
   readonly camera: ArcRotateCamera;
@@ -237,13 +241,18 @@ export class GameRenderer {
       this.stage.fill.groundColor.set(0.12, 0.1, 0.16);
     }
     this.library = new CharacterLibrary(this.scene);
-    for (const [id, recipe] of Object.entries(options.characterRecipes)) {
-      try {
-        this.library.load(id, recipe);
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.warn(`[renderer] character '${id}' unavailable`, error);
-      }
+    if (options.assetPreparation) {
+      const { dungeon, catalog } = options;
+      const distance = (x: number, z: number) => Math.hypot(x - dungeon.spawn.x, z - dungeon.spawn.z);
+      const encounters = [...dungeon.encounters].sort((a, b) =>
+        distance(a.spawnZone.x, a.spawnZone.z) - distance(b.spawnZone.x, b.spawnZone.z));
+      const characters = encounters.map(({ mobId }) => catalog.mobs[mobId]?.characterId ?? mobId);
+      const [first, ...later] = new Set(characters);
+      this.prepareCharacter(options.assetPreparation.playerCharacterId);
+      if (first) this.prepareCharacter(first);
+      this.deferredCharacters.push(...new Set([...later, dungeon.boss.archetypeId]));
+    } else {
+      for (const id of Object.keys(options.characterRecipes)) this.prepareCharacter(id);
     }
     this.playerLight = this.stage.addPointLight(
       new Vector3(0, 2.2, 0),
@@ -592,6 +601,7 @@ export class GameRenderer {
           this.rigs.delete(entity.id);
         }
         if (!this.rigs.has(entity.id)) {
+          if (this.options.assetPreparation) this.prepareCharacter(characterId);
           const template = this.library.get(characterId);
           if (!template) continue;
           try {
@@ -687,6 +697,30 @@ export class GameRenderer {
     if (entity.kind === 'mob')
       return this.options.catalog.mobs[entity.archetypeId]?.characterId ?? entity.archetypeId;
     return entity.archetypeId;
+  }
+
+  private prepareCharacter(id: string): void {
+    if (this.attemptedCharacters.has(id) || !Object.hasOwn(this.options.characterRecipes, id)) return;
+    this.attemptedCharacters.add(id);
+    try {
+      this.library.load(id, this.options.characterRecipes[id]);
+    } catch (error) {
+      console.warn(`[renderer] character '${id}' unavailable`, error);
+    }
+  }
+
+  private prepareCharactersAtIdle(): void {
+    if (!this.deferredCharacters.length || this.idleCharacterTask !== undefined ||
+        typeof window.requestIdleCallback !== 'function') return;
+    const inBattle = () => this.current?.entities.some(entity =>
+      (entity.kind === 'mob' || entity.kind === 'boss') && entity.hp > 0);
+    if (!this.current || inBattle()) return;
+    this.idleCharacterTask = window.requestIdleCallback(deadline => {
+      this.idleCharacterTask = undefined;
+      if (this.disposed || deadline.timeRemaining() < 8 || inBattle()) return;
+      const id = this.deferredCharacters.shift();
+      if (id) this.prepareCharacter(id);
+    });
   }
 
   private projectileColor(entity: EntitySnapshot): Color3 {
@@ -1047,6 +1081,7 @@ export class GameRenderer {
     this.updateTelegraphs();
     this.vfxPeak = Math.max(this.vfxPeak, this.particles.length);
     this.scene.render();
+    this.prepareCharactersAtIdle();
     if (this.options.diagnostics) this.renderCpuMs = performance.now() - frameStarted;
   }
 
@@ -1344,6 +1379,7 @@ export class GameRenderer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.idleCharacterTask !== undefined) window.cancelIdleCallback(this.idleCharacterTask);
     this.disposedAssetCount =
       this.scene.meshes.length +
       this.scene.geometries.length +

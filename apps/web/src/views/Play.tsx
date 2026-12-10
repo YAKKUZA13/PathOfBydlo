@@ -269,6 +269,9 @@ export function PlayView({
           reducedMotion: prefs.reducedMotion,
           cosmeticId: saved?.equippedCosmetic,
           basicSkillId: resolved.basicSkillId,
+          assetPreparation: new URLSearchParams(location.hash.split('?')[1]).get('asset-policy') === 'hybrid'
+            ? { playerCharacterId: catalog.classes[resolved.classId]?.characterId ?? 'witch' }
+            : undefined,
         });
         rendererRef.current = renderer;
         const keyboard = new KeyboardMouseInput({
