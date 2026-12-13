@@ -43,6 +43,7 @@ const config = {
   backend: choice('backend', ['babylon'], 'babylon'),
   rigs: choice('rigs', ['objects', 'packed'], 'packed'),
   clock: choice('clock', ['coupled', 'worker'], 'worker'),
+  snapshotTransport: choice('snapshotTransport', ['clone', 'transfer', 'shared'], 'clone'),
   characterShadows: choice('characterShadows', ['on', 'off'], 'on'),
   durability: choice('durability', ['standard', 'stress'], 'standard'),
   bounds: choice('bounds', ['corners', 'affine'], 'corners'),
@@ -235,12 +236,18 @@ const budgets = [60, 120, 144, 240].map((hz) => ({ hz, over: 0 }));
 let workerFrame: SimulationFrame | undefined;
 let lastPublishedTick = -1;
 const workerLateness: number[] = [];
+const transportSamples = audit ? {
+  encode: [] as number[], enqueue: [] as number[], delivery: [] as number[], decode: [] as number[],
+  age: [] as number[], applyAge: [] as number[], binaryBytes: 0, transferredBackingBytes: 0,
+  sharedBytesWritten: 0, sharedBytesRead: 0, retainedBinaryBytes: null as number | null,
+  compactSamples: 0, skippedPublications: 0, dirtyRows: 0,
+} : undefined;
 const snapshotAgeMs: number[] = [], snapshotAgeTicks: number[] = [], enqueueToReceiveMs: number[] = [];
 let firstTransport: SimulationFrame['stageIvAudit'], lastTransport: SimulationFrame['stageIvAudit'];
 let renderedSnapshots = 0, coalescedTicks = 0, backlogTicksPeak = 0, appliedEvents = 0;
 const renderPhases = { rigsMs: [] as number[], effectsMs: [] as number[], uploadMs: [] as number[], sceneMs: [] as number[] };
 const worker = simulation ? undefined : createLocalSimulation(setup, frame => { workerFrame = frame; },
-  error => { throw error; }, { basicSkill: build.basicSkillId, stageIvAudit: audit });
+  error => { throw error; }, { basicSkill: build.basicSkillId, stageIvAudit: audit }, config.snapshotTransport);
 if (worker) {
   workerFrame = await worker.initial;
   worker.setPaused(false);
@@ -372,6 +379,25 @@ renderer.engine.runRenderLoop(() => {
         lastPublishedTick = workerFrame.snapshot.tick;
       }
       if (measuring) {
+        const { transport, received } = workerFrame;
+        if (transportSamples && transport && received) {
+          transportSamples.encode.push(transport.encodeMs);
+          if (transport.previousEnqueueMs !== null) transportSamples.enqueue.push(transport.previousEnqueueMs);
+          transportSamples.delivery.push(received.deliveryMs);
+          transportSamples.decode.push(received.decodeMs);
+          transportSamples.age.push(received.ageMs);
+          transportSamples.applyAge.push(performance.timeOrigin + performance.now() - transport.generatedAt);
+          transportSamples.skippedPublications = transport.skippedPublications;
+          if (transport.binaryBytes !== null) {
+            transportSamples.compactSamples++;
+            transportSamples.binaryBytes += transport.binaryBytes;
+            transportSamples.transferredBackingBytes += transport.transferredBackingBytes ?? 0;
+            transportSamples.sharedBytesWritten += transport.sharedBytesWritten ?? 0;
+            transportSamples.sharedBytesRead += received.sharedBytesRead ?? 0;
+            transportSamples.retainedBinaryBytes = transport.retainedBinaryBytes;
+            transportSamples.dirtyRows += received.dirtyRows ?? 0;
+          }
+        }
         workerLateness.push(workerFrame.latenessMs);
         for (const step of workerFrame.steps) {
           const at = step.at - performance.timeOrigin;
@@ -500,6 +526,23 @@ renderer.engine.runRenderLoop(() => {
     outcome,
     enduranceDurability: endurance,
     workerLateness: metrics(workerLateness),
+    snapshotTransport: worker ? {
+      requested: config.snapshotTransport, actual: worker.transport,
+      ...(transportSamples && {
+        encodeMs: metrics(transportSamples.encode), enqueueMs: metrics(transportSamples.enqueue),
+        deliveryMs: metrics(transportSamples.delivery), decodeMs: metrics(transportSamples.decode),
+        ageAtReceiveMs: metrics(transportSamples.age), ageAtApplyMs: metrics(transportSamples.applyAge),
+        skippedPublications: transportSamples.skippedPublications,
+        compactSamples: transportSamples.compactSamples,
+        encodedBytes: transportSamples.compactSamples ? transportSamples.binaryBytes : null,
+        transferredBackingBytes: worker.transport === 'transfer' ? transportSamples.transferredBackingBytes : null,
+        sharedBytesWritten: worker.transport === 'shared' ? transportSamples.sharedBytesWritten : null,
+        sharedBytesRead: worker.transport === 'shared' ? transportSamples.sharedBytesRead : null,
+        retainedBinaryBytes: transportSamples.retainedBinaryBytes,
+        dirtyRows: transportSamples.compactSamples ? transportSamples.dirtyRows : null,
+        hiddenCloneBytes: null,
+      }),
+    } : null,
     renderPhases: Object.fromEntries(Object.entries(renderPhases).map(([name, values]) => [name, metrics(values)])),
     peakEnemies,
     frame: metrics(frames),

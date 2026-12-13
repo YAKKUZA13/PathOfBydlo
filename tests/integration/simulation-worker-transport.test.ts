@@ -1,0 +1,162 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CRYPT_OF_ASHES_COURTYARD } from '@arpg/game-content';
+import { makeSim } from '../../packages/game-simulation/test/helpers';
+import { CompactSnapshotReader } from '../../apps/web/src/snapshot-transport';
+import type { SimulationAck, SimulationRequest, SimulationResponse } from '../../apps/web/src/simulation-worker';
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+describe('Stage IV simulation Worker protocol', () => {
+  for (const mode of ['transfer', 'shared'] as const) {
+    it(`keeps fixed ticks and reliable event acknowledgement active with ${mode}`, async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+      const responses: SimulationResponse[] = [];
+      const port = {
+        onmessage: null as ((message: MessageEvent<SimulationRequest>) => void) | null,
+        postMessage(message: SimulationResponse, transfer: Transferable[] = []) {
+          responses.push(structuredClone(message, { transfer }));
+        },
+      };
+      vi.stubGlobal('self', port);
+      await import('../../apps/web/src/simulation-worker');
+      const send = (data: SimulationRequest, transfer: Transferable[] = []) => {
+        port.onmessage!({ data: structuredClone(data, { transfer }) } as MessageEvent<SimulationRequest>);
+      };
+      const control = makeSim({ dungeon: CRYPT_OF_ASHES_COURTYARD, seed: 1348 });
+      send({ kind: 'open', setup: control.setUp, transport: mode, script: { basicSkill: 'witch.basic_void_bolt' } });
+      const reader = new CompactSnapshotReader();
+      let eventThrough = 0;
+      function receive() {
+        const reply = responses.shift();
+        if (reply?.kind !== 'compact') throw new Error(`Expected compact Worker response, received ${reply?.kind}`);
+        expect(reply.stageIvAudit).toBeUndefined();
+        expect(reply.transport).toBeUndefined();
+        const { state } = reply;
+        const snapshot = reader.read(state).snapshot;
+        eventThrough += reply.events.length;
+        expect(state.eventThrough).toBe(eventThrough);
+        const ack: SimulationAck = { epoch: state.location.epoch, sequence: state.sequence,
+          revision: state.revision, eventThrough };
+        if (state.location.kind === 'transfer') {
+          const { location, sequence } = state;
+          send({ kind: 'return', snapshot: { ...location, sequence } }, [location.buffer]);
+        }
+        return { snapshot, ack, events: reply.events, nextTick: reply.nextTick };
+      }
+
+      const initial = receive();
+      expect(initial.snapshot).toStrictEqual(control.getSnapshot());
+      expect(initial.events).toEqual([]);
+      send({ kind: 'pause', paused: false });
+      const command = { kind: 'move', tick: 0, actorId: 'player', dir: { x: .3, z: 0 } } as const;
+      send({ kind: 'commands', commands: [command] });
+      control.enqueue(command);
+      await vi.advanceTimersByTimeAsync(180);
+      expect(responses).toEqual([]);
+      send({ kind: 'pull', ack: initial.ack });
+      const later = receive();
+      expect(later.nextTick).toBeGreaterThan(6);
+      const expectedEvents = [];
+      for (let tick = 0; tick < later.nextTick; tick++) expectedEvents.push(...control.step().events);
+      expect(later.events).toEqual(expectedEvents);
+      expect(later.events.length).toBeGreaterThan(0);
+      expect(later.snapshot).toStrictEqual(control.getSnapshot());
+      send({ kind: 'pull', ack: later.ack });
+      const repeated = receive();
+      expect(repeated.events.length).toBe(0);
+      expect(repeated.snapshot).toStrictEqual(later.snapshot);
+      send({ kind: 'pull', ack: later.ack });
+      expect(responses.shift()).toMatchObject({ kind: 'error', message: /acknowledgement gap/ });
+      control.dispose();
+    });
+  }
+
+  it('keeps diagnostic input acknowledgement independent of the reliable event watermark', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const responses: SimulationResponse[] = [];
+    const port = {
+      onmessage: null as ((message: MessageEvent<SimulationRequest>) => void) | null,
+      postMessage(message: SimulationResponse) { responses.push(structuredClone(message)); },
+    };
+    vi.stubGlobal('self', port);
+    await import('../../apps/web/src/simulation-worker');
+    const send = (data: SimulationRequest) => port.onmessage!({ data } as MessageEvent<SimulationRequest>);
+    const control = makeSim({ dungeon: CRYPT_OF_ASHES_COURTYARD, seed: 1348 });
+    try {
+      send({ kind: 'open', setup: control.setUp, transport: 'shared',
+        script: { basicSkill: 'witch.basic_void_bolt', stageIvAudit: true } });
+      const initial = responses.shift();
+      if (initial?.kind !== 'compact') throw new Error('Expected compact open response');
+      expect(initial.stageIvAudit?.inputAcks).toEqual([]);
+      const initialState = initial.state;
+      send({ kind: 'pause', paused: false });
+      send({ kind: 'commands', stageIvInput: 42, commands: [
+        { kind: 'move', tick: 0, actorId: 'player', dir: { x: .3, z: 0 } },
+      ] });
+      await vi.advanceTimersByTimeAsync(35);
+      send({ kind: 'pull', ack: { epoch: initialState.location.epoch, sequence: initialState.sequence,
+        revision: initialState.revision, eventThrough: initialState.eventThrough } });
+      const latest = responses.shift();
+      if (latest?.kind !== 'compact') throw new Error('Expected compact tick response');
+      expect(latest.state.eventThrough).toBe(latest.events.length);
+      expect(latest.transport?.eventThrough).toBe(latest.state.eventThrough);
+      expect(latest.stageIvAudit?.inputAcks).toEqual([
+        { id: 42, tick: 0, receivedAtMs: expect.any(Number), tickFinishedAtMs: expect.any(Number) },
+      ]);
+      expect(latest.stageIvAudit?.enqueuedAtMs).toBe(latest.transport?.postedAt);
+      expect(latest.stageIvAudit?.snapshotAtMs).toBe(latest.transport?.generatedAt);
+      const state = latest.state;
+      send({ kind: 'pull', ack: { epoch: state.location.epoch, sequence: state.sequence,
+        revision: state.revision, eventThrough: state.eventThrough } });
+      const repeated = responses.shift();
+      if (repeated?.kind !== 'compact') throw new Error('Expected compact repeat response');
+      expect(repeated.stageIvAudit?.inputAcks).toEqual([]);
+      expect(repeated.state.eventThrough).toBe(state.eventThrough);
+    } finally { control.dispose(); }
+  });
+
+  it('reports reliable backlog exhaustion while the authoritative clock advances', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const sim = makeSim({ dungeon: CRYPT_OF_ASHES_COURTYARD, seed: 1348 });
+    const snapshot = sim.getSnapshot();
+    const overflow = Array.from({ length: 16385 }, () => ({
+      kind: 'EncounterStarted', tick: 0, encounterId: 'overflow-test',
+    }));
+    let simulatedTicks = 0;
+    vi.doMock('@arpg/game-simulation', () => ({
+      Simulation: class {
+        get currentTick() { return simulatedTicks; }
+        getSnapshot() { return snapshot; }
+        step() {
+          simulatedTicks++;
+          return { snapshot, events: simulatedTicks === 1 ? overflow : [] };
+        }
+      },
+    }));
+    const responses: SimulationResponse[] = [];
+    const port = {
+      onmessage: null as ((message: MessageEvent<SimulationRequest>) => void) | null,
+      postMessage(message: SimulationResponse) { responses.push(message); },
+    };
+    vi.stubGlobal('self', port);
+    try {
+      await import('../../apps/web/src/simulation-worker');
+      const send = (data: SimulationRequest) => port.onmessage!({ data } as MessageEvent<SimulationRequest>);
+      send({ kind: 'open', setup: sim.setUp, transport: 'shared' });
+      expect(responses.shift()?.kind).toBe('compact');
+      send({ kind: 'pause', paused: false });
+      await vi.advanceTimersByTimeAsync(200);
+      expect(simulatedTicks).toBeGreaterThan(6);
+      expect(responses).toEqual([{ kind: 'error', message: expect.stringMatching(/backlog exhausted/) }]);
+      send({ kind: 'pull' });
+      expect(responses.length).toBe(1);
+    } finally {
+      vi.doUnmock('@arpg/game-simulation');
+      sim.dispose();
+    }
+  });
+});

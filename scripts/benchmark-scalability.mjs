@@ -58,9 +58,11 @@ assert.ok(values['heap-probe'] === undefined || (values.browser === 'chromium' &
   Number.isSafeInteger(heapProbe) && heapProbe >= 1), 'Heap probe requires a positive interval in seconds and Chromium');
 const output = resolve(values.output);
 const stageIv = values['stage-iv'];
-assert.ok(!stageIv || ['matched', 'bounds', 'audit', 'single'].includes(stageIv));
+assert.ok(!stageIv || ['matched', 'bounds', 'audit', 'single', 'experiment'].includes(stageIv));
 assert.ok(!stageIv || !values['stage-i-dist']);
 assert.ok(stageIv !== 'matched' || values['baseline-dist']);
+assert.ok(stageIv !== 'experiment' || (!values['baseline-dist'] && values['candidate-flags']),
+  'Experiment pairs modes from one bundle and requires --candidate-flags');
 const probeCount = values['input-probes'] === undefined ? undefined : Number(values['input-probes']);
 const probeInterval = Number(values['input-interval'] ?? 750);
 assert.ok(probeCount === undefined || Number.isSafeInteger(probeCount) && probeCount >= 0);
@@ -125,6 +127,9 @@ const variants = stageIv === 'bounds' ? [
 ] : stageIv === 'audit' ? [
   { id: 'audit-off', dist, manifest, flags: { stageIvAudit: 'off' } },
   { id: 'audit-on', dist, manifest, flags: { stageIvAudit: 'on' } },
+] : stageIv === 'experiment' ? [
+  { id: 'baseline', dist, manifest, flags: { bounds: 'corners', snapshotTransport: 'clone' } },
+  { id: 'candidate', dist, manifest, flags: { bounds: 'corners', snapshotTransport: 'clone', ...candidateFlags } },
 ] : [{ id: 'candidate', dist, manifest, control: false, flags: candidateFlags }];
 for (const [id, input] of [['baseline', values['baseline-dist']], ['stage-i', values['stage-i-dist']]]) {
   if (!input) continue;

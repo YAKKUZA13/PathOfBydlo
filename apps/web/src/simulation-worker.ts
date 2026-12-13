@@ -1,17 +1,18 @@
 import { SIM_HZ, type CombatCommand, type CombatEvent, type FrameSnapshot, type RunResult } from '@arpg/game-domain';
 import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
+import { CompactSnapshotWriter, type CompactState, type ReturnedSnapshot, type SnapshotTransportMode } from './snapshot-transport';
 
 type Scripted = { basicSkill: string; stageIvAudit?: boolean };
+export type SimulationAck = { epoch: number; sequence: number; revision: number; eventThrough: number };
 export type SimulationRequest =
-  | { kind: 'open'; setup: SimulationSetup; script?: Scripted }
+  | { kind: 'open'; setup: SimulationSetup; script?: Scripted; transport?: SnapshotTransportMode }
   | { kind: 'pause'; paused: boolean }
   | { kind: 'commands'; commands: readonly CombatCommand[]; stageIvInput?: number }
-  | { kind: 'pull' };
+  | { kind: 'pull'; ack?: SimulationAck }
+  | { kind: 'return'; snapshot: ReturnedSnapshot };
 
 type InputAck = { id: number; tick: number; receivedAtMs: number; tickFinishedAtMs: number };
-export type SimulationFrame = {
-  kind: 'frame';
-  snapshot: FrameSnapshot;
+type FrameControl = {
   events: CombatEvent[];
   nextTick: number;
   result: RunResult | null;
@@ -20,11 +21,24 @@ export type SimulationFrame = {
   stageIvAudit?: { snapshotAtMs: number; enqueuedAtMs: number; receivedAtMs?: number;
     snapshots: number; snapshotMs: number; messages: number; enqueueMs: number; events: number;
     inputAcks: InputAck[] };
+  transport?: {
+    generatedAt: number; postedAt: number; encodeMs: number; previousEnqueueMs: number | null;
+    binaryBytes: number | null; transferredBackingBytes: number | null; sharedBytesWritten: number | null;
+    retainedBinaryBytes: number | null; skippedPublications: number; eventThrough: number | null;
+  };
 };
-export type SimulationResponse = SimulationFrame | { kind: 'error'; message: string };
+export type SimulationFrame = FrameControl & {
+  kind: 'frame';
+  snapshot: FrameSnapshot;
+  received?: { deliveryMs: number; decodeMs: number; ageMs: number; sharedBytesRead: number | null; dirtyRows: number | null };
+};
+export type SimulationResponse = SimulationFrame
+  | (FrameControl & { kind: 'compact'; state: CompactState })
+  | { kind: 'skip' }
+  | { kind: 'error'; message: string };
 
 const port = self as unknown as {
-  postMessage(message: SimulationResponse): void;
+  postMessage(message: SimulationResponse, transfers?: Transferable[]): void;
   onmessage: ((message: MessageEvent<SimulationRequest>) => void) | null;
 };
 const tickMs = 1000 / SIM_HZ;
@@ -38,6 +52,7 @@ let events: CombatEvent[] = [];
 let steps: SimulationFrame['steps'] = [];
 let result: RunResult | null = null;
 let playerInputAt = -Infinity;
+let compact: CompactSnapshotWriter | undefined;
 const epochMs = () => performance.timeOrigin + performance.now();
 let snapshotAtMs = 0, snapshotMs = 0, snapshots = 0, messages = 0, enqueueMs = 0, publishedEvents = 0;
 let pendingInput: Omit<InputAck, 'tickFinishedAtMs'>[] = [];
@@ -47,25 +62,100 @@ const measuredStep = { checksum: false, onSnapshot: (ms: number) => {
   snapshotMs += ms;
   snapshots++;
 } };
+let previousEnqueueMs: number | null = null;
+let skippedPublications = 0;
+let lastAcknowledgedEvent = 0;
+let awaitingAck: SimulationAck | undefined;
+let inFlightEvents = 0;
+let transportFailed = false;
+let topologyChanged = false;
+const MAX_PENDING_EVENTS = 16384;
 
 function publish() {
-  if (!sim) return;
+  if (!sim || transportFailed) return;
   const audit = script?.stageIvAudit;
-  const enqueuedAtMs = audit ? epochMs() : 0;
-  port.postMessage({
-    kind: 'frame', snapshot: latest, events, steps, result, nextTick: sim.currentTick,
-    latenessMs: paused ? 0 : Math.max(0, performance.now() - deadline),
-    ...(audit && { stageIvAudit: { snapshotAtMs, enqueuedAtMs, snapshots, snapshotMs, messages, enqueueMs,
-      events: publishedEvents, inputAcks } }),
-  });
+  const start = audit ? performance.now() : 0;
+  const eventThrough = lastAcknowledgedEvent + events.length;
+  const state = compact?.write(latest, eventThrough, topologyChanged);
+  if (compact && !state) {
+    skippedPublications++;
+    port.postMessage({ kind: 'skip' });
+    return;
+  }
+  const encodedAt = !paused || audit ? performance.now() : 0;
+  const location = state?.location;
+  const control: FrameControl = {
+    events, steps, result, nextTick: sim.currentTick,
+    latenessMs: paused ? 0 : Math.max(0, encodedAt - deadline),
+    ...(audit && { stageIvAudit: { snapshotAtMs, enqueuedAtMs: 0, snapshots, snapshotMs, messages, enqueueMs,
+      events: publishedEvents, inputAcks }, transport: {
+      generatedAt: snapshotAtMs, postedAt: 0, encodeMs: encodedAt - start, previousEnqueueMs,
+      binaryBytes: state?.binaryBytes ?? null,
+      transferredBackingBytes: location?.kind === 'transfer' ? location.buffer.byteLength : null,
+      sharedBytesWritten: location?.kind === 'shared' ? state!.binaryBytes : null,
+      retainedBinaryBytes: compact?.retainedBytes ?? null,
+      skippedPublications, eventThrough: state?.eventThrough ?? null,
+    } }),
+  };
+  if (state) {
+    awaitingAck = { epoch: state.location.epoch, sequence: state.sequence, revision: state.revision, eventThrough };
+    inFlightEvents = events.length;
+  }
+  const message: SimulationResponse = state ? { kind: 'compact', state, ...control }
+    : { kind: 'frame', snapshot: latest, ...control };
+  const transfers = location?.kind === 'transfer' ? [location.buffer] : undefined;
+  const enqueueStart = audit ? performance.now() : 0;
+  if (control.stageIvAudit && control.transport) {
+    control.stageIvAudit.enqueuedAtMs = control.transport.postedAt = performance.timeOrigin + enqueueStart;
+  }
+  port.postMessage(message, transfers);
   if (audit) {
-    enqueueMs += epochMs() - enqueuedAtMs;
+    previousEnqueueMs = performance.now() - enqueueStart;
+    enqueueMs += previousEnqueueMs;
     messages++;
     publishedEvents += events.length;
     inputAcks = [];
   }
+  topologyChanged = false;
   events = [];
   steps = [];
+}
+
+function acknowledge(received?: SimulationAck): void {
+  if (!compact || transportFailed) return;
+  if (!awaitingAck && !received) return;
+  if (!awaitingAck || !received || awaitingAck.epoch !== received.epoch
+    || awaitingAck.sequence !== received.sequence || awaitingAck.revision !== received.revision
+    || awaitingAck.eventThrough !== received.eventThrough) {
+    throw new Error('Compact snapshot acknowledgement gap');
+  }
+  lastAcknowledgedEvent = received.eventThrough;
+  compact.acknowledge(received.epoch, received.revision);
+  awaitingAck = undefined;
+  inFlightEvents = 0;
+}
+
+function collectEvents(produced: readonly CombatEvent[]): void {
+  if (transportFailed) return;
+  if (!compact) {
+    for (const event of produced) events.push(event);
+    return;
+  }
+  if (events.length + inFlightEvents + produced.length > MAX_PENDING_EVENTS) {
+    events = [];
+    steps = [];
+    pendingInput = [];
+    inputAcks = [];
+    transportFailed = true;
+    port.postMessage({ kind: 'error', message: 'Compact event backlog exhausted; restart the presentation session' });
+    return;
+  }
+  for (const event of produced) {
+    events.push(event);
+    if (event.kind === 'CheckpointReset' || (event.kind === 'EntityDespawned' && event.entityId.startsWith('mob_'))) {
+      topologyChanged = true;
+    }
+  }
 }
 
 function fail(error: unknown) {
@@ -92,8 +182,8 @@ function pump() {
         inputAcks.push({ ...probe, tickFinishedAtMs: epochMs() });
         return false;
       });
-      for (const event of frame.events) events.push(event);
-      if (script) steps.push({ at: performance.timeOrigin + start, ms: performance.now() - start });
+      collectEvents(frame.events);
+      if (script && !transportFailed) steps.push({ at: performance.timeOrigin + start, ms: performance.now() - start });
       deadline += tickMs;
       if (latest.outcome) {
         result = sim.getResult();
@@ -112,6 +202,7 @@ port.onmessage = ({ data }) => {
         if (sim) throw new Error('Simulation worker is already initialized');
         sim = new Simulation(data.setup);
         script = data.script;
+        if (data.transport && data.transport !== 'clone') compact = new CompactSnapshotWriter(data.transport);
         latest = sim.getSnapshot();
         if (script?.stageIvAudit) snapshotAtMs = epochMs();
         publish();
@@ -127,7 +218,7 @@ port.onmessage = ({ data }) => {
         break;
       case 'commands':
         if (!sim || result) break;
-        if (script?.stageIvAudit && data.stageIvInput !== undefined && data.commands.length === 1) {
+        if (script?.stageIvAudit && !transportFailed && data.stageIvInput !== undefined && data.commands.length === 1) {
           pendingInput.push({ id: data.stageIvInput, tick: Math.max(sim.currentTick, data.commands[0]!.tick),
             receivedAtMs: epochMs() });
         }
@@ -137,7 +228,11 @@ port.onmessage = ({ data }) => {
         if (script && data.commands.length) playerInputAt = sim.currentTick;
         break;
       case 'pull':
+        acknowledge(data.ack);
         publish();
+        break;
+      case 'return':
+        compact?.release(data.snapshot);
         break;
     }
   } catch (error) { fail(error); }
