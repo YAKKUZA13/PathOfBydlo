@@ -21,6 +21,7 @@ import { buildVoxelMeshGreedy, type Voxel } from '@voxkera/voxel-babylon';
 import { createFixedInputProbes, fixedInputTargetTick } from './fixed-input-probes';
 import { createLocalSimulation } from './local-simulation';
 import type { SimulationFrame } from './simulation-worker';
+import { auditGeometryOwners, dropGeometryAuditOwners, proofGeometry, recoverGeometry } from './stage-iv-geometry-audit';
 
 const query = new URLSearchParams(location.search);
 function choice<T extends string | number>(key: string, values: readonly T[], fallback: T): T {
@@ -53,6 +54,8 @@ const config = {
   animationPose: choice('animationPose', ['owned', 'borrowed'], 'owned'),
   shaderDefines: choice('shaderDefines', ['stock', 'reuse'], 'stock'),
   stageIvAudit: choice('stageIvAudit', ['off', 'on'], 'off'),
+  architectureGeometry: choice('architectureGeometry', ['numbers', 'typed'], 'numbers'),
+  geometryAudit: choice('geometryAudit', ['off', 'on'], 'off'),
 };
 const fixedInputCount = Number(query.get('fixedInputCount') ?? 0);
 if (!Number.isSafeInteger(fixedInputCount) || fixedInputCount < 0 || fixedInputCount > 130 ||
@@ -137,6 +140,7 @@ const rendererOptions = {
   characterShadows: config.characterShadows === 'on',
   reuseAnimationPose: config.animationPose === 'borrowed',
   reuseShaderDefines: config.shaderDefines === 'reuse',
+  architectureGeometry: config.architectureGeometry,
   animationRateHz:
     config.animation === 'full'
       ? undefined
@@ -304,6 +308,45 @@ const state: { ready: boolean; result: unknown; checkpoint?: unknown; readonly w
   armFixedInput(id) { return !state.result && (fixedInputs?.arm(id, state.workerTick!) ?? false); },
 };
 Object.assign(window, { pathOfBydloScalability: state });
+if (config.geometryAudit === 'on') Object.assign(state, {
+  geometryR12: {
+    hold() {
+      if (!state.ready || state.result) throw new Error('Geometry probe requires a live scene');
+      renderer.engine.stopRenderLoop();
+      worker?.setPaused(true);
+      return { ...auditGeometryOwners(renderer.scene, true),
+        capturedTick: state.workerTick ?? simulation!.currentTick,
+        packedPoseBackingBytes: renderer.stageIvPackedBatches().reduce((sum, batch) => sum + batch.poseBytes, 0),
+        snapshotTransportBackingBytes: transportSamples?.retainedBinaryBytes ?? null };
+    },
+    proof: () => proofGeometry(renderer.scene, canvas),
+    async recover() {
+      const restored = await recoverGeometry(renderer.scene, canvas);
+      if (!restored.supported) return restored;
+      for (let attempt = 0; attempt < 30 && !sceneCounters.drawCallsCounter.current; attempt++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        renderer.scene.render();
+      }
+      return { ...restored, drawCalls: sceneCounters.drawCallsCounter.current };
+    },
+    edit() {
+      dropGeometryAuditOwners();
+      const previous = patches.slice();
+      editPatches(91);
+      return { ...auditGeometryOwners(renderer.scene), retiredPatches: previous.filter(mesh => mesh.isDisposed()).length };
+    },
+    dispose() {
+      dropGeometryAuditOwners();
+      sceneCounters.dispose();
+      props.dispose();
+      renderer.dispose();
+      simulation?.dispose();
+      worker?.dispose();
+      return { meshes: renderer.scene.meshes.length, geometries: renderer.scene.geometries.length,
+        materials: renderer.scene.materials.length, gl: gl?.read() ?? null };
+    },
+  },
+});
 let previousPlayerZ: number | undefined;
 let outcome: FrameSnapshot['outcome'] = null;
 function present(frame: { snapshot: FrameSnapshot; events: readonly CombatEvent[] }, tick: number, measuring: boolean) {
