@@ -22,6 +22,7 @@ import { createFixedInputProbes, fixedInputTargetTick } from './fixed-input-prob
 import { createLocalSimulation } from './local-simulation';
 import type { SimulationFrame } from './simulation-worker';
 import { auditGeometryOwners, dropGeometryAuditOwners, proofGeometry, recoverGeometry } from './stage-iv-geometry-audit';
+import { inspectPaving } from './stage-iv-paving-probe';
 
 const query = new URLSearchParams(location.search);
 function choice<T extends string | number>(key: string, values: readonly T[], fallback: T): T {
@@ -56,7 +57,14 @@ const config = {
   stageIvAudit: choice('stageIvAudit', ['off', 'on'], 'off'),
   architectureGeometry: choice('architectureGeometry', ['numbers', 'typed'], 'numbers'),
   geometryAudit: choice('geometryAudit', ['off', 'on'], 'off'),
+  pavingResidency: choice('pavingResidency', ['eager', 'paged'], 'eager'),
+  pavingProbe: choice('pavingProbe', ['off', 'on'], 'off'),
+  pavingCopies: choice('pavingCopies', [1, 10], 1),
+  pavingPageCap: choice('pavingPageCap', [1, 40], 40),
 };
+if (config.pavingProbe === 'off' && (config.pavingCopies !== 1 || config.pavingPageCap !== 40)) {
+  throw new RangeError('Pavement scale and quota stress require the explicit paving probe');
+}
 const fixedInputCount = Number(query.get('fixedInputCount') ?? 0);
 if (!Number.isSafeInteger(fixedInputCount) || fixedInputCount < 0 || fixedInputCount > 130 ||
     (fixedInputCount > 0 && (config.clock !== 'worker' || config.stageIvAudit !== 'on' ||
@@ -137,10 +145,13 @@ const rendererOptions = {
   characterBackend: config.rigs,
   characterBounds: config.bounds,
   measureCharacterBounds: config.boundsProfile === 'on',
-  characterShadows: config.characterShadows === 'on',
   reuseAnimationPose: config.animationPose === 'borrowed',
   reuseShaderDefines: config.shaderDefines === 'reuse',
   architectureGeometry: config.architectureGeometry,
+  pavingResidency: config.pavingResidency === 'paged' ? {
+    maxPages: config.pavingPageCap, maxBytes: 32 * 1024 * 1024, logicalCopies: config.pavingCopies,
+  } : undefined,
+  characterShadows: config.characterShadows === 'on',
   animationRateHz:
     config.animation === 'full'
       ? undefined
@@ -347,9 +358,41 @@ if (config.geometryAudit === 'on') Object.assign(state, {
     },
   },
 });
+let lastPavingSnapshot: FrameSnapshot | undefined;
+if (config.pavingProbe === 'on') Object.assign(state, {
+  pavingR13: {
+    hold() {
+      if (!state.ready || state.result) throw new Error('Paving probe requires a live scene');
+      renderer.engine.stopRenderLoop();
+      worker?.setPaused(true);
+      return { combatIdentity, dungeonHash: dungeon.dungeonRevisionHash, hardware: renderer.engine.getGlInfo() };
+    },
+    async capture(x: number, z: number, frames: number) {
+      renderer.stageIvPavingCamera({ x, z });
+      const start = performance.now();
+      renderer.render();
+      const firstSubmitMs = performance.now() - start;
+      for (let frame = 1; frame < frames; frame++) renderer.render();
+      return { x, z, firstSubmitMs, counters: renderer.stageIvPavingStatus(),
+        authority: lastPavingSnapshot ? hashData(lastPavingSnapshot) : null,
+        ...await inspectPaving(renderer.scene, canvas) };
+    },
+    recover: () => recoverGeometry(renderer.scene, canvas),
+    dispose() {
+      sceneCounters.dispose();
+      props.dispose();
+      renderer.dispose();
+      simulation?.dispose();
+      worker?.dispose();
+      return { meshes: renderer.scene.meshes.length, geometries: renderer.scene.geometries.length,
+        materials: renderer.scene.materials.length, counters: renderer.stageIvPavingStatus() };
+    },
+  },
+});
 let previousPlayerZ: number | undefined;
 let outcome: FrameSnapshot['outcome'] = null;
 function present(frame: { snapshot: FrameSnapshot; events: readonly CombatEvent[] }, tick: number, measuring: boolean) {
+    if (config.pavingProbe === 'on') lastPavingSnapshot = frame.snapshot;
     outcome = frame.snapshot.outcome;
     const syncAt = performance.now();
     renderer.pushSnapshot(frame.snapshot);
@@ -554,6 +597,7 @@ renderer.engine.runRenderLoop(() => {
   const size = [renderer.engine.getRenderWidth(), renderer.engine.getRenderHeight()];
   const elapsedMs = now - startAt;
   const simulationTick = worker?.currentTick ?? simulation!.currentTick;
+  const pavingAtEnd = renderer.stageIvPavingStatus();
   const peakFrameStats = { drawCalls, estimatedTriangles: submittedIndices / 3 };
   const packedBatches = audit || config.boundsProfile === 'on' ? renderer.stageIvPackedBatches() : [];
   const glBeforeUnload = gl?.read() ?? null;
@@ -606,6 +650,8 @@ renderer.engine.runRenderLoop(() => {
     skippedTicks,
     outcome,
     enduranceDurability: endurance,
+    pavingResidency: pavingAtEnd,
+    pavingAfterUnload: renderer.stageIvPavingStatus(),
     workerLateness: metrics(workerLateness),
     snapshotTransport: worker ? {
       requested: config.snapshotTransport, actual: worker.transport,

@@ -21,6 +21,7 @@ import {
   type LocationStyle,
 } from './location-scenes';
 import { MasonryBatch, pave, rgb, stoneMaterial, type ArchitectureGeometry } from './masonry';
+import { createPavingResidency, type PavingResidencyOptions, type PavingTile } from './paving-residency';
 
 type Stage = ReturnType<typeof createVoxelStage>;
 
@@ -31,6 +32,7 @@ export function buildLocation(
   walls: readonly FixedWallDefinition[],
   style: LocationStyle,
   geometry: ArchitectureGeometry,
+  pavingResidency?: PavingResidencyOptions,
 ) {
   const y = dungeon.floorY;
   const palette = LOCATION_COLORS[style];
@@ -233,9 +235,17 @@ export function buildLocation(
   if (ground) stage.addMesh(ground, false);
 
   const tiles = new Map<string, MasonryBatch>();
+  const tileSections = new Map<string, { column: number; row: number; sections: {
+    section: DungeonFloorSection; tone: string; pitch: number; seed: number;
+  }[] }>();
+  const lights = world.lights;
   const chunkSize = 10;
   let seed = dungeon.expedition?.seed ?? 671;
-  for (const strip of foundation) {
+  const copies = pavingResidency?.logicalCopies ?? 1;
+  const stride = Math.ceil((bounds.maxX - bounds.minX + chunkSize) / chunkSize) * chunkSize;
+  const pavingStrips = copies === 1 ? foundation : Array.from({ length: copies }, (_, index) =>
+    foundation.map(strip => ({ ...strip, x: strip.x + index * stride }))).flat();
+  for (const strip of pavingStrips) {
     const left = strip.x - strip.width / 2,
       right = left + strip.width;
     const north = strip.z - strip.depth / 2,
@@ -247,8 +257,6 @@ export function buildLocation(
         const column = Math.floor(x / chunkSize);
         const end = Math.min(right, (column + 1) * chunkSize);
         const key = `${column}:${row}`;
-        const batch = tiles.get(key) ?? new MasonryBatch(y);
-        tiles.set(key, batch);
         const section = { x: (x + end) / 2, z: (z + far) / 2, width: end - x, depth: far - z };
         const room = dungeon.expedition?.rooms.find((candidate) => inside(section, candidate));
         // Deeper side aisles, a tighter bond in the crypt and broad flagstones in rooms.
@@ -264,15 +272,21 @@ export function buildLocation(
             : dungeon.expedition && !room
               ? palette.wall
               : palette.floor;
-        pave(
-          batch,
-          section,
-          { floor: tone, worn: palette.worn, mineral: palette.mineral },
-          dungeon.expedition ? (room ? 1.48 : 0.93) : 1.21,
-          seed++ >>> 0,
-          world.lights,
-          surfaceAt,
-        );
+        const pitch = dungeon.expedition ? (room ? 1.48 : 0.93) : 1.21;
+        const sectionSeed = seed++ >>> 0;
+        if (pavingResidency) {
+          let plan = tileSections.get(key);
+          if (!plan) {
+            plan = { column, row, sections: [] };
+            tileSections.set(key, plan);
+          }
+          plan.sections.push({ section, tone, pitch, seed: sectionSeed });
+        } else {
+          const batch = tiles.get(key) ?? new MasonryBatch(y);
+          tiles.set(key, batch);
+          pave(batch, section, { floor: tone, worn: palette.worn, mineral: palette.mineral }, pitch, sectionSeed,
+            lights, surfaceAt);
+        }
         x = end;
       }
       z = far;
@@ -282,6 +296,27 @@ export function buildLocation(
     const mesh = batch.mesh(`architecture:paving-${name}`, scene, stone, geometry);
     if (mesh) stage.addMesh(mesh, false);
   }
+  const sources: PavingTile[] = [...tileSections].map(([key, { column, row, sections }]) => ({
+    key, column, row,
+    prepare() {
+      const batch = new MasonryBatch(y);
+      for (const { section, tone, pitch, seed: sectionSeed } of sections) {
+        pave(batch, section, { floor: tone, worn: palette.worn, mineral: palette.mineral }, pitch, sectionSeed,
+          lights, surfaceAt);
+      }
+      return { ...batch.pavingFootprint(geometry),
+        publish() {
+          const mesh = batch.mesh(`architecture:paving-${key}`, scene, stone, geometry);
+          if (mesh) try { stage.addMesh(mesh, false); } catch (error) {
+            mesh.dispose(false, false);
+            throw error;
+          }
+          return mesh;
+        },
+      };
+    },
+  }));
+  const paving = pavingResidency ? createPavingResidency(sources, y, pavingResidency) : undefined;
 
   for (const part of world.parts) {
     // Wall panels have already been submitted individually for foreground cutaway.
@@ -296,7 +331,6 @@ export function buildLocation(
     if (body && part.cutaway) foreground.push({ body, cap: glow });
   }
   const lantern = stage.addPointLight(new Vector3(0, y + 2, 0), Color3.White(), 1.05, 6);
-  const lights = world.lights;
   let active: (typeof lights)[number] | undefined;
   const lightNear = (player: Vec2) => {
     let best = Infinity;
@@ -319,7 +353,7 @@ export function buildLocation(
   };
   lantern.intensity = 0;
   lightNear(dungeon.spawn);
-  return { foreground, propIds, lightNear };
+  return { foreground, propIds, lightNear, paving };
 }
 
 function campaignTerrain(

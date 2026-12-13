@@ -36,6 +36,7 @@ import { PrefabMeshCache } from './prefabs';
 import { createMissile, HandWeapon } from './combat-meshes';
 import { combatClip, combatClipTime, missileKind, weaponForSkill } from './combat-visuals';
 import { buildLocation } from './location-architecture';
+import type { PavingResidencyOptions } from './paving-residency';
 import { LOCATION_COLORS, locationStyle, type LocationStyle } from './location-scenes';
 import { createShaderDefineReuse } from './shader-defines-cache';
 
@@ -103,6 +104,7 @@ export interface GameRendererOptions {
   readonly reuseAnimationPose?: boolean;
   readonly reuseShaderDefines?: boolean;
   readonly architectureGeometry?: 'numbers' | 'typed';
+  readonly pavingResidency?: PavingResidencyOptions;
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
   readonly dungeon: CompiledDungeon;
@@ -208,6 +210,8 @@ export class GameRenderer {
   private readonly foregroundWalls: { body: Mesh; cap?: Mesh }[] = [];
   private readonly location?: LocationStyle;
   private lightNear?: (player: Vec2) => void;
+  private paving?: ReturnType<typeof buildLocation>['paving'];
+  private pavingProbeTarget?: Vec2;
   private aimMarker: Mesh | null = null;
   private cosmetic: Mesh | null = null;
   private floorY: number;
@@ -360,11 +364,12 @@ export class GameRenderer {
     const template = this.options.catalog.templates[dungeon.templateId];
     const architecture = this.location
       ? buildLocation(this.scene, this.stage, dungeon, template?.fixedWalls ?? [], this.location,
-        this.options.architectureGeometry ?? 'numbers')
+        this.options.architectureGeometry ?? 'numbers', this.options.pavingResidency)
       : undefined;
     if (architecture) {
       this.foregroundWalls.push(...architecture.foreground);
       this.lightNear = architecture.lightNear;
+      this.paving = architecture.paving;
     }
 
     if (!architecture) {
@@ -1190,6 +1195,11 @@ export class GameRenderer {
     const rigDone = this.options.diagnostics ? performance.now() : 0;
     this.updateEffects(dt, alpha);
     this.updateCamera(dt);
+    if (this.pavingProbeTarget) {
+      this.camera.target.x = this.pavingProbeTarget.x;
+      this.camera.target.z = this.pavingProbeTarget.z;
+    }
+    this.paving?.update(this.camera, this.camera.target);
     if (this.foregroundWalls.length) this.updateForegroundWalls(paused ? 1 : Math.min(1, dt * 12));
     this.updateGate();
     this.updateTelegraphs();
@@ -1499,6 +1509,14 @@ export class GameRenderer {
     return this.shaderDefineReuse ? { ...this.shaderDefineReuse.stats } : null;
   }
 
+  stageIvPavingCamera(target: Vec2) {
+    this.pavingProbeTarget = target;
+  }
+
+  stageIvPavingStatus() {
+    return this.paving?.stats() ?? null;
+  }
+
   stats(): {
     rigs: number;
     meshes: number;
@@ -1569,6 +1587,7 @@ export class GameRenderer {
     this.actions.clear();
     this.hitActors.clear();
     this.prefabs.dispose();
+    this.paving?.close();
     this.library.dispose();
     this.cosmetic?.dispose();
     this.cosmetic = null;

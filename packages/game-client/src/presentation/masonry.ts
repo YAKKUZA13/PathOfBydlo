@@ -176,6 +176,14 @@ export class MasonryBatch {
     }
   }
 
+  pavingFootprint(geometry: ArchitectureGeometry) {
+    const indexStride = this.indices.some(index => index >= 0xffff) ? 4 : 2;
+    const normalized = (this.normals.length + this.colors.length) * 4 + this.indices.length * indexStride;
+    const stagingBytes = (this.positions.length + this.normals.length + this.colors.length + this.indices.length) * 8;
+    return { gpuBytes: this.positions.length * 4 + normalized, stagingBytes,
+      cpuBytes: geometry === 'typed' ? this.positions.length * 8 + normalized : stagingBytes };
+  }
+
   mesh(name: string, scene: Scene, material: StandardMaterial, geometry: ArchitectureGeometry = 'numbers'): Mesh | undefined {
     if (!this.indices.length) return undefined;
     const mesh = new Mesh(name, scene);
