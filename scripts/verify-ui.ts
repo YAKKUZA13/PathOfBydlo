@@ -6,6 +6,7 @@ import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { CONTENT_CATALOG } from '@arpg/game-content';
 import { createApp } from '../apps/server/src/app';
+const stageIv = process.argv.includes('--stage-iv');
 const output = resolve(process.env.ARPG_UI_OUTPUT ?? 'artifacts/acceptance/ui');
 mkdirSync(output, { recursive: true });
 const app = createApp({ storePath: join(mkdtempSync(join(tmpdir(), 'arpg-ui-')), 'db.json') });
@@ -38,6 +39,20 @@ try {
   }
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on('pageerror', (e) => errors.push(e.message));
+  if (stageIv) await page.addInitScript(() => {
+    const probe = { opened: [] as (string | null)[], returned: 0 };
+    Object.assign(window, { __stageIvWorkerProbe: probe });
+    const original = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown) {
+      const packet = message as { kind?: string; setup?: unknown; transport?: string;
+        snapshot?: { kind?: string; buffer?: unknown } } | undefined;
+      const buffer = packet?.kind === 'return' && packet.snapshot?.kind === 'transfer' ? packet.snapshot.buffer : null;
+      const returning = buffer instanceof ArrayBuffer && buffer.byteLength > 0;
+      Reflect.apply(original, this, arguments);
+      if (packet?.kind === 'open' && packet.setup) probe.opened.push(packet.transport ?? null);
+      if (returning && buffer.byteLength === 0) probe.returned++;
+    };
+  });
   await page.goto(`${url}/#/atlas`, { waitUntil: 'networkidle' });
   await page.locator('.atlas-node').first().waitFor();
   await page.getByAltText('Игровая сцена · Crypt of Ashes').waitFor();
@@ -134,10 +149,19 @@ try {
     predicate: worker => worker.url().includes('simulation-worker-'),
     timeout: 60_000,
   });
-  await Promise.all([sandboxWorker, page.goto(`${url}/#/play/crypt-of-ashes?mode=sandbox&class=witch`, {
+  const sandboxFlags = stageIv ? '&sim=worker&bounds=affine&snapshotTransport=transfer' : '';
+  await Promise.all([sandboxWorker, page.goto(`${url}/#/play/crypt-of-ashes?mode=sandbox&class=witch${sandboxFlags}`, {
     waitUntil: 'networkidle',
   })]);
   await page.locator('.hud-player').waitFor({ timeout: 60000 });
+  if (stageIv) {
+    await page.waitForFunction(() => {
+      const probe = (window as unknown as { __stageIvWorkerProbe: { opened: (string | null)[]; returned: number } })
+        .__stageIvWorkerProbe;
+      return probe.opened.length > 0 && probe.opened.every(mode => mode === 'transfer') && probe.returned > 0;
+    });
+    checks.push('Stage IV sandbox opened the production Worker with transfer and returned a snapshot buffer');
+  }
   await page.mouse.move(800, 400);
   await page.getByRole('button', { name: 'Кровавая печать', exact: true }).click();
   await page.waitForFunction(() => {

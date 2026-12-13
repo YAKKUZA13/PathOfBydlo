@@ -265,6 +265,10 @@ export function PlayView({
           return;
         }
         if (!canvas.current) throw new Error('Не удалось открыть игровой экран.');
+        const playQuery = new URLSearchParams(location.hash.split('?')[1]);
+        const simMode = playQuery.get('sim');
+        const sandboxWorker = mode === 'sandbox' && typeof Worker === 'function' &&
+          (simMode === 'worker' || (!import.meta.env.DEV && simMode !== 'main'));
         renderer = GameRenderer.create({
           canvas: canvas.current,
           catalog,
@@ -275,7 +279,8 @@ export function PlayView({
           reducedMotion: prefs.reducedMotion,
           cosmeticId: saved?.equippedCosmetic,
           basicSkillId: resolved.basicSkillId,
-          assetPreparation: new URLSearchParams(location.hash.split('?')[1]).get('asset-policy') === 'hybrid'
+          characterBounds: sandboxWorker && playQuery.get('bounds') === 'affine' ? 'affine' : undefined,
+          assetPreparation: playQuery.get('asset-policy') === 'hybrid'
             ? { playerCharacterId: catalog.classes[resolved.classId]?.characterId ?? 'witch' }
             : undefined,
         });
@@ -332,8 +337,7 @@ export function PlayView({
             build: resolved,
             rulesetVersion: catalog.combatRulesetVersion,
           };
-          const simMode = new URLSearchParams(location.hash.split('?')[1]).get('sim');
-          if (typeof Worker === 'function' && (simMode === 'worker' || (!import.meta.env.DEV && simMode !== 'main'))) {
+          if (sandboxWorker) {
             try {
               const session = createLocalSimulation(setup, frame => {
                 if (cancelled || done.current) return;
@@ -345,7 +349,7 @@ export function PlayView({
                 }
               }, error => {
                 if (!cancelled) { done.current = true; setError(error.message); }
-              });
+              }, undefined, playQuery.get('snapshotTransport') === 'transfer' ? 'transfer' : 'clone');
               local = session;
               latest = (await session.initial).snapshot;
               session.setPaused(pause.current);
