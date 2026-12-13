@@ -1,7 +1,7 @@
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
-import { GameRenderer, PrefabMeshCache } from '@arpg/game-client';
+import { DEFAULT_PAVING_RESIDENCY, GameRenderer, PrefabMeshCache } from '@arpg/game-client';
 import { CONTENT_CATALOG, CHARACTER_RECIPES, HOLLOW_VESTIBULE } from '@arpg/game-content';
 import { compileDungeon } from '@arpg/game-dungeon';
 import {
@@ -60,9 +60,9 @@ const config = {
   pavingResidency: choice('pavingResidency', ['eager', 'paged'], 'eager'),
   pavingProbe: choice('pavingProbe', ['off', 'on'], 'off'),
   pavingCopies: choice('pavingCopies', [1, 10], 1),
-  pavingPageCap: choice('pavingPageCap', [1, 40], 40),
+  pavingPageCap: choice('pavingPageCap', [1, DEFAULT_PAVING_RESIDENCY.maxPages], DEFAULT_PAVING_RESIDENCY.maxPages),
 };
-if (config.pavingProbe === 'off' && (config.pavingCopies !== 1 || config.pavingPageCap !== 40)) {
+if (config.pavingProbe === 'off' && (config.pavingCopies !== 1 || config.pavingPageCap !== DEFAULT_PAVING_RESIDENCY.maxPages)) {
   throw new RangeError('Pavement scale and quota stress require the explicit paving probe');
 }
 const fixedInputCount = Number(query.get('fixedInputCount') ?? 0);
@@ -149,7 +149,7 @@ const rendererOptions = {
   reuseShaderDefines: config.shaderDefines === 'reuse',
   architectureGeometry: config.architectureGeometry,
   pavingResidency: config.pavingResidency === 'paged' ? {
-    maxPages: config.pavingPageCap, maxBytes: 32 * 1024 * 1024, logicalCopies: config.pavingCopies,
+    ...DEFAULT_PAVING_RESIDENCY, maxPages: config.pavingPageCap, logicalCopies: config.pavingCopies,
   } : undefined,
   characterShadows: config.characterShadows === 'on',
   animationRateHz:

@@ -14,6 +14,7 @@ import {
 } from '@arpg/game-domain';
 import {
   CompositeInput,
+  DEFAULT_PAVING_RESIDENCY,
   GamepadInput,
   GameRenderer,
   KeyboardMouseInput,
@@ -269,6 +270,7 @@ export function PlayView({
         const simMode = playQuery.get('sim');
         const sandboxWorker = mode === 'sandbox' && typeof Worker === 'function' &&
           (simMode === 'worker' || (!import.meta.env.DEV && simMode !== 'main'));
+        const typedGeometry = sandboxWorker && playQuery.get('architectureGeometry') === 'typed';
         renderer = GameRenderer.create({
           canvas: canvas.current,
           catalog,
@@ -280,6 +282,11 @@ export function PlayView({
           cosmeticId: saved?.equippedCosmetic,
           basicSkillId: resolved.basicSkillId,
           characterBounds: sandboxWorker && playQuery.get('bounds') === 'affine' ? 'affine' : undefined,
+          reuseAnimationPose: sandboxWorker && playQuery.get('animationPose') === 'borrowed',
+          reuseShaderDefines: sandboxWorker && playQuery.get('shaderDefines') === 'reuse',
+          architectureGeometry: typedGeometry ? 'typed' : undefined,
+          pavingResidency: typedGeometry && playQuery.get('pavingResidency') === 'paged'
+            ? DEFAULT_PAVING_RESIDENCY : undefined,
           assetPreparation: playQuery.get('asset-policy') === 'hybrid'
             ? { playerCharacterId: catalog.classes[resolved.classId]?.characterId ?? 'witch' }
             : undefined,
@@ -349,7 +356,8 @@ export function PlayView({
                 }
               }, error => {
                 if (!cancelled) { done.current = true; setError(error.message); }
-              }, undefined, playQuery.get('snapshotTransport') === 'transfer' ? 'transfer' : 'clone');
+              }, undefined, playQuery.get('snapshotTransport') === 'transfer' ? 'transfer' : 'clone',
+              playQuery.get('snapshotDecode') === 'share-unchanged' ? 'share-unchanged' : 'fresh');
               local = session;
               latest = (await session.initial).snapshot;
               session.setPaused(pause.current);

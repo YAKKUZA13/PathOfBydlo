@@ -112,6 +112,7 @@ export interface GameRendererOptions {
   readonly quality?: 'high' | 'low';
   readonly onEvent?: (event: CombatEvent) => void;
 }
+export const DEFAULT_PAVING_RESIDENCY = Object.freeze({ maxPages: 40, maxBytes: 32 * 1024 * 1024 });
 
 type RenderPhases = { rigsMs: number; effectsMs: number; uploadMs: number; sceneMs: number };
 

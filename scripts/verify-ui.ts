@@ -6,7 +6,8 @@ import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { CONTENT_CATALOG } from '@arpg/game-content';
 import { createApp } from '../apps/server/src/app';
-const stageIv = process.argv.includes('--stage-iv');
+const followup = process.argv.includes('--stage-iv-followup');
+const stageIv = followup || process.argv.includes('--stage-iv');
 const output = resolve(process.env.ARPG_UI_OUTPUT ?? 'artifacts/acceptance/ui');
 mkdirSync(output, { recursive: true });
 const app = createApp({ storePath: join(mkdtempSync(join(tmpdir(), 'arpg-ui-')), 'db.json') });
@@ -149,7 +150,8 @@ try {
     predicate: worker => worker.url().includes('simulation-worker-'),
     timeout: 60_000,
   });
-  const sandboxFlags = stageIv ? '&sim=worker&bounds=affine&snapshotTransport=transfer' : '';
+  const sandboxFlags = (stageIv ? '&sim=worker&bounds=affine&snapshotTransport=transfer' : '') +
+    (followup ? '&snapshotDecode=share-unchanged&animationPose=borrowed&shaderDefines=reuse&architectureGeometry=typed&pavingResidency=paged' : '');
   await Promise.all([sandboxWorker, page.goto(`${url}/#/play/crypt-of-ashes?mode=sandbox&class=witch${sandboxFlags}`, {
     waitUntil: 'networkidle',
   })]);
