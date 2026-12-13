@@ -27,17 +27,18 @@ describe('shader defines serialization', () => {
     expect(defines.toString()).not.toContain('toString');
     defines.reset();
     expect(defines.toString()).toBe(stock());
+    const previousHits = cache.stats.hits;
     const another = new FixtureDefines();
     another.rebuild();
     cache.resolve('default', [], [], [], another);
     expect(another.toString()).toBe(MaterialDefines.prototype.toString.call(another));
-    expect(cache.stats.hits).toBe(2);
+    expect(cache.stats.hits).toBe(previousHits + 1);
     // Same hash, different string. A hash hit must not reuse incorrect shader source.
     another.VALUE = 'amber';
     expect(another.toString()).toBe(MaterialDefines.prototype.toString.call(another));
     another.VALUE = 'alpha';
     expect(another.toString()).toBe(MaterialDefines.prototype.toString.call(another));
-    expect(cache.stats.hits).toBe(2);
+    expect(cache.stats.hits).toBe(previousHits + 1);
     const sealed = new FixtureDefines();
     sealed.rebuild();
     Object.preventExtensions(sealed);
@@ -45,6 +46,6 @@ describe('shader defines serialization', () => {
     expect(sealed.toString).toBe(MaterialDefines.prototype.toString);
     cache.clear();
     another.toString();
-    expect(cache.stats.hits).toBe(2);
+    expect(cache.stats.hits).toBe(previousHits + 1);
   });
 });
