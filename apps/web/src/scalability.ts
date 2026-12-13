@@ -211,6 +211,8 @@ function metrics(samples: number[]) {
     p99: percentile(0.99),
   };
 }
+
+const totalMs = (samples: readonly number[]) => samples.reduce((sum, item) => sum + item, 0);
 const frames: number[] = [],
   cpu: number[] = [],
   gpu: number[] = [],
@@ -244,6 +246,7 @@ let submittedIndices = 0,
 const budgets = [60, 120, 144, 240].map((hz) => ({ hz, over: 0 }));
 let workerFrame: SimulationFrame | undefined;
 let lastPublishedTick = -1;
+let compactEventsApplied = 0;
 const workerLateness: number[] = [];
 const transportSamples = audit ? {
   encode: [] as number[], enqueue: [] as number[], delivery: [] as number[], decode: [] as number[],
@@ -310,6 +313,7 @@ function present(frame: { snapshot: FrameSnapshot; events: readonly CombatEvent[
           )
         : frame.events,
     );
+    if (worker && worker.transport !== 'clone') compactEventsApplied += frame.events.length;
     if (config.effects === 'heavy' && tick >= nextEffectTick) {
       nextEffectTick = tick + 10;
       const targets = frame.snapshot.entities
@@ -556,9 +560,16 @@ renderer.engine.runRenderLoop(() => {
     workerLateness: metrics(workerLateness),
     snapshotTransport: worker ? {
       requested: config.snapshotTransport, actual: worker.transport,
+      ...(worker.reliableEventsReceived !== null && {
+        reliableDelivery: { received: worker.reliableEventsReceived, applied: compactEventsApplied },
+      }),
       ...(transportSamples && {
         encodeMs: metrics(transportSamples.encode), enqueueMs: metrics(transportSamples.enqueue),
         deliveryMs: metrics(transportSamples.delivery), decodeMs: metrics(transportSamples.decode),
+        observedSynchronousMs: {
+          encode: totalMs(transportSamples.encode), enqueue: totalMs(transportSamples.enqueue),
+          decode: totalMs(transportSamples.decode),
+        },
         ageAtReceiveMs: metrics(transportSamples.age), ageAtApplyMs: metrics(transportSamples.applyAge),
         skippedPublications: transportSamples.skippedPublications,
         compactSamples: transportSamples.compactSamples,

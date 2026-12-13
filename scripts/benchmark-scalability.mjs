@@ -402,6 +402,8 @@ try {
               navToFirstFrameMs: reloaded.navToFirstFrameMs, stageIv: reloaded.stageIv };
           }
           assert.equal(result.peakEnemies, result.config.enemies);
+          const reliable = result.snapshotTransport?.reliableDelivery;
+          if (reliable) assert.equal(reliable.applied, reliable.received, 'All accepted transport events must be applied');
           const dungeonHash = dungeonHashes.get(index);
           if (dungeonHash === undefined) dungeonHashes.set(index, result.dungeonHash);
           else assert.equal(result.dungeonHash, dungeonHash, 'Paired trials must have the same gameplay identity');
