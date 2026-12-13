@@ -5,6 +5,7 @@ import {
   sampleCharacterClip,
   type CharacterAnimationEvent,
   type CharacterPartPose,
+  type ReadonlyCharacterPartPose,
 } from '@voxkera/voxel-core';
 import type { EntitySnapshot } from '@arpg/game-domain';
 import { playerLocomotion } from './player-locomotion';
@@ -31,7 +32,7 @@ type PresentationMotion = {
   hit?: boolean;
 };
 type BorrowedPresentationFrame = Omit<CharacterPresentationFrame, 'pose'> & {
-  readonly pose: readonly CharacterPartPose[];
+  readonly pose: readonly ReadonlyCharacterPartPose[];
 };
 
 /** Independent locomotion, upper-body action and local hurt presentation layers.

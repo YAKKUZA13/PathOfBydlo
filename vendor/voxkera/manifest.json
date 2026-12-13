@@ -86,9 +86,9 @@
     {
       "name": "@voxkera/voxel-core",
       "version": "0.3.0",
-      "filename": "voxkera-voxel-core-0.3.0-6a053b5875a23687.tgz",
-      "sha256": "6a053b5875a23687d5cd12e10edae0e9a6ef4e0a11520d16572f564fc41f0711",
-      "integrity": "sha512-BSMfn5RgfFCqn2IOMgwEvtmXwUub6+QzSAtRKgp+CLAR6oKqCsx6KlTjdynVMiC0007SOW2F+fZC05ndrit6Ig==",
+      "filename": "voxkera-voxel-core-0.3.0-3196fe742c59c228.tgz",
+      "sha256": "3196fe742c59c2289f1ac4e9ea71f91a2c5a40e150ee71c117ee7b570f8a2e25",
+      "integrity": "sha512-T/ue7VUq6oRnxtTxc938OR1LSjyLo76g30CcAp0XYsaKiB0RK2eeunzIkcXm/g8rvZIJoOZCSZ7iZ8zbfGNzug==",
       "files": [
         "LICENSE",
         "README.md",
@@ -144,9 +144,9 @@
     {
       "name": "@voxkera/voxel-babylon",
       "version": "0.3.0",
-      "filename": "voxkera-voxel-babylon-0.3.0-e761a7066c2b33ff.tgz",
-      "sha256": "e761a7066c2b33ff6772939f285e3b368a96287401162f8cce448e678f1893fb",
-      "integrity": "sha512-YdusYNJzO3wgXFat1yGwtweXmcziieqSLFw3dJ6k/KMABHFnJ+kl0JBwTErtuEoFfdS8vnVjgPWgSYriYo4l0A==",
+      "filename": "voxkera-voxel-babylon-0.3.0-4f0a852c1d632a89.tgz",
+      "sha256": "4f0a852c1d632a89c80a1f4fc2e17e5469e037ac6d2445e0e6236a63ef0dad3f",
+      "integrity": "sha512-Uryz8bAiwSxqZrOV2YmF/ZkKhWMvRL8RQffKVTpCcekzHo67ubSoXaVvOS6rB0a2GVvyTmpnqLsI2Z6q8JGdfw==",
       "files": [
         "LICENSE",
         "README.md",

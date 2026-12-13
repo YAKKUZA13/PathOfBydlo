@@ -38,7 +38,7 @@ export function createLocalSimulation(setup: SimulationSetup, receive: (frame: S
   };
   worker.onerror = event => reportFailure(new Error(event.message || 'Simulation worker failed'));
   worker.onmessage = ({ data }: MessageEvent<SimulationResponse>) => {
-    if (disposed) return;
+    if (disposed || failed) return;
     if (data.kind === 'error') { reportFailure(new Error(data.message)); return; }
     pulling = false;
     if (data.kind === 'skip') return;

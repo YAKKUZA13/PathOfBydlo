@@ -17,8 +17,8 @@
     "@arpg/game-simulation": "0.1.0",
     "@voxkera/engine-recipe": "file:../../vendor/voxkera/voxkera-engine-recipe-0.3.0-1bcb08610ecc4618.tgz",
     "@voxkera/engine-scene": "file:../../vendor/voxkera/voxkera-engine-scene-0.3.0-7ee0b5118a059b5f.tgz",
-    "@voxkera/voxel-core": "file:../../vendor/voxkera/voxkera-voxel-core-0.3.0-6a053b5875a23687.tgz",
-    "@voxkera/voxel-babylon": "file:../../vendor/voxkera/voxkera-voxel-babylon-0.3.0-e761a7066c2b33ff.tgz",
+    "@voxkera/voxel-core": "file:../../vendor/voxkera/voxkera-voxel-core-0.3.0-3196fe742c59c228.tgz",
+    "@voxkera/voxel-babylon": "file:../../vendor/voxkera/voxkera-voxel-babylon-0.3.0-4f0a852c1d632a89.tgz",
     "@voxkera/scene-babylon": "file:../../vendor/voxkera/voxkera-scene-babylon-0.3.0-00e683709dfc057c.tgz",
     "@babylonjs/core": "7.54.3"
   }

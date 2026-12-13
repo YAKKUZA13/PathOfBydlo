@@ -38,5 +38,13 @@ describe('shader defines serialization', () => {
     another.VALUE = 'alpha';
     expect(another.toString()).toBe(MaterialDefines.prototype.toString.call(another));
     expect(cache.stats.hits).toBe(2);
+    const sealed = new FixtureDefines();
+    sealed.rebuild();
+    Object.preventExtensions(sealed);
+    expect(cache.resolve('default', [], [], [], sealed)).toBe('default');
+    expect(sealed.toString).toBe(MaterialDefines.prototype.toString);
+    cache.clear();
+    another.toString();
+    expect(cache.stats.hits).toBe(2);
   });
 });

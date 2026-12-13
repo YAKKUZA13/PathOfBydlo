@@ -11,12 +11,13 @@ export function createShaderDefineReuse() {
   const values: DefineValue[] = [];
   const stats = { hits: 0, misses: 0 };
   let reading = false;
+  let active = true;
 
   function cachedDefines(this: MaterialDefines): string {
     const defines = this as DefinesWithKeys;
     const keys = defines['_keys'];
     // Babylon 7.54 calls this from StandardMaterial after preparing all defines.
-    if (!Array.isArray(keys) || reading) return serialize.call(this);
+    if (!active || !Array.isArray(keys) || reading) return serialize.call(this);
     reading = true;
     try {
       let hash = keys.length;
@@ -51,7 +52,8 @@ export function createShaderDefineReuse() {
   }
 
   const resolve: Material['customShaderNameResolve'] = (shaderName, _uniforms, _buffers, _samplers, defines) => {
-    if (defines instanceof MaterialDefines && defines.toString === serialize) {
+    if (active && defines instanceof MaterialDefines && defines.toString === serialize &&
+      Object.isExtensible(defines) && !Object.hasOwn(defines, 'toString')) {
       Object.defineProperty(defines, 'toString', { value: cachedDefines, configurable: true, writable: true });
     }
     return shaderName;
@@ -60,6 +62,7 @@ export function createShaderDefineReuse() {
     resolve,
     stats,
     clear() {
+      active = false;
       sources.clear();
       values.length = 0;
     },
