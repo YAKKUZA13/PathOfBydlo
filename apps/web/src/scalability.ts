@@ -45,10 +45,13 @@ const config = {
   rigs: choice('rigs', ['objects', 'packed'], 'packed'),
   clock: choice('clock', ['coupled', 'worker'], 'worker'),
   snapshotTransport: choice('snapshotTransport', ['clone', 'transfer', 'shared'], 'clone'),
+  snapshotDecode: choice('snapshotDecode', ['fresh', 'share-unchanged'], 'fresh'),
   characterShadows: choice('characterShadows', ['on', 'off'], 'on'),
   durability: choice('durability', ['standard', 'stress'], 'standard'),
   bounds: choice('bounds', ['corners', 'affine'], 'corners'),
   boundsProfile: choice('boundsProfile', ['off', 'on'], 'off'),
+  animationPose: choice('animationPose', ['owned', 'borrowed'], 'owned'),
+  shaderDefines: choice('shaderDefines', ['stock', 'reuse'], 'stock'),
   stageIvAudit: choice('stageIvAudit', ['off', 'on'], 'off'),
 };
 const fixedInputCount = Number(query.get('fixedInputCount') ?? 0);
@@ -132,6 +135,8 @@ const rendererOptions = {
   characterBounds: config.bounds,
   measureCharacterBounds: config.boundsProfile === 'on',
   characterShadows: config.characterShadows === 'on',
+  reuseAnimationPose: config.animationPose === 'borrowed',
+  reuseShaderDefines: config.shaderDefines === 'reuse',
   animationRateHz:
     config.animation === 'full'
       ? undefined
@@ -261,7 +266,7 @@ const renderPhases = { rigsMs: [] as number[], effectsMs: [] as number[], upload
 const worker = simulation ? undefined : createLocalSimulation(setup, frame => { workerFrame = frame; },
   error => { throw error; }, { basicSkill: build.basicSkillId, stageIvAudit: audit,
     ...(fixedInputs && { fixedInputWindow: { firstTick: fixedInputTargetTick(1), lastTick: fixedInputTargetTick(fixedInputCount) } }),
-  }, config.snapshotTransport);
+  }, config.snapshotTransport, config.snapshotDecode);
 if (worker) {
   workerFrame = await worker.initial;
   worker.setPaused(false);
@@ -516,6 +521,7 @@ renderer.engine.runRenderLoop(() => {
     dpr: window.devicePixelRatio,
     packedBatches,
     geometry: audit ? geometryInventory() : null,
+    shaderDefines: renderer.stageIvShaderDefines(),
     glBeforeUnload,
     terrainUploadBytes: gl ? terrainUploadBytes : null,
     packedMatrixUploadBytes,

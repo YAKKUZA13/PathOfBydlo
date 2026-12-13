@@ -1,15 +1,16 @@
 import type { CombatCommand } from '@arpg/game-domain';
 import type { SimulationSetup } from '@arpg/game-simulation';
-import { CompactSnapshotReader, resolveSnapshotMode, type SnapshotTransportMode } from './snapshot-transport';
+import { CompactSnapshotReader, resolveSnapshotMode, type SnapshotTransportMode,
+  type CompactDecodePolicy } from './snapshot-transport';
 import type { SimulationAck, SimulationFrame, SimulationRequest, SimulationResponse, SimulationScript } from './simulation-worker';
 
 /** Presentation pulls one snapshot at a time while the authoritative clock runs in a worker. */
 export function createLocalSimulation(setup: SimulationSetup, receive: (frame: SimulationFrame) => void,
   failure: (error: Error) => void, script?: SimulationScript,
-  requestedTransport: SnapshotTransportMode = 'clone') {
+  requestedTransport: SnapshotTransportMode = 'clone', decodePolicy: CompactDecodePolicy = 'fresh') {
   const worker = new Worker(new URL('./simulation-worker.ts', import.meta.url), { type: 'module' });
   const transport = resolveSnapshotMode(requestedTransport, globalThis.crossOriginIsolated, typeof SharedArrayBuffer === 'function');
-  const reader = transport === 'clone' ? undefined : new CompactSnapshotReader();
+  const reader = transport === 'clone' ? undefined : new CompactSnapshotReader({ policy: decodePolicy });
   let pulling = true;
   let disposed = false;
   let failed = false;
@@ -31,6 +32,7 @@ export function createLocalSimulation(setup: SimulationSetup, receive: (frame: S
   const reportFailure = (error: Error) => {
     if (disposed || failed) return;
     failed = true;
+    reader?.clearReuseCache();
     if (initializationError) initializationError(error);
     else failure(error);
   };
@@ -107,6 +109,7 @@ export function createLocalSimulation(setup: SimulationSetup, receive: (frame: S
     dispose() {
       if (disposed) return;
       disposed = true;
+      reader?.clearReuseCache();
       initializationError?.(new DOMException('Simulation disposed', 'AbortError'));
       worker.terminate();
     },

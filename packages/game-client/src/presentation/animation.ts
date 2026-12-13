@@ -23,6 +23,16 @@ export interface CharacterPresentationFrame {
   readonly actionInstanceId: string | undefined;
   readonly hurt: boolean;
 }
+type PresentationMotion = {
+  distance: number;
+  rollSeconds?: number;
+  renderTick?: number;
+  actionClip?: string;
+  hit?: boolean;
+};
+type BorrowedPresentationFrame = Omit<CharacterPresentationFrame, 'pose'> & {
+  readonly pose: readonly CharacterPartPose[];
+};
 
 /** Independent locomotion, upper-body action and local hurt presentation layers.
  * Action identity, not render frames or phase changes, controls restarts.
@@ -83,17 +93,13 @@ export class CharacterPresentationAnimator {
     return authored?.duration === 1 ? sampleCharacterClip(authored, 0.5) : undefined;
   }
 
-  advance(
-    entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>,
-    dt: number,
-    motion?: {
-      distance: number;
-      rollSeconds?: number;
-      renderTick?: number;
-      actionClip?: string;
-      hit?: boolean;
-    },
-  ): CharacterPresentationFrame {
+  advance(entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>, dt: number,
+    motion?: PresentationMotion): CharacterPresentationFrame;
+  /** A borrowed pose is valid until the next animator operation. */
+  advance(entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>, dt: number,
+    motion: PresentationMotion | undefined, borrowPose: boolean): BorrowedPresentationFrame;
+  advance(entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>, dt: number,
+    motion?: PresentationMotion, borrowPose = false): BorrowedPresentationFrame {
     if (!Number.isFinite(dt) || dt < 0 || dt > 1)
       throw new Error('Presentation dt must be in [0,1] seconds');
     const dead = entity.hp <= 0;
@@ -147,15 +153,14 @@ export class CharacterPresentationAnimator {
       if (actionKey) this.action.play(actionClip, { restart: true, fadeSeconds: 0.08 });
       else this.action.stop();
     }
-    const base = this.base.advance(
-      this.playerClips && baseClip === 'walk' && motion
+    const baseDt = this.playerClips && baseClip === 'walk' && motion
         ? (motion.distance / 2.15) * this.playerClips.walk.duration
         : !dead && entity.locomotion === 'sprint'
           ? dt * 1.35
-          : dt,
-    );
-    const action = this.action.advance(dt),
-      hurt = this.hurt.advance(dt);
+          : dt;
+    const base = borrowPose ? this.base.advanceBorrowed(baseDt) : this.base.advance(baseDt);
+    const action = borrowPose ? this.action.advanceBorrowed(dt) : this.action.advance(dt);
+    const hurt = borrowPose ? this.hurt.advanceBorrowed(dt) : this.hurt.advance(dt);
     let pose = base.pose;
     this.rollElapsed = dodging ? (motion?.rollSeconds ?? this.rollElapsed + dt) : 0;
     if (!dead && dodging && this.playerClips)

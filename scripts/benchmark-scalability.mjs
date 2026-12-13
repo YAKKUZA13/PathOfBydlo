@@ -39,6 +39,9 @@ const { values } = parseArgs({
     'input-interval': { type: 'string' },
     'fixed-input-ticks': { type: 'boolean' },
     'reload-probe': { type: 'boolean' },
+    'stage-iii-dist': { type: 'string' },
+    'source-maps': { type: 'boolean' },
+    'profile-window': { type: 'string' },
   },
 });
 const engine = { chromium, firefox, webkit }[values.browser];
@@ -59,6 +62,11 @@ const cases = (
 const heapProbe = values['heap-probe'] === undefined ? 0 : Number(values['heap-probe']);
 assert.ok(values['heap-probe'] === undefined || (values.browser === 'chromium' &&
   Number.isSafeInteger(heapProbe) && heapProbe >= 1), 'Heap probe requires a positive interval in seconds and Chromium');
+const profileWindow = Number(values['profile-window'] ?? 0);
+assert.ok(values['profile-window'] === undefined || ((values.allocations || values['cpu-profile']) && !heapProbe &&
+  Number.isSafeInteger(profileWindow) && profileWindow > 0 &&
+  cases.every(query => profileWindow <= Number(query.get('seconds') ?? 30) - 2)),
+  'Profile windows require time before teardown and a separate GC run');
 const output = resolve(values.output);
 const stageIv = values['stage-iv'];
 assert.ok(!stageIv || ['matched', 'bounds', 'audit', 'single', 'experiment'].includes(stageIv));
@@ -67,6 +75,10 @@ assert.ok(stageIv !== 'matched' || values['baseline-dist']);
 assert.ok(stageIv !== 'experiment' || (!values['baseline-dist'] && values['candidate-flags']),
   'Experiment pairs modes from one bundle and requires --candidate-flags');
 assert.ok(!values['control-flags'] || stageIv === 'experiment', '--control-flags requires experiment mode');
+assert.ok(!values['stage-iii-dist'] || stageIv === 'experiment',
+  'The archived Stage III control is a third variant in experiment mode');
+assert.ok(cases.every(query => [null, '60', '120', 'uncapped'].includes(query.get('presentationFps'))),
+  'Presentation scheduling supports 60, 120 or uncapped');
 const fixedInput = values['fixed-input-ticks'];
 const probeCount = values['input-probes'] === undefined ? undefined : Number(values['input-probes']);
 const probeInterval = Number(values['input-interval'] ?? 750);
@@ -109,6 +121,7 @@ await build({
   build: {
     outDir: dist,
     emptyOutDir: true,
+    sourcemap: values['source-maps'] ? 'hidden' : false,
     rollupOptions: { input: resolve(app, 'scalability.html') },
   },
 });
@@ -151,6 +164,50 @@ for (const [id, input] of [['baseline', values['baseline-dist']], ['stage-i', va
     'Baseline must use the same arena fixture',
   );
   variants.unshift({ id, dist: baseline, manifest: baselineManifest, control: !stageIv });
+}
+if (values['stage-iii-dist']) {
+  const baseline = resolve(values['stage-iii-dist']);
+  const baselineManifest = JSON.parse(await readFile(resolve(baseline, 'bench-manifest.json')));
+  const actual = await fileHashes(baseline);
+  for (const [file, hash] of Object.entries(baselineManifest.bundle)) assert.equal(actual[file], hash, file);
+  variants.unshift({ id: 'stage-iii', dist: baseline, manifest: baselineManifest });
+}
+
+// Keep the renderer, Worker clock and exact archived Stage III bundle intact.
+// Drop late presentation slots rather than calling a render callback in bursts.
+function pacePresentation(fps) {
+  const nativeFrame = window.requestAnimationFrame.bind(window);
+  const interval = 1000 / fps;
+  const callbacks = new Map();
+  let slot = 0;
+  let deadline = 0;
+  let pending = false;
+  function schedule() {
+    if (pending || callbacks.size === 0) return;
+    pending = true;
+    nativeFrame(tick);
+  }
+  function tick() {
+    pending = false;
+    const now = performance.now();
+    if (now + 0.3 < deadline) { schedule(); return; }
+    if (deadline === 0) deadline = now;
+    deadline += (Math.max(0, Math.floor((now - deadline) / interval)) + 1) * interval;
+    const batch = [...callbacks.keys()];
+    for (const id of batch) {
+      const callback = callbacks.get(id);
+      if (!callback) continue;
+      callbacks.delete(id);
+      callback(now);
+    }
+    schedule();
+  }
+  window.requestAnimationFrame = callback => {
+    callbacks.set(++slot, callback);
+    schedule();
+    return slot;
+  };
+  window.cancelAnimationFrame = id => { callbacks.delete(id); };
 }
 const contentTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 function fixedInputPairs(results) {
@@ -266,7 +323,7 @@ try {
           }),
         });
         const recording = page.video();
-        let progress, heapTimer;
+        let progress, heapTimer, profileTimer;
         const errors = [];
         page.on('pageerror', (error) => {
           errors.push(error.message);
@@ -274,6 +331,11 @@ try {
         });
         try {
           const route = new URLSearchParams(query);
+          const presentationFps = route.get('presentationFps');
+          if (presentationFps && presentationFps !== 'uncapped') {
+            await page.addInitScript(pacePresentation, Number(presentationFps));
+          }
+          route.delete('presentationFps');
           for (const [key, value] of Object.entries(variant.flags ?? {})) route.set(key, value);
           if (values['bounds-profile']) route.set('boundsProfile', 'on');
           if (fixedInput) {
@@ -334,6 +396,16 @@ try {
               includeObjectsCollectedByMajorGC: true,
               includeObjectsCollectedByMinorGC: true,
             });
+          const profilingStartedAt = performance.now();
+          async function collectProfiles() {
+            const durationMs = performance.now() - profilingStartedAt;
+            const cpu = values['cpu-profile'] ? (await cdp.send('Profiler.stop')).profile : null;
+            const allocation = values.allocations ? (await cdp.send('HeapProfiler.stopSampling')).profile : null;
+            return { durationMs, cpu, allocation };
+          }
+          const endProfileWindow = profileWindow ? new Promise(resolve => {
+            profileTimer = setTimeout(resolve, profileWindow * 1000);
+          }).then(collectProfiles) : null;
           const probeInput = async () => {
             if (fixedInput) {
               for (let id = 1; id <= fixedCount; id++) {
@@ -356,11 +428,12 @@ try {
               if (i + 1 < count) await new Promise((resolve) => setTimeout(resolve, probeInterval));
             }
           };
-          await Promise.all([
+          const [, , timedProfiles] = await Promise.all([
             page.waitForFunction(() => window.pathOfBydloScalability.result, null, {
               timeout: seconds * 1000 + 180_000,
             }),
             probeInput(),
+            endProfileWindow,
           ]);
           const result = await page.evaluate(() => window.pathOfBydloScalability.result);
           const heapAfterDispose = cdp ? await cdp.send('Runtime.getHeapUsage') : null;
@@ -373,19 +446,17 @@ try {
             }
             if (heapError) throw heapError;
           }
-          if (values['cpu-profile']) {
-            const { profile } = await cdp.send('Profiler.stop');
-            await writeFile(`${output}.${block}.${index}.${variant.id}.cpuprofile`, JSON.stringify(profile));
-          }
-          if (values.allocations) {
-            const { profile } = await cdp.send('HeapProfiler.stopSampling');
-            result.sampledAllocationBytes = profile.samples.reduce(
+          const profiles = timedProfiles ?? await collectProfiles();
+          if (profiles.cpu)
+            await writeFile(`${output}.${block}.${index}.${variant.id}.cpuprofile`, JSON.stringify(profiles.cpu));
+          if (profiles.allocation) {
+            result.sampledAllocationBytes = profiles.allocation.samples.reduce(
               (sum, sample) => sum + sample.size,
               0,
             );
             await writeFile(
               `${output}.${block}.${index}.${variant.id}.heapprofile`,
-              JSON.stringify(profile),
+              JSON.stringify(profiles.allocation),
             );
           }
           await cdp?.detach();
@@ -407,6 +478,13 @@ try {
           const dungeonHash = dungeonHashes.get(index);
           if (dungeonHash === undefined) dungeonHashes.set(index, result.dungeonHash);
           else assert.equal(result.dungeonHash, dungeonHash, 'Paired trials must have the same gameplay identity');
+          if (values['stage-iii-dist']) {
+            for (const key of ['enemies', 'props', 'resolution', 'animation', 'visible', 'terrain',
+              'effects', 'seconds', 'budgetHz', 'rigs', 'clock', 'characterShadows', 'durability']) {
+              const reference = results.find(trial => trial.case === index);
+              if (reference) assert.equal(result.config[key], reference.config[key], key);
+            }
+          }
           assert.deepEqual(result.size, [Math.round((resolution * 16) / 9), resolution]);
           assert.deepEqual(result.cleanup, { meshes: 0, materials: 0, liveInstances: 0 });
           assert.ok(result.frame.samples > 0 && result.simulatedTicks > 0);
@@ -436,6 +514,8 @@ try {
             block,
             case: index,
             variant: variant.id,
+            ...(presentationFps && { presentationFps }),
+            ...(profileWindow && { profileWindowMs: profiles.durationMs }),
             ...result,
             heapAtStart,
             heapAfterDispose,
@@ -465,6 +545,7 @@ try {
         } finally {
           clearInterval(progress);
           clearInterval(heapTimer);
+          clearTimeout(profileTimer);
           await page.close();
         }
       }

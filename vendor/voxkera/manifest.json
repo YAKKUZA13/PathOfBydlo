@@ -86,9 +86,9 @@
     {
       "name": "@voxkera/voxel-core",
       "version": "0.3.0",
-      "filename": "voxkera-voxel-core-0.3.0-80a7a96f26fabb23.tgz",
-      "sha256": "80a7a96f26fabb237fa47b451506a0a2b240ddb40bc95acc44e04954e5e0d521",
-      "integrity": "sha512-fUG40A42eJQZU/Ou+VktRFWVIjYif2s1/V68XjafU1kukxYVm0UoV4fI8L+hiDX7SQ95wgWci23vhCT6FIuzZA==",
+      "filename": "voxkera-voxel-core-0.3.0-6a053b5875a23687.tgz",
+      "sha256": "6a053b5875a23687d5cd12e10edae0e9a6ef4e0a11520d16572f564fc41f0711",
+      "integrity": "sha512-BSMfn5RgfFCqn2IOMgwEvtmXwUub6+QzSAtRKgp+CLAR6oKqCsx6KlTjdynVMiC0007SOW2F+fZC05ndrit6Ig==",
       "files": [
         "LICENSE",
         "README.md",
@@ -144,9 +144,9 @@
     {
       "name": "@voxkera/voxel-babylon",
       "version": "0.3.0",
-      "filename": "voxkera-voxel-babylon-0.3.0-fb51f34986c39e38.tgz",
-      "sha256": "fb51f34986c39e38be5916b0562d4e7623b5d14e4a6f90110cef612b2f1e448d",
-      "integrity": "sha512-TfohhbTeMyreUbdGyvCXzVN0iIQ3bNYKg+2jc8a7nbYWWE10k5GyXhl+ZT1AHsTkoFLggw3EN/5EmF5tBY7cEA==",
+      "filename": "voxkera-voxel-babylon-0.3.0-e761a7066c2b33ff.tgz",
+      "sha256": "e761a7066c2b33ff6772939f285e3b368a96287401162f8cce448e678f1893fb",
+      "integrity": "sha512-YdusYNJzO3wgXFat1yGwtweXmcziieqSLFw3dJ6k/KMABHFnJ+kl0JBwTErtuEoFfdS8vnVjgPWgSYriYo4l0A==",
       "files": [
         "LICENSE",
         "README.md",
@@ -186,6 +186,8 @@
         "dist/runtime-model-worker.js",
         "dist/runtime-rust-kernel.d.ts",
         "dist/runtime-rust-kernel.js",
+        "dist/thin-instance-bounds.d.ts",
+        "dist/thin-instance-bounds.js",
         "dist/voxel-geometry.d.ts",
         "dist/voxel-geometry.js",
         "dist/voxel-material-mesh.d.ts",

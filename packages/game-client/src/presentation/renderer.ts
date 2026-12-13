@@ -37,6 +37,7 @@ import { createMissile, HandWeapon } from './combat-meshes';
 import { combatClip, combatClipTime, missileKind, weaponForSkill } from './combat-visuals';
 import { buildLocation } from './location-architecture';
 import { LOCATION_COLORS, locationStyle, type LocationStyle } from './location-scenes';
+import { createShaderDefineReuse } from './shader-defines-cache';
 
 const DAMAGE_COLORS: Record<DamageType, Color3> = {
   physical: Color3.FromHexString('#cbb9a0'),
@@ -99,6 +100,8 @@ export interface GameRendererOptions {
   readonly characterBounds?: 'corners' | 'affine';
   readonly measureCharacterBounds?: boolean;
   readonly characterShadows?: boolean;
+  readonly reuseAnimationPose?: boolean;
+  readonly reuseShaderDefines?: boolean;
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
   readonly dungeon: CompiledDungeon;
@@ -182,6 +185,7 @@ export class GameRenderer {
   private readonly actions = new Map<string, ActionCue>();
   private readonly hitActors = new Set<EntityId>();
   private readonly materialCache = new Map<string, StandardMaterial>();
+  private readonly shaderDefineReuse?: ReturnType<typeof createShaderDefineReuse>;
   private readonly options: GameRendererOptions;
   private instrumentation: EngineInstrumentation | null = null;
   private renderCpuMs: number | null = null;
@@ -215,6 +219,7 @@ export class GameRenderer {
 
   private constructor(options: GameRendererOptions) {
     this.options = options;
+    if (options.reuseShaderDefines) this.shaderDefineReuse = createShaderDefineReuse();
     this.location = locationStyle(options.dungeon);
     this.sourceAssetBytes = new TextEncoder().encode(
       JSON.stringify({ characters: options.characterRecipes, prefabs: options.catalog.prefabs }),
@@ -327,6 +332,7 @@ export class GameRenderer {
     const cached = this.materialCache.get(key);
     if (cached) return cached;
     const material = new StandardMaterial(`mat:${key}`, this.scene);
+    if (this.shaderDefineReuse) material.customShaderNameResolve = this.shaderDefineReuse.resolve;
     material.diffuseColor = color;
     material.specularColor = new Color3(0.05, 0.05, 0.05);
     material.alpha = alpha;
@@ -1272,7 +1278,7 @@ export class GameRenderer {
             entity.action.actionId,
           ),
         hit: this.hitActors.delete(id),
-      });
+      }, this.options.reuseAnimationPose ?? false);
       if (entry.packed) entry.packed.batch.applyPose(entry.packed.handle, frame.pose);
       else {
         entry.rig.applyPose(frame.pose);
@@ -1487,6 +1493,10 @@ export class GameRenderer {
       bounds: 'boundsStats' in batch && typeof batch.boundsStats === 'function' ? batch.boundsStats() : null }));
   }
 
+  stageIvShaderDefines() {
+    return this.shaderDefineReuse ? { ...this.shaderDefineReuse.stats } : null;
+  }
+
   stats(): {
     rigs: number;
     meshes: number;
@@ -1564,6 +1574,7 @@ export class GameRenderer {
     this.aimMarker = null;
     for (const material of this.materialCache.values()) material.dispose();
     this.materialCache.clear();
+    this.shaderDefineReuse?.clear();
     this.stage.dispose();
     this.scene.dispose();
     this.engine.dispose();
