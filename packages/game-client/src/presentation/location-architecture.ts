@@ -20,7 +20,7 @@ import {
   officialHall,
   type LocationStyle,
 } from './location-scenes';
-import { MasonryBatch, pave, rgb, stoneMaterial } from './masonry';
+import { MasonryBatch, pave, rgb, stoneMaterial, type ArchitectureGeometry } from './masonry';
 
 type Stage = ReturnType<typeof createVoxelStage>;
 
@@ -30,6 +30,7 @@ export function buildLocation(
   dungeon: CompiledDungeon,
   walls: readonly FixedWallDefinition[],
   style: LocationStyle,
+  geometry: ArchitectureGeometry,
 ) {
   const y = dungeon.floorY;
   const palette = LOCATION_COLORS[style];
@@ -141,7 +142,7 @@ export function buildLocation(
           palette.trim,
         );
       }
-      const mesh = panel.stone.mesh(`architecture:${panel.id}`, scene, stone);
+      const mesh = panel.stone.mesh(`architecture:${panel.id}`, scene, stone, geometry);
       if (!mesh) continue;
       stage.addMesh(mesh, true);
       mesh.receiveShadows = false;
@@ -228,7 +229,7 @@ export function buildLocation(
   const foundation = dungeon.expedition?.floor ?? [slab];
   for (const strip of foundation)
     floor.box(strip.x, -0.375, strip.z, strip.width, 0.68, strip.depth, '#ffffff');
-  const ground = floor.mesh('architecture:foundation', scene, base);
+  const ground = floor.mesh('architecture:foundation', scene, base, geometry);
   if (ground) stage.addMesh(ground, false);
 
   const tiles = new Map<string, MasonryBatch>();
@@ -278,15 +279,15 @@ export function buildLocation(
     }
   }
   for (const [name, batch] of tiles) {
-    const mesh = batch.mesh(`architecture:paving-${name}`, scene, stone);
+    const mesh = batch.mesh(`architecture:paving-${name}`, scene, stone, geometry);
     if (mesh) stage.addMesh(mesh, false);
   }
 
   for (const part of world.parts) {
     // Wall panels have already been submitted individually for foreground cutaway.
     if (part.id.startsWith('masonry-')) continue;
-    const body = part.stone.mesh(`architecture:${part.id}`, scene, stone);
-    const glow = part.glow.mesh(`architecture:${part.id}:light`, scene, emission);
+    const body = part.stone.mesh(`architecture:${part.id}`, scene, stone, geometry);
+    const glow = part.glow.mesh(`architecture:${part.id}:light`, scene, emission, geometry);
     if (body) {
       stage.addMesh(body, part.cutaway);
       if (part.cutaway) body.receiveShadows = false;
@@ -295,11 +296,12 @@ export function buildLocation(
     if (body && part.cutaway) foreground.push({ body, cap: glow });
   }
   const lantern = stage.addPointLight(new Vector3(0, y + 2, 0), Color3.White(), 1.05, 6);
-  let active: (typeof world.lights)[number] | undefined;
+  const lights = world.lights;
+  let active: (typeof lights)[number] | undefined;
   const lightNear = (player: Vec2) => {
     let best = Infinity;
     let nearest: typeof active;
-    for (const light of world.lights) {
+    for (const light of lights) {
       const distance = Math.hypot(light.x - player.x, light.z - player.z);
       if (distance > light.radius + 1.5 || distance >= best) continue;
       nearest = light;

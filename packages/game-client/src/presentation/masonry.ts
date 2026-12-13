@@ -15,6 +15,7 @@ import {
 const cube = CreateBoxVertexData({ size: 1 });
 const boxWithoutTop = cube.indices!.filter((index) => cube.normals![index * 3 + 1] !== 1);
 type SurfaceTint = (x: number, z: number, stone: RGB) => RGB;
+export type ArchitectureGeometry = 'numbers' | 'typed';
 const colors = new Map<string, RGB>();
 export function rgb(hex: string): RGB {
   const cached = colors.get(hex);
@@ -175,15 +176,24 @@ export class MasonryBatch {
     }
   }
 
-  mesh(name: string, scene: Scene, material: StandardMaterial): Mesh | undefined {
+  mesh(name: string, scene: Scene, material: StandardMaterial, geometry: ArchitectureGeometry = 'numbers'): Mesh | undefined {
     if (!this.indices.length) return undefined;
     const mesh = new Mesh(name, scene);
     const data = new VertexData();
     data.positions = this.positions;
-    data.normals = this.normals;
-    data.colors = this.colors;
-    data.indices = this.indices;
-    data.applyToMesh(mesh);
+    if (geometry === 'typed') {
+      // Match WebGL's existing upload formats. Preserve the position shadow for exact CPU bounds and picking.
+      data.normals = Float32Array.from(this.normals);
+      data.colors = Float32Array.from(this.colors);
+      data.indices = this.indices.some(index => index >= 0xffff)
+        ? Uint32Array.from(this.indices) : Uint16Array.from(this.indices);
+    } else {
+      data.normals = this.normals;
+      data.colors = this.colors;
+      data.indices = this.indices;
+    }
+    try { data.applyToMesh(mesh); }
+    catch (error) { mesh.dispose(); throw error; }
     mesh.material = material;
     mesh.isPickable = false;
     mesh.receiveShadows = !material.disableLighting;

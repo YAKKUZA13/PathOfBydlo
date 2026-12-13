@@ -102,6 +102,7 @@ export interface GameRendererOptions {
   readonly characterShadows?: boolean;
   readonly reuseAnimationPose?: boolean;
   readonly reuseShaderDefines?: boolean;
+  readonly architectureGeometry?: 'numbers' | 'typed';
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
   readonly dungeon: CompiledDungeon;
@@ -358,7 +359,8 @@ export class GameRenderer {
     const colors = this.environment;
     const template = this.options.catalog.templates[dungeon.templateId];
     const architecture = this.location
-      ? buildLocation(this.scene, this.stage, dungeon, template?.fixedWalls ?? [], this.location)
+      ? buildLocation(this.scene, this.stage, dungeon, template?.fixedWalls ?? [], this.location,
+        this.options.architectureGeometry ?? 'numbers')
       : undefined;
     if (architecture) {
       this.foregroundWalls.push(...architecture.foreground);
