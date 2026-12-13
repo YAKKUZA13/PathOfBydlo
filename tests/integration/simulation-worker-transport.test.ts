@@ -53,7 +53,7 @@ describe('Stage IV simulation Worker protocol', () => {
       };
       const control = makeSim({ dungeon: CRYPT_OF_ASHES_COURTYARD, seed: 1348 });
       send({ kind: 'open', setup: control.setUp, transport: mode, script: { basicSkill: 'witch.basic_void_bolt' } });
-      const reader = new CompactSnapshotReader();
+      const reader = new CompactSnapshotReader({ policy: 'share-unchanged' });
       let eventThrough = 0;
       function receive() {
         const reply = responses.shift();

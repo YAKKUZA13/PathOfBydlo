@@ -1,6 +1,7 @@
 import type { EntitySnapshot, FrameSnapshot } from '@arpg/game-domain';
 
 export type SnapshotTransportMode = 'clone' | 'transfer' | 'shared';
+export type CompactDecodePolicy = 'fresh' | 'share-unchanged';
 export const SNAPSHOT_VERSION = 1;
 const MAX_CAPACITY = 8192;
 const HEADER_WORDS = 14;
@@ -89,11 +90,12 @@ function writeRow(rows: Float64Array, offset: number, entity: Readonly<EntitySna
   rows[offset + 9] = locomotion.indexOf(entity.locomotion);
 }
 
-function readRow(rows: Float64Array, offset: number, entry: RosterEntry, extras?: MobExtras): EntitySnapshot {
+function readRow(rows: Float64Array, offset: number, entry: RosterEntry,
+  extras?: MobExtras, pose?: EntitySnapshot['pose']): EntitySnapshot {
   return {
     ...entry, kind: 'mob',
     form: undefined, aim: undefined, healCharges: undefined,
-    pose: {
+    pose: pose ?? {
       position: { x: rows[offset]!, y: rows[offset + 1]!, z: rows[offset + 2]! },
       facing: { x: rows[offset + 3]!, z: rows[offset + 4]! },
     },
@@ -103,6 +105,27 @@ function readRow(rows: Float64Array, offset: number, entry: RosterEntry, extras?
     statusIds: extras?.statusIds ?? emptyStatuses, statusStacks: extras?.statusStacks ?? emptyRecord,
     cooldowns: extras?.cooldowns ?? emptyRecord,
   };
+}
+
+function shareRow(rows: Float64Array, offset: number, entry: RosterEntry, extras: MobExtras | undefined,
+  previous: Readonly<EntitySnapshot>): Readonly<EntitySnapshot> {
+  const { position, facing } = previous.pose;
+  const x = rows[offset]!, y = rows[offset + 1]!, z = rows[offset + 2]!;
+  const facingX = rows[offset + 3]!, facingZ = rows[offset + 4]!;
+  const samePosition = Object.is(position.x, x) && Object.is(position.y, y) && Object.is(position.z, z);
+  const sameFacing = Object.is(facing.x, facingX) && Object.is(facing.z, facingZ);
+  if (samePosition && sameFacing) {
+    if (!extras && !previous.action && previous.dodgeStartTick === undefined
+      && previous.statusIds === emptyStatuses && previous.statusStacks === emptyRecord && previous.cooldowns === emptyRecord
+      && Object.is(previous.hp, rows[offset + 5]) && Object.is(previous.mana, rows[offset + 6])
+      && Object.is(previous.secondary, rows[offset + 7]) && Object.is(previous.energyShield, rows[offset + 8])
+      && previous.locomotion === locomotion[rows[offset + 9]!]) return previous;
+    return readRow(rows, offset, entry, extras, previous.pose);
+  }
+  return readRow(rows, offset, entry, extras, {
+    position: samePosition ? position : { x, y, z },
+    facing: sameFacing ? facing : { x: facingX, z: facingZ },
+  });
 }
 
 function nextU32(value: number, name: string): number {
@@ -280,6 +303,8 @@ export type SnapshotRead = {
   bytes: number;
   dirtyRows: number;
   fullResync: boolean;
+  /** Exact JS object construction counts for hot decoded rows. */
+  hotObjectAllocations?: { entities: number; poses: number; positions: number; facings: number };
 };
 
 export class CompactSnapshotReader {
@@ -289,6 +314,18 @@ export class CompactSnapshotReader {
   private roster: RosterEntry[] = [];
   private states?: Int32Array<SharedArrayBuffer>;
   private sharedSlots: SlotViews[] = [];
+  private previousEntities?: readonly Readonly<EntitySnapshot>[];
+  private readonly policy: CompactDecodePolicy;
+  private readonly countHotObjects: boolean;
+
+  constructor(options: { policy?: CompactDecodePolicy; countHotObjects?: boolean } = {}) {
+    this.policy = options.policy ?? 'fresh';
+    this.countHotObjects = options.countHotObjects ?? false;
+  }
+
+  clearReuseCache(): void {
+    this.previousEntities = undefined;
+  }
 
   read(message: CompactState): SnapshotRead {
     const { location, sequence, revision, frame, generic, extras } = message;
@@ -335,6 +372,12 @@ export class CompactSnapshotReader {
         if (fullResync || pages[page]! > this.sequence) dirtyRows += Math.min(PAGE_ROWS, count - page * PAGE_ROWS);
       }
       let hot = 0, cold = 0, extra = 0;
+      const reuse = this.policy === 'share-unchanged' && location.kind === 'transfer';
+      // Generation boundaries and dense updates use the fresh path. Decode scans only pay off when pages stay clean.
+      const previousEntities = reuse && !fullResync && !message.roster && dirtyRows < count
+        ? this.previousEntities : undefined;
+      let previousOrdinal = 0;
+      let newEntities = 0, newPoses = 0, newPositions = 0, newFacings = 0;
       const entities = new Array<Readonly<EntitySnapshot>>(header[11]!);
       for (let ordinal = 0; ordinal < entities.length; ordinal++) {
         if (generic[cold]?.[0] === ordinal) {
@@ -344,7 +387,22 @@ export class CompactSnapshotReader {
         const entry = roster[hot];
         if (!entry) throw new Error('Missing hot snapshot row');
         const sidecar = extras[extra]?.[0] === hot ? extras[extra++]![1] : undefined;
-        entities[ordinal] = readRow(rows, hot * ROW_VALUES, entry, sidecar);
+        let previous: Readonly<EntitySnapshot> | undefined;
+        if (previousEntities) {
+          while (previousOrdinal < previousEntities.length && previousEntities[previousOrdinal]!.id !== entry.id) {
+            previousOrdinal++;
+          }
+          previous = previousEntities[previousOrdinal++];
+        }
+        const offset = hot * ROW_VALUES;
+        const entity = previous ? shareRow(rows, offset, entry, sidecar, previous) : readRow(rows, offset, entry, sidecar);
+        if (this.countHotObjects) {
+          if (entity !== previous) newEntities++;
+          if (entity.pose !== previous?.pose) newPoses++;
+          if (entity.pose.position !== previous?.pose.position) newPositions++;
+          if (entity.pose.facing !== previous?.pose.facing) newFacings++;
+        }
+        entities[ordinal] = entity;
         hot++;
       }
       if (hot !== count || cold !== generic.length || extra !== extras.length) throw new Error('Compact snapshot count mismatch');
@@ -352,8 +410,12 @@ export class CompactSnapshotReader {
       this.epoch = location.epoch;
       this.sequence = sequence;
       this.revision = revision;
-      return { snapshot: { ...frame, entities }, bytes: message.binaryBytes,
-        dirtyRows, fullResync };
+      this.previousEntities = reuse && count ? entities : undefined;
+      const result: SnapshotRead = { snapshot: { ...frame, entities }, bytes: message.binaryBytes, dirtyRows, fullResync };
+      if (this.countHotObjects) result.hotObjectAllocations = {
+        entities: newEntities, poses: newPoses, positions: newPositions, facings: newFacings,
+      };
+      return result;
     } finally {
       if (location.kind === 'shared') Atomics.store(this.states!, location.index, ownsPublishedSlot ? FREE : PUBLISHED);
     }
