@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CRYPT_OF_ASHES_COURTYARD } from '@arpg/game-content';
 import { makeSim } from '../../packages/game-simulation/test/helpers';
+import { createFixedInputProbes, fixedInputTargetTick } from '../../apps/web/src/fixed-input-probes';
 import { CompactSnapshotReader } from '../../apps/web/src/snapshot-transport';
 import type { SimulationAck, SimulationRequest, SimulationResponse } from '../../apps/web/src/simulation-worker';
 
@@ -11,6 +12,30 @@ afterEach(() => {
 });
 
 describe('Stage IV simulation Worker protocol', () => {
+  it('records matched observations, late accepted probes, overwritten movement and missing dispatch', () => {
+    const tracker = createFixedInputProbes(4);
+    const ack = (id: number, lateness: number) => ({
+      id, requestedTick: fixedInputTargetTick(id), tick: fixedInputTargetTick(id) + lateness,
+      appliedTick: fixedInputTargetTick(id) + lateness, receivedAtMs: 102, tickFinishedAtMs: 104,
+    });
+    tracker.arm(1, 194);
+    tracker.dispatch(100, 101);
+    tracker.acknowledge([ack(1, 0)]);
+    tracker.observe(199, 1, () => 105);
+    expect(tracker.submit(() => 106)).toBeUndefined();
+    tracker.observe(200, 1, () => 105);
+    expect(tracker.submit(() => 106)).toBe(6);
+    tracker.arm(2, 206);
+    tracker.dispatch(100, 101);
+    tracker.acknowledge([ack(2, 1)]);
+    tracker.arm(3, 218);
+    tracker.dispatch(100, 101);
+    tracker.acknowledge([ack(3, 0)]);
+    expect(tracker.report()).toMatchObject({ planned: 4, dispatched: 3, acknowledged: 3,
+      lateAccepted: 1, lateApplied: 1, unobserved: 2, overwritten: 1, submitted: 1 });
+    expect(tracker.report().probes[1]).toMatchObject({ id: 2, overwrittenById: 3, inputToSubmitMs: null });
+  });
+
   for (const mode of ['transfer', 'shared'] as const) {
     it(`keeps fixed ticks and reliable event acknowledgement active with ${mode}`, async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
@@ -95,9 +120,9 @@ describe('Stage IV simulation Worker protocol', () => {
       const initialState = initial.state;
       send({ kind: 'pause', paused: false });
       send({ kind: 'commands', stageIvInput: 42, commands: [
-        { kind: 'move', tick: 0, actorId: 'player', dir: { x: .3, z: 0 } },
+        { kind: 'move', tick: 2, actorId: 'player', dir: { x: .3, z: 0 } },
       ] });
-      await vi.advanceTimersByTimeAsync(35);
+      await vi.advanceTimersByTimeAsync(70);
       send({ kind: 'pull', ack: { epoch: initialState.location.epoch, sequence: initialState.sequence,
         revision: initialState.revision, eventThrough: initialState.eventThrough } });
       const latest = responses.shift();
@@ -105,7 +130,8 @@ describe('Stage IV simulation Worker protocol', () => {
       expect(latest.state.eventThrough).toBe(latest.events.length);
       expect(latest.transport?.eventThrough).toBe(latest.state.eventThrough);
       expect(latest.stageIvAudit?.inputAcks).toEqual([
-        { id: 42, tick: 0, receivedAtMs: expect.any(Number), tickFinishedAtMs: expect.any(Number) },
+        { id: 42, requestedTick: 2, tick: 2, appliedTick: 2,
+          receivedAtMs: expect.any(Number), tickFinishedAtMs: expect.any(Number) },
       ]);
       expect(latest.stageIvAudit?.enqueuedAtMs).toBe(latest.transport?.postedAt);
       expect(latest.stageIvAudit?.snapshotAtMs).toBe(latest.transport?.generatedAt);

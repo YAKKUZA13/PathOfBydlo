@@ -1,11 +1,11 @@
 import type { CombatCommand } from '@arpg/game-domain';
 import type { SimulationSetup } from '@arpg/game-simulation';
 import { CompactSnapshotReader, resolveSnapshotMode, type SnapshotTransportMode } from './snapshot-transport';
-import type { SimulationAck, SimulationFrame, SimulationRequest, SimulationResponse } from './simulation-worker';
+import type { SimulationAck, SimulationFrame, SimulationRequest, SimulationResponse, SimulationScript } from './simulation-worker';
 
 /** Presentation pulls one snapshot at a time while the authoritative clock runs in a worker. */
 export function createLocalSimulation(setup: SimulationSetup, receive: (frame: SimulationFrame) => void,
-  failure: (error: Error) => void, script?: { basicSkill: string; stageIvAudit?: boolean },
+  failure: (error: Error) => void, script?: SimulationScript,
   requestedTransport: SnapshotTransportMode = 'clone') {
   const worker = new Worker(new URL('./simulation-worker.ts', import.meta.url), { type: 'module' });
   const transport = resolveSnapshotMode(requestedTransport, globalThis.crossOriginIsolated, typeof SharedArrayBuffer === 'function');

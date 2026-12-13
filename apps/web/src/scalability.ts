@@ -18,6 +18,7 @@ import {
 } from '@arpg/game-domain';
 import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
 import { buildVoxelMeshGreedy, type Voxel } from '@voxkera/voxel-babylon';
+import { createFixedInputProbes, fixedInputTargetTick } from './fixed-input-probes';
 import { createLocalSimulation } from './local-simulation';
 import type { SimulationFrame } from './simulation-worker';
 
@@ -50,6 +51,14 @@ const config = {
   boundsProfile: choice('boundsProfile', ['off', 'on'], 'off'),
   stageIvAudit: choice('stageIvAudit', ['off', 'on'], 'off'),
 };
+const fixedInputCount = Number(query.get('fixedInputCount') ?? 0);
+if (!Number.isSafeInteger(fixedInputCount) || fixedInputCount < 0 || fixedInputCount > 130 ||
+    (fixedInputCount > 0 && (config.clock !== 'worker' || config.stageIvAudit !== 'on' ||
+      fixedInputTargetTick(fixedInputCount) >= config.seconds * SIM_HZ))) {
+  throw new RangeError('Fixed-tick input probes require a measured Worker case and enough ticks');
+}
+const fixedInputs = fixedInputCount > 0 ? createFixedInputProbes(fixedInputCount) : undefined;
+const epochMs = () => performance.timeOrigin + performance.now();
 const seed = 1348;
 const endurance = config.seconds >= 300 || config.durability === 'stress';
 const warmupMs = 2000;
@@ -247,13 +256,21 @@ let firstTransport: SimulationFrame['stageIvAudit'], lastTransport: SimulationFr
 let renderedSnapshots = 0, coalescedTicks = 0, backlogTicksPeak = 0, appliedEvents = 0;
 const renderPhases = { rigsMs: [] as number[], effectsMs: [] as number[], uploadMs: [] as number[], sceneMs: [] as number[] };
 const worker = simulation ? undefined : createLocalSimulation(setup, frame => { workerFrame = frame; },
-  error => { throw error; }, { basicSkill: build.basicSkillId, stageIvAudit: audit }, config.snapshotTransport);
+  error => { throw error; }, { basicSkill: build.basicSkillId, stageIvAudit: audit,
+    ...(fixedInputs && { fixedInputWindow: { firstTick: fixedInputTargetTick(1), lastTick: fixedInputTargetTick(fixedInputCount) } }),
+  }, config.snapshotTransport);
 if (worker) {
   workerFrame = await worker.initial;
   worker.setPaused(false);
 }
 function handleInput(event: KeyboardEvent) {
   if (!event.isTrusted || event.repeat || event.code !== 'Space') return;
+  if (fixedInputs) {
+    const probe = fixedInputs.dispatch(performance.timeOrigin + event.timeStamp, epochMs());
+    if (probe) worker!.enqueue([{ kind: 'move', actorId: 'player', tick: probe.targetTick,
+      dir: { x: 0, z: probe.direction } }], probe.id);
+    return;
+  }
   nextInput = event.timeStamp;
   observedInput = false;
   inputAck = undefined;
@@ -272,7 +289,12 @@ function handleInput(event: KeyboardEvent) {
 }
 window.addEventListener('keydown', handleInput);
 
-const state: { ready: boolean; result: unknown; checkpoint?: unknown } = { ready: false, result: null };
+const state: { ready: boolean; result: unknown; checkpoint?: unknown; readonly workerTick: number | null;
+  armFixedInput(id: number): boolean } = {
+  ready: false, result: null,
+  get workerTick() { return worker?.currentTick ?? null; },
+  armFixedInput(id) { return !state.result && (fixedInputs?.arm(id, state.workerTick!) ?? false); },
+};
 Object.assign(window, { pathOfBydloScalability: state });
 let previousPlayerZ: number | undefined;
 let outcome: FrameSnapshot['outcome'] = null;
@@ -320,6 +342,9 @@ function present(frame: { snapshot: FrameSnapshot; events: readonly CombatEvent[
     );
     const playerZ = frame.snapshot.entities.find((entity) => entity.kind === 'player')?.pose
       .position.z;
+    if (fixedInputs && previousPlayerZ !== undefined && playerZ !== undefined) {
+      fixedInputs.observe(frame.snapshot.tick, Math.sign(playerZ - previousPlayerZ), epochMs);
+    }
     if (
       nextInput !== null &&
       previousPlayerZ !== undefined &&
@@ -360,6 +385,7 @@ renderer.engine.runRenderLoop(() => {
     }
   } else {
     if (workerFrame) {
+      if (fixedInputs && workerFrame.stageIvAudit) fixedInputs.acknowledge(workerFrame.stageIvAudit.inputAcks);
       if (nextInput !== null && workerFrame.stageIvAudit) {
         inputAck ??= workerFrame.stageIvAudit.inputAcks.find(ack => ack.id === inputId);
       }
@@ -411,6 +437,7 @@ renderer.engine.runRenderLoop(() => {
     worker?.pull();
   }
   renderer.render();
+  const fixedLatency = measuring ? fixedInputs?.submit(epochMs) : undefined;
   if (submittedSnapshot) {
     const age = performance.timeOrigin + performance.now() - submittedSnapshot.snapshotAtMs;
     snapshotAgeMs.push(age);
@@ -441,6 +468,7 @@ renderer.engine.runRenderLoop(() => {
     }
     drawCalls = Math.max(drawCalls, sceneCounters.drawCallsCounter.current);
     submittedIndices = Math.max(submittedIndices, renderer.scene.getActiveIndices());
+    if (fixedLatency !== undefined) inputToPresent.push(fixedLatency);
     if (observedInput && nextInput !== null) {
       const submitted = performance.now();
       inputToPresent.push(submitted - nextInput);
@@ -551,6 +579,7 @@ renderer.engine.runRenderLoop(() => {
     simulation: metrics(simulations),
     snapshotSync: metrics(snapshots),
     inputToRenderSubmission: metrics(inputToPresent),
+    ...(fixedInputs && { fixedInput: fixedInputs.report() }),
     terrain: metrics(terrain),
     heap,
     budgets,

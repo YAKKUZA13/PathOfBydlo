@@ -10,6 +10,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { build } from 'vite';
+import { fixedInputLeadTicks, fixedInputTargetTick } from '../apps/web/src/fixed-input-probes.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const app = resolve(root, 'apps/web');
@@ -31,10 +32,12 @@ const { values } = parseArgs({
     'heap-probe': { type: 'string' },
     'stage-iv': { type: 'string' },
     'candidate-flags': { type: 'string' },
+    'control-flags': { type: 'string' },
     'bounds-profile': { type: 'boolean' },
     'gl-probe': { type: 'string' },
     'input-probes': { type: 'string' },
     'input-interval': { type: 'string' },
+    'fixed-input-ticks': { type: 'boolean' },
     'reload-probe': { type: 'boolean' },
   },
 });
@@ -63,12 +66,19 @@ assert.ok(!stageIv || !values['stage-i-dist']);
 assert.ok(stageIv !== 'matched' || values['baseline-dist']);
 assert.ok(stageIv !== 'experiment' || (!values['baseline-dist'] && values['candidate-flags']),
   'Experiment pairs modes from one bundle and requires --candidate-flags');
+assert.ok(!values['control-flags'] || stageIv === 'experiment', '--control-flags requires experiment mode');
+const fixedInput = values['fixed-input-ticks'];
 const probeCount = values['input-probes'] === undefined ? undefined : Number(values['input-probes']);
 const probeInterval = Number(values['input-interval'] ?? 750);
 assert.ok(probeCount === undefined || Number.isSafeInteger(probeCount) && probeCount >= 0);
 assert.ok(Number.isSafeInteger(probeInterval) && probeInterval > 0);
+const fixedCount = fixedInput ? probeCount ?? 130 : 0;
+assert.ok(!fixedInput || (fixedCount > 0 && fixedCount <= 130 &&
+  cases.every(query => fixedInputTargetTick(fixedCount) < Number(query.get('seconds') ?? 30) * 60)),
+  'Fixed input needs 1–130 probes and a measurement window covering the last target');
 const glProbe = values['gl-probe'] ? (await import(pathToFileURL(resolve(values['gl-probe'])))).installGpuCounters : null;
 const candidateFlags = Object.fromEntries(new URLSearchParams(values['candidate-flags']?.replaceAll(',', '&')));
+const controlFlags = Object.fromEntries(new URLSearchParams(values['control-flags']?.replaceAll(',', '&')));
 const videoDir = values['video-dir'] ? resolve(values['video-dir']) : null;
 const dist = resolve(app, 'dist-scalability');
 const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -128,7 +138,7 @@ const variants = stageIv === 'bounds' ? [
   { id: 'audit-off', dist, manifest, flags: { stageIvAudit: 'off' } },
   { id: 'audit-on', dist, manifest, flags: { stageIvAudit: 'on' } },
 ] : stageIv === 'experiment' ? [
-  { id: 'baseline', dist, manifest, flags: { bounds: 'corners', snapshotTransport: 'clone' } },
+  { id: 'baseline', dist, manifest, flags: { bounds: 'corners', snapshotTransport: 'clone', ...controlFlags } },
   { id: 'candidate', dist, manifest, flags: { bounds: 'corners', snapshotTransport: 'clone', ...candidateFlags } },
 ] : [{ id: 'candidate', dist, manifest, control: false, flags: candidateFlags }];
 for (const [id, input] of [['baseline', values['baseline-dist']], ['stage-i', values['stage-i-dist']]]) {
@@ -143,6 +153,32 @@ for (const [id, input] of [['baseline', values['baseline-dist']], ['stage-i', va
   variants.unshift({ id, dist: baseline, manifest: baselineManifest, control: !stageIv });
 }
 const contentTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+function fixedInputPairs(results) {
+  const pairs = [];
+  for (const baseline of results.filter(result => result.variant === 'baseline' && result.fixedInput)) {
+    const candidate = results.find(result => result.variant === 'candidate' && result.block === baseline.block
+      && result.case === baseline.case && result.fixedInput);
+    if (!candidate) continue;
+    const a = baseline.fixedInput.probes, b = candidate.fixedInput.probes;
+    const onTarget = probe => probe.acknowledged?.tick === probe.targetTick
+      && probe.acknowledged.appliedTick === probe.targetTick;
+    const samples = [];
+    for (const [index, control] of a.entries()) {
+      const variant = b[index];
+      if (!variant || variant.id !== control.id || variant.targetTick !== control.targetTick ||
+          !onTarget(control) || !onTarget(variant) ||
+          control.inputToSubmitMs === null || variant.inputToSubmitMs === null) continue;
+      samples.push({ id: control.id, tick: control.targetTick,
+        baselineInputToSubmitMs: control.inputToSubmitMs, candidateInputToSubmitMs: variant.inputToSubmitMs,
+        baselineTickEndToSubmitMs: control.submittedAtMs - control.acknowledged.tickFinishedAtMs,
+        candidateTickEndToSubmitMs: variant.submittedAtMs - variant.acknowledged.tickFinishedAtMs });
+    }
+    pairs.push({ case: baseline.case, block: baseline.block, planned: a.length, matchedCount: samples.length,
+      fullTargetScheduleApplied: a.length === b.length && a.every(onTarget) && b.every(onTarget),
+      meetsObservationTarget: samples.length >= 100, samples });
+  }
+  return pairs;
+}
 const server = createServer(async (req, res) => {
   try {
     const [, id, ...pieces] = new URL(req.url, 'http://localhost').pathname.split('/');
@@ -240,6 +276,11 @@ try {
           const route = new URLSearchParams(query);
           for (const [key, value] of Object.entries(variant.flags ?? {})) route.set(key, value);
           if (values['bounds-profile']) route.set('boundsProfile', 'on');
+          if (fixedInput) {
+            assert.ok(!variant.control && route.get('clock') !== 'coupled', 'Fixed input needs a Worker case');
+            route.set('stageIvAudit', 'on');
+            route.set('fixedInputCount', String(fixedCount));
+          }
           if (glProbe && route.get('stageIvAudit') === 'on') await page.addInitScript(glProbe, { canvasId: null });
           if (variant.control) {
             route.set('rigs', 'objects');
@@ -294,6 +335,21 @@ try {
               includeObjectsCollectedByMinorGC: true,
             });
           const probeInput = async () => {
+            if (fixedInput) {
+              for (let id = 1; id <= fixedCount; id++) {
+                const handle = await page.waitForFunction(({ id, due }) => {
+                  const state = window.pathOfBydloScalability;
+                  if (state.result) return 'finished';
+                  if (state.workerTick === null || state.workerTick < due) return false;
+                  return state.armFixedInput(id) ? 'armed' : 'finished';
+                }, { id, due: fixedInputTargetTick(id) - fixedInputLeadTicks }, { timeout: 15_000 });
+                const armed = await handle.jsonValue();
+                await handle.dispose();
+                if (armed !== 'armed') break;
+                await page.keyboard.press('Space');
+              }
+              return;
+            }
             const count = probeCount ?? Math.min(5, Math.max(1, Math.floor(seconds / 2)));
             for (let i = 0; i < count; i++) {
               await page.keyboard.press('Space');
@@ -391,6 +447,8 @@ try {
                 environment,
                 variants: variants.map(({ id, manifest }) => ({ id, manifest })),
                 results,
+                ...(fixedInput && { fixedInput: { count: fixedCount, leadTicks: fixedInputLeadTicks,
+                  pairs: fixedInputPairs(results) } }),
               },
               null,
               2,

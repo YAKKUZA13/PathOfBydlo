@@ -2,16 +2,18 @@ import { SIM_HZ, type CombatCommand, type CombatEvent, type FrameSnapshot, type 
 import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
 import { CompactSnapshotWriter, type CompactState, type ReturnedSnapshot, type SnapshotTransportMode } from './snapshot-transport';
 
-type Scripted = { basicSkill: string; stageIvAudit?: boolean };
+export type SimulationScript = { basicSkill: string; stageIvAudit?: boolean;
+  fixedInputWindow?: { firstTick: number; lastTick: number } };
 export type SimulationAck = { epoch: number; sequence: number; revision: number; eventThrough: number };
 export type SimulationRequest =
-  | { kind: 'open'; setup: SimulationSetup; script?: Scripted; transport?: SnapshotTransportMode }
+  | { kind: 'open'; setup: SimulationSetup; script?: SimulationScript; transport?: SnapshotTransportMode }
   | { kind: 'pause'; paused: boolean }
   | { kind: 'commands'; commands: readonly CombatCommand[]; stageIvInput?: number }
   | { kind: 'pull'; ack?: SimulationAck }
   | { kind: 'return'; snapshot: ReturnedSnapshot };
 
-type InputAck = { id: number; tick: number; receivedAtMs: number; tickFinishedAtMs: number };
+type InputAck = { id: number; requestedTick: number; tick: number; appliedTick: number;
+  receivedAtMs: number; tickFinishedAtMs: number };
 type FrameControl = {
   events: CombatEvent[];
   nextTick: number;
@@ -44,7 +46,7 @@ const port = self as unknown as {
 const tickMs = 1000 / SIM_HZ;
 let sim: Simulation | undefined;
 let latest: FrameSnapshot;
-let script: Scripted | undefined;
+let script: SimulationScript | undefined;
 let timer: ReturnType<typeof setTimeout>;
 let paused = true;
 let deadline = 0;
@@ -55,7 +57,7 @@ let playerInputAt = -Infinity;
 let compact: CompactSnapshotWriter | undefined;
 const epochMs = () => performance.timeOrigin + performance.now();
 let snapshotAtMs = 0, snapshotMs = 0, snapshots = 0, messages = 0, enqueueMs = 0, publishedEvents = 0;
-let pendingInput: Omit<InputAck, 'tickFinishedAtMs'>[] = [];
+let pendingInput: Omit<InputAck, 'appliedTick' | 'tickFinishedAtMs'>[] = [];
 let inputAcks: InputAck[] = [];
 const measuredStep = { checksum: false, onSnapshot: (ms: number) => {
   snapshotAtMs = epochMs();
@@ -170,7 +172,9 @@ function pump() {
     // Keep outstanding ticks on the fixed clock. Yield to input and snapshots during catch-up.
     for (let count = 0; count < 4 && performance.now() >= deadline; count++) {
       const tick = sim.currentTick;
-      if (script && tick % 120 === 0 && tick > playerInputAt + 60) {
+      const fixedWindow = script?.fixedInputWindow;
+      if (script && tick % 120 === 0 && (fixedWindow
+        ? tick < fixedWindow.firstTick || tick > fixedWindow.lastTick + 60 : tick > playerInputAt + 60)) {
         sim.enqueue({ kind: 'move', tick, actorId: 'player', dir: { x: 0, z: tick % 240 === 0 ? .22 : -.22 } });
         sim.enqueue({ kind: 'action-start', tick, actorId: 'player', actionId: script.basicSkill });
       }
@@ -179,7 +183,7 @@ function pump() {
       latest = frame.snapshot;
       if (pendingInput.length) pendingInput = pendingInput.filter(probe => {
         if (probe.tick > tick) return true;
-        inputAcks.push({ ...probe, tickFinishedAtMs: epochMs() });
+        inputAcks.push({ ...probe, appliedTick: tick, tickFinishedAtMs: epochMs() });
         return false;
       });
       collectEvents(frame.events);
@@ -219,7 +223,8 @@ port.onmessage = ({ data }) => {
       case 'commands':
         if (!sim || result) break;
         if (script?.stageIvAudit && !transportFailed && data.stageIvInput !== undefined && data.commands.length === 1) {
-          pendingInput.push({ id: data.stageIvInput, tick: Math.max(sim.currentTick, data.commands[0]!.tick),
+          const requestedTick = data.commands[0]!.tick;
+          pendingInput.push({ id: data.stageIvInput, requestedTick, tick: Math.max(sim.currentTick, requestedTick),
             receivedAtMs: epochMs() });
         }
         for (const command of data.commands) {
