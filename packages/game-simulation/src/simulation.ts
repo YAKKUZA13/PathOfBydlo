@@ -85,7 +85,7 @@ export class Simulation {
     this.world.commands.push({ command, sequence: this.world.commandSequence });
   }
 
-  step(options: { checksum?: boolean } = {}): SimulationStepResult {
+  step(options: { checksum?: boolean; onSnapshot?: (ms: number) => void } = {}): SimulationStepResult {
     if (this.disposed) throw new Error('Simulation disposed');
     if (this.world.outcome !== null) {
       return {
@@ -142,7 +142,9 @@ export class Simulation {
       [...this.world.entities.values()].filter((e) => e.kind === 'projectile').length,
     );
 
+    const snapshotStarted = options.onSnapshot ? performance.now() : 0;
     const snapshot = createSnapshot(this.world, tick);
+    options.onSnapshot?.(performance.now() - snapshotStarted);
     const events = this.world.events;
     const stateHash = options.checksum === false ? '' : stateHashOf(this.world);
     this.world.tick = tick + 1;

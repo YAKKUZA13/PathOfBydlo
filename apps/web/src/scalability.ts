@@ -45,6 +45,9 @@ const config = {
   clock: choice('clock', ['coupled', 'worker'], 'worker'),
   characterShadows: choice('characterShadows', ['on', 'off'], 'on'),
   durability: choice('durability', ['standard', 'stress'], 'standard'),
+  bounds: choice('bounds', ['corners', 'affine'], 'corners'),
+  boundsProfile: choice('boundsProfile', ['off', 'on'], 'off'),
+  stageIvAudit: choice('stageIvAudit', ['off', 'on'], 'off'),
 };
 const seed = 1348;
 const endurance = config.seconds >= 300 || config.durability === 'stress';
@@ -116,6 +119,8 @@ const rendererOptions = {
   basicSkillId: build.basicSkillId,
   diagnostics: true,
   characterBackend: config.rigs,
+  characterBounds: config.bounds,
+  measureCharacterBounds: config.boundsProfile === 'on',
   characterShadows: config.characterShadows === 'on',
   animationRateHz:
     config.animation === 'full'
@@ -130,6 +135,10 @@ const rendererOptions = {
                 : 10,
 };
 const renderer = GameRenderer.create(rendererOptions);
+const audit = config.stageIvAudit === 'on';
+type GlCounters = { uploadBytes: number; residentBytes: number; peakResidentBytes: number;
+  submittedInstances: number; submittedIndices: number; bufferSubDataCalls: number };
+const gl = (window as Window & { __instanceGl?: { reset(): void; read(): GlCounters } }).__instanceGl;
 renderer.engine.setHardwareScalingLevel(1);
 renderer.engine.setSize(Math.round((config.resolution * 16) / 9), config.resolution, true);
 const sceneCounters = new SceneInstrumentation(renderer.scene);
@@ -158,7 +167,10 @@ for (const [group, count] of [
 
 const patches: Mesh[] = [];
 const terrainPatchCount = config.terrain === 'local' ? 1 : config.terrain === 'mass' ? 16 : 0;
+let terrainUploadBytes = 0;
+let packedUploadsAtStart = 0;
 function editPatches(generation: number) {
+  const uploaded = gl?.read().uploadBytes;
   for (let patch = 0; patch < terrainPatchCount; patch++) {
     const voxels: Voxel[] = [];
     for (let z = 0; z < 12; z++)
@@ -174,6 +186,7 @@ function editPatches(generation: number) {
     previous?.dispose(false, true);
     patches[patch] = next;
   }
+  if (uploaded !== undefined) terrainUploadBytes += gl!.read().uploadBytes - uploaded;
 }
 editPatches(0);
 
@@ -195,6 +208,11 @@ const frames: number[] = [],
 const snapshots: number[] = [],
   inputToPresent: number[] = [],
   terrain: number[] = [];
+const inputTraces: { id: number; tick: number; commandDeliveryMs: number; receiptToTickEndMs: number;
+  tickEndToPositionObservedMs: number; positionObservedToSubmitMs: number; inputToSubmitMs: number }[] = [];
+let inputId = 0, inputSubmittedAtMs = 0, positionObservedAtMs = 0;
+type Audit = NonNullable<SimulationFrame['stageIvAudit']>;
+let inputAck: Audit['inputAcks'][number] | undefined;
 const heap: { time: number; used: number }[] = [];
 let last = performance.now(),
   nextTick = last,
@@ -217,9 +235,12 @@ const budgets = [60, 120, 144, 240].map((hz) => ({ hz, over: 0 }));
 let workerFrame: SimulationFrame | undefined;
 let lastPublishedTick = -1;
 const workerLateness: number[] = [];
+const snapshotAgeMs: number[] = [], snapshotAgeTicks: number[] = [], enqueueToReceiveMs: number[] = [];
+let firstTransport: SimulationFrame['stageIvAudit'], lastTransport: SimulationFrame['stageIvAudit'];
+let renderedSnapshots = 0, coalescedTicks = 0, backlogTicksPeak = 0, appliedEvents = 0;
 const renderPhases = { rigsMs: [] as number[], effectsMs: [] as number[], uploadMs: [] as number[], sceneMs: [] as number[] };
 const worker = simulation ? undefined : createLocalSimulation(setup, frame => { workerFrame = frame; },
-  error => { throw error; }, { basicSkill: build.basicSkillId });
+  error => { throw error; }, { basicSkill: build.basicSkillId, stageIvAudit: audit });
 if (worker) {
   workerFrame = await worker.initial;
   worker.setPaused(false);
@@ -228,6 +249,7 @@ function handleInput(event: KeyboardEvent) {
   if (!event.isTrusted || event.repeat || event.code !== 'Space') return;
   nextInput = event.timeStamp;
   observedInput = false;
+  inputAck = undefined;
   commandDirection *= -1;
   const command: CombatCommand = {
     kind: 'move',
@@ -235,7 +257,10 @@ function handleInput(event: KeyboardEvent) {
     tick: worker?.currentTick ?? simulation!.currentTick,
     dir: { x: 0, z: commandDirection },
   };
-  if (worker) worker.enqueue([command]);
+  if (worker) {
+    if (audit) inputSubmittedAtMs = performance.timeOrigin + performance.now();
+    worker.enqueue([command], audit ? ++inputId : undefined);
+  }
   else simulation!.enqueue(command);
 }
 window.addEventListener('keydown', handleInput);
@@ -292,14 +317,18 @@ function present(frame: { snapshot: FrameSnapshot; events: readonly CombatEvent[
       nextInput !== null &&
       previousPlayerZ !== undefined &&
       playerZ !== undefined &&
-      Math.sign(playerZ - previousPlayerZ) === commandDirection
-    )
+      Math.sign(playerZ - previousPlayerZ) === commandDirection &&
+      (!audit || !worker || inputAck !== undefined)
+    ) {
       observedInput = true;
+      if (inputAck) positionObservedAtMs = performance.timeOrigin + performance.now();
+    }
     previousPlayerZ = playerZ;
 }
 renderer.engine.runRenderLoop(() => {
   const now = performance.now();
   const measuring = now >= startAt;
+  let submittedSnapshot: SimulationFrame['stageIvAudit'];
   if (simulation) {
     let steps = 0;
     while (now >= nextTick && steps < 4) {
@@ -324,8 +353,22 @@ renderer.engine.runRenderLoop(() => {
     }
   } else {
     if (workerFrame) {
+      if (nextInput !== null && workerFrame.stageIvAudit) {
+        inputAck ??= workerFrame.stageIvAudit.inputAcks.find(ack => ack.id === inputId);
+      }
       if (workerFrame.snapshot.tick !== lastPublishedTick || workerFrame.events.length) {
         present(workerFrame, workerFrame.snapshot.tick, measuring);
+        if (measuring && workerFrame.stageIvAudit) {
+          submittedSnapshot = workerFrame.stageIvAudit;
+          firstTransport ??= submittedSnapshot;
+          lastTransport = submittedSnapshot;
+          if (submittedSnapshot.receivedAtMs !== undefined)
+            enqueueToReceiveMs.push(submittedSnapshot.receivedAtMs - submittedSnapshot.enqueuedAtMs);
+          coalescedTicks += Math.max(0, workerFrame.snapshot.tick - lastPublishedTick - 1);
+          renderedSnapshots++;
+          appliedEvents += workerFrame.events.length;
+          backlogTicksPeak = Math.max(backlogTicksPeak, Math.floor(workerFrame.latenessMs * SIM_HZ / 1000));
+        }
         lastPublishedTick = workerFrame.snapshot.tick;
       }
       if (measuring) {
@@ -342,6 +385,11 @@ renderer.engine.runRenderLoop(() => {
     worker?.pull();
   }
   renderer.render();
+  if (submittedSnapshot) {
+    const age = performance.timeOrigin + performance.now() - submittedSnapshot.snapshotAtMs;
+    snapshotAgeMs.push(age);
+    snapshotAgeTicks.push(age * SIM_HZ / 1000);
+  }
   if (firstFrame === null && sceneCounters.drawCallsCounter.current > 0) {
     firstFrame = performance.now();
     startAt = firstFrame + warmupMs;
@@ -349,6 +397,11 @@ renderer.engine.runRenderLoop(() => {
   }
   const stats = renderer.stats();
   if (measuring) {
+    if (!frames.length) {
+      gl?.reset();
+      if (gl) packedUploadsAtStart = renderer.stageIvPackedBatches().reduce((sum, item) => sum + item.uploadedBytes, 0);
+      terrainUploadBytes = 0;
+    }
     const delta = now - last;
     frames.push(delta);
     for (const budget of budgets) if (delta > 1000 / budget.hz + 0.5) budget.over++;
@@ -363,7 +416,14 @@ renderer.engine.runRenderLoop(() => {
     drawCalls = Math.max(drawCalls, sceneCounters.drawCallsCounter.current);
     submittedIndices = Math.max(submittedIndices, renderer.scene.getActiveIndices());
     if (observedInput && nextInput !== null) {
-      inputToPresent.push(performance.now() - nextInput);
+      const submitted = performance.now();
+      inputToPresent.push(submitted - nextInput);
+      if (inputAck) inputTraces.push({ id: inputAck.id, tick: inputAck.tick,
+        commandDeliveryMs: inputAck.receivedAtMs - inputSubmittedAtMs,
+        receiptToTickEndMs: inputAck.tickFinishedAtMs - inputAck.receivedAtMs,
+        tickEndToPositionObservedMs: positionObservedAtMs - inputAck.tickFinishedAtMs,
+        positionObservedToSubmitMs: performance.timeOrigin + submitted - positionObservedAtMs,
+        inputToSubmitMs: submitted - nextInput });
       nextInput = null;
     }
     if (now >= nextHeap) {
@@ -389,6 +449,36 @@ renderer.engine.runRenderLoop(() => {
   const elapsedMs = now - startAt;
   const simulationTick = worker?.currentTick ?? simulation!.currentTick;
   const peakFrameStats = { drawCalls, estimatedTriangles: submittedIndices / 3 };
+  const packedBatches = audit || config.boundsProfile === 'on' ? renderer.stageIvPackedBatches() : [];
+  const glBeforeUnload = gl?.read() ?? null;
+  const packedMatrixUploadBytes = glBeforeUnload
+    ? packedBatches.reduce((sum, item) => sum + item.uploadedBytes, 0) - packedUploadsAtStart : null;
+  const stageIv = audit || config.boundsProfile === 'on' ? {
+    combatIdentity,
+    dpr: window.devicePixelRatio,
+    packedBatches,
+    geometry: audit ? geometryInventory() : null,
+    glBeforeUnload,
+    terrainUploadBytes: gl ? terrainUploadBytes : null,
+    packedMatrixUploadBytes,
+    residualBufferUploadBytes: glBeforeUnload && packedMatrixUploadBytes !== null
+      ? glBeforeUnload.uploadBytes - terrainUploadBytes - packedMatrixUploadBytes : null,
+    inputProbesDispatched: inputId,
+    inputTraces,
+    transport: firstTransport && lastTransport ? {
+      snapshotsCreated: lastTransport.snapshots - firstTransport.snapshots,
+      snapshotCreationMs: lastTransport.snapshotMs - firstTransport.snapshotMs,
+      enqueuedMessages: lastTransport.messages - firstTransport.messages,
+      enqueueMs: lastTransport.enqueueMs - firstTransport.enqueueMs,
+      eventsEnqueued: lastTransport.events - firstTransport.events,
+      structuredCloneBytes: null,
+      decodedBytes: null,
+      enqueueToReceiveMs: metrics(enqueueToReceiveMs),
+      snapshotAgeMs: metrics(snapshotAgeMs),
+      snapshotAgeEquivalentTicks: metrics(snapshotAgeTicks),
+      renderedSnapshots, coalescedTicks, backlogTicksPeak, appliedEvents,
+    } : null,
+  } : null;
   window.removeEventListener('keydown', handleInput);
   sceneCounters.dispose();
   props.dispose();
@@ -423,6 +513,7 @@ renderer.engine.runRenderLoop(() => {
     budgets,
     estimatedMissedRefreshes: dropped,
     scene: peakFrameStats,
+    ...(stageIv && { stageIv: { ...stageIv, glAfterUnload: gl?.read() ?? null } }),
     last: stats,
     cleanup: {
       meshes: renderer.scene.meshes.length,
@@ -432,3 +523,38 @@ renderer.engine.runRenderLoop(() => {
   };
   output.value += ' · finished';
 });
+
+function geometryInventory() {
+  const reported = new Set<object>();
+  const backings: { group: string; mesh: string | null; bytes: number }[] = [];
+  const groups: Record<string, { geometries: number; views: number; viewBytes: number; uniqueBackingBytes: number;
+    numberArrayElements: number }> = {};
+  for (const geometry of renderer.scene.geometries) {
+    const names = geometry.meshes.map(mesh => mesh.name);
+    const group = names.some(name => name.startsWith('terrain-patch-')) ? 'terrainEdits'
+      : names.some(name => name.startsWith('packed:')) ? 'packedCharacter' : 'other';
+    const totals = (groups[group] ??= { geometries: 0, views: 0, viewBytes: 0, uniqueBackingBytes: 0,
+      numberArrayElements: 0 });
+    totals.geometries++;
+    const sources = [...Object.values(geometry.getVertexBuffers() ?? {}).map(buffer => buffer.getData()),
+      geometry.getIndices()];
+    for (const source of sources) {
+      if (ArrayBuffer.isView(source)) {
+        totals.views++;
+        totals.viewBytes += source.byteLength;
+        if (reported.has(source.buffer)) continue;
+        reported.add(source.buffer);
+        totals.uniqueBackingBytes += source.buffer.byteLength;
+        backings.push({ group, mesh: names[0] ?? null, bytes: source.buffer.byteLength });
+      } else if (source instanceof ArrayBuffer && !reported.has(source)) {
+        reported.add(source);
+        totals.uniqueBackingBytes += source.byteLength;
+        backings.push({ group, mesh: names[0] ?? null, bytes: source.byteLength });
+      } else if (Array.isArray(source) && !reported.has(source)) {
+        reported.add(source);
+        totals.numberArrayElements += source.length;
+      }
+    }
+  }
+  return { groups, largestBackings: backings.sort((a, b) => b.bytes - a.bytes).slice(0, 5) };
+}

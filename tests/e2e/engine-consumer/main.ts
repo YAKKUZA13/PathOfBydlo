@@ -108,6 +108,7 @@ function start() {
     catalog: CONTENT_CATALOG,
     dungeon,
     characterRecipes: CHARACTER_RECIPES,
+    characterBounds: new URLSearchParams(location.search).get('bounds') === 'affine' ? 'affine' : undefined,
     quality: 'low',
   });
   renderer.setViewHeight(22);

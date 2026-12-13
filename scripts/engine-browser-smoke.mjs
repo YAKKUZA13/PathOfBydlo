@@ -35,7 +35,9 @@ const server = await preview({
 });
 const address = server.httpServer.address();
 assert.ok(address && typeof address === 'object', 'Preview did not bind');
-const url = `http://127.0.0.1:${address.port}/`;
+const url = new URL(`http://127.0.0.1:${address.port}/`);
+const bounds = process.argv.find(arg => arg.startsWith('--bounds='))?.slice('--bounds='.length);
+if (bounds) url.searchParams.set('bounds', bounds);
 let browser;
 const errors = [];
 const report = {
@@ -76,7 +78,7 @@ try {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.goto(url.href, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__engineSmoke?.diagnostics().frames > 2, undefined, {
     timeout: 60_000,
     polling: 'raf',

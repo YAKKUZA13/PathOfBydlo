@@ -96,6 +96,8 @@ export interface GameRendererOptions {
   readonly assetPreparation?: { readonly playerCharacterId: string };
   readonly animationRateHz?: (entity: Readonly<EntitySnapshot>) => number;
   readonly characterBackend?: 'packed' | 'objects';
+  readonly characterBounds?: 'corners' | 'affine';
+  readonly measureCharacterBounds?: boolean;
   readonly characterShadows?: boolean;
   readonly canvas: HTMLCanvasElement;
   readonly catalog: ContentCatalog;
@@ -889,7 +891,9 @@ export class GameRenderer {
     if (!batches) this.crowd.set(template, batches = []);
     const available = batches.find(batch => batch.liveCount < batch.capacity);
     if (available) return available;
-    const batch = createPackedCharacterBatch(template.template, { capacity: 512, highlight: hitTint });
+    const options = { capacity: 512, highlight: hitTint, bounds: this.options.characterBounds,
+      measureBounds: this.options.measureCharacterBounds };
+    const batch = createPackedCharacterBatch(template.template, options);
     if (!batch) return;
     batches.push(batch);
     this.batchEntities.set(batch, new Map());
@@ -1474,6 +1478,13 @@ export class GameRenderer {
 
   getHudEntity(id: EntityId): EntitySnapshot | undefined {
     return this.entityAt(id);
+  }
+
+  stageIvPackedBatches() {
+    return [...this.batchEntities.keys()].map(batch => ({ ...batch.stats(),
+      capacity: batch.capacity, meshes: batch.meshes.length,
+      matrixCapacityBytes: batch.capacity * batch.meshes.length * 64,
+      bounds: 'boundsStats' in batch && typeof batch.boundsStats === 'function' ? batch.boundsStats() : null }));
   }
 
   stats(): {

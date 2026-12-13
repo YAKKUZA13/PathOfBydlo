@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { availableParallelism, cpus, platform, release, totalmem } from 'node:os';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { build } from 'vite';
 
@@ -29,6 +29,13 @@ const { values } = parseArgs({
     'stage-i-dist': { type: 'string' },
     'cpu-profile': { type: 'boolean' },
     'heap-probe': { type: 'string' },
+    'stage-iv': { type: 'string' },
+    'candidate-flags': { type: 'string' },
+    'bounds-profile': { type: 'boolean' },
+    'gl-probe': { type: 'string' },
+    'input-probes': { type: 'string' },
+    'input-interval': { type: 'string' },
+    'reload-probe': { type: 'boolean' },
   },
 });
 const engine = { chromium, firefox, webkit }[values.browser];
@@ -50,6 +57,16 @@ const heapProbe = values['heap-probe'] === undefined ? 0 : Number(values['heap-p
 assert.ok(values['heap-probe'] === undefined || (values.browser === 'chromium' &&
   Number.isSafeInteger(heapProbe) && heapProbe >= 1), 'Heap probe requires a positive interval in seconds and Chromium');
 const output = resolve(values.output);
+const stageIv = values['stage-iv'];
+assert.ok(!stageIv || ['matched', 'bounds', 'audit', 'single'].includes(stageIv));
+assert.ok(!stageIv || !values['stage-i-dist']);
+assert.ok(stageIv !== 'matched' || values['baseline-dist']);
+const probeCount = values['input-probes'] === undefined ? undefined : Number(values['input-probes']);
+const probeInterval = Number(values['input-interval'] ?? 750);
+assert.ok(probeCount === undefined || Number.isSafeInteger(probeCount) && probeCount >= 0);
+assert.ok(Number.isSafeInteger(probeInterval) && probeInterval > 0);
+const glProbe = values['gl-probe'] ? (await import(pathToFileURL(resolve(values['gl-probe'])))).installGpuCounters : null;
+const candidateFlags = Object.fromEntries(new URLSearchParams(values['candidate-flags']?.replaceAll(',', '&')));
 const videoDir = values['video-dir'] ? resolve(values['video-dir']) : null;
 const dist = resolve(app, 'dist-scalability');
 const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -83,10 +100,32 @@ await build({
     rollupOptions: { input: resolve(app, 'scalability.html') },
   },
 });
+async function fileHashes(folder, prefix = '') {
+  const hashes = {};
+  for (const entry of (await readdir(folder, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+    const file = resolve(folder, entry.name);
+    const label = prefix + entry.name;
+    if (entry.isDirectory()) Object.assign(hashes, await fileHashes(file, `${label}/`));
+    else if (entry.isFile()) hashes[label] = createHash('sha256').update(await readFile(file)).digest('hex');
+  }
+  return hashes;
+}
+if (stageIv) {
+  manifest.diff = createHash('sha256').update(git(['diff', 'HEAD', '--binary'])).digest('hex');
+  manifest.bundle = await fileHashes(dist);
+  manifest.enginePackages = JSON.parse(await readFile(resolve(root, 'vendor/voxkera/manifest.json'))).packages
+    .map(({ name, version, sha256 }) => ({ name, version, sha256 }));
+}
 await writeFile(resolve(dist, 'bench-manifest.json'), JSON.stringify(manifest, null, 2));
 if (values['build-only']) process.exit(0);
 
-const variants = [{ id: 'candidate', dist, manifest, control: false }];
+const variants = stageIv === 'bounds' ? [
+  { id: 'corners', dist, manifest, flags: { bounds: 'corners' } },
+  { id: 'affine', dist, manifest, flags: { bounds: 'affine' } },
+] : stageIv === 'audit' ? [
+  { id: 'audit-off', dist, manifest, flags: { stageIvAudit: 'off' } },
+  { id: 'audit-on', dist, manifest, flags: { stageIvAudit: 'on' } },
+] : [{ id: 'candidate', dist, manifest, control: false, flags: candidateFlags }];
 for (const [id, input] of [['baseline', values['baseline-dist']], ['stage-i', values['stage-i-dist']]]) {
   if (!input) continue;
   const baseline = resolve(input);
@@ -96,7 +135,7 @@ for (const [id, input] of [['baseline', values['baseline-dist']], ['stage-i', va
     manifest.fixture,
     'Baseline must use the same arena fixture',
   );
-  variants.unshift({ id, dist: baseline, manifest: baselineManifest, control: true });
+  variants.unshift({ id, dist: baseline, manifest: baselineManifest, control: !stageIv });
 }
 const contentTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const server = createServer(async (req, res) => {
@@ -142,6 +181,14 @@ try {
           ]
         : [],
   });
+  let graphics = null;
+  if (stageIv && values.browser === 'chromium') {
+    const cdp = await browser.newBrowserCDPSession();
+    try {
+      const { gpu } = await cdp.send('SystemInfo.getInfo');
+      graphics = { devices: gpu.devices, renderer: gpu.auxAttributes?.glRenderer ?? null };
+    } finally { await cdp.detach(); }
+  }
   const environment = {
     platform: platform(),
     release: release(),
@@ -156,6 +203,8 @@ try {
     allocationSampling: Boolean(values.allocations),
     cpuProfiling: Boolean(values['cpu-profile']),
     heapProbeSeconds: heapProbe,
+    graphicsBufferProbe: Boolean(glProbe),
+    ...(stageIv && { graphics }),
     recording: Boolean(videoDir),
   };
   await mkdir(dirname(output), { recursive: true });
@@ -184,6 +233,9 @@ try {
         });
         try {
           const route = new URLSearchParams(query);
+          for (const [key, value] of Object.entries(variant.flags ?? {})) route.set(key, value);
+          if (values['bounds-profile']) route.set('boundsProfile', 'on');
+          if (glProbe && route.get('stageIvAudit') === 'on') await page.addInitScript(glProbe, { canvasId: null });
           if (variant.control) {
             route.set('rigs', 'objects');
             route.set('clock', 'coupled');
@@ -237,9 +289,10 @@ try {
               includeObjectsCollectedByMinorGC: true,
             });
           const probeInput = async () => {
-            for (let i = 0; i < Math.min(5, Math.max(1, Math.floor(seconds / 2))); i++) {
+            const count = probeCount ?? Math.min(5, Math.max(1, Math.floor(seconds / 2)));
+            for (let i = 0; i < count; i++) {
               await page.keyboard.press('Space');
-              await new Promise((resolve) => setTimeout(resolve, 750));
+              if (i + 1 < count) await new Promise((resolve) => setTimeout(resolve, probeInterval));
             }
           };
           await Promise.all([
@@ -252,8 +305,11 @@ try {
           const heapAfterDispose = cdp ? await cdp.send('Runtime.getHeapUsage') : null;
           if (heapProbe) {
             clearInterval(heapTimer);
-            collectHeap('disposed');
-            await heapMeasurement;
+            for (let checkpoint = 1; checkpoint <= 3; checkpoint++) {
+              if (checkpoint > 1) await new Promise(resolve => setTimeout(resolve, 150));
+              collectHeap(`disposed-${checkpoint}`);
+              await heapMeasurement;
+            }
             if (heapError) throw heapError;
           }
           if (values['cpu-profile']) {
@@ -273,6 +329,17 @@ try {
           }
           await cdp?.detach();
           assert.deepEqual(errors, []);
+          if (values['reload-probe']) {
+            await page.reload();
+            await page.waitForFunction(() => window.pathOfBydloScalability?.result, null,
+              { timeout: seconds * 1000 + 180_000 });
+            const reloaded = await page.evaluate(() => window.pathOfBydloScalability.result);
+            assert.deepEqual(reloaded.cleanup, result.cleanup);
+            assert.equal(reloaded.dungeonHash, result.dungeonHash);
+            assert.deepEqual(errors, []);
+            result.reload = { cleanup: reloaded.cleanup, simulatedTicks: reloaded.simulatedTicks,
+              navToFirstFrameMs: reloaded.navToFirstFrameMs, stageIv: reloaded.stageIv };
+          }
           assert.equal(result.peakEnemies, result.config.enemies);
           const dungeonHash = dungeonHashes.get(index);
           if (dungeonHash === undefined) dungeonHashes.set(index, result.dungeonHash);

@@ -4,7 +4,7 @@ import type { SimulationFrame, SimulationRequest, SimulationResponse } from './s
 
 /** Presentation pulls one snapshot at a time while the authoritative clock runs in a worker. */
 export function createLocalSimulation(setup: SimulationSetup, receive: (frame: SimulationFrame) => void,
-  failure: (error: Error) => void, script?: { basicSkill: string }) {
+  failure: (error: Error) => void, script?: { basicSkill: string; stageIvAudit?: boolean }) {
   const worker = new Worker(new URL('./simulation-worker.ts', import.meta.url), { type: 'module' });
   let pulling = true;
   let disposed = false;
@@ -26,6 +26,7 @@ export function createLocalSimulation(setup: SimulationSetup, receive: (frame: S
   worker.onmessage = ({ data }: MessageEvent<SimulationResponse>) => {
     if (disposed) return;
     if (data.kind === 'error') { reportFailure(new Error(data.message)); return; }
+    if (data.stageIvAudit) data.stageIvAudit.receivedAtMs = performance.timeOrigin + performance.now();
     pulling = false;
     tick = data.nextTick;
     if (initialization) {
@@ -37,8 +38,9 @@ export function createLocalSimulation(setup: SimulationSetup, receive: (frame: S
   return {
     initial,
     get currentTick() { return tick; },
-    enqueue(commands: readonly CombatCommand[]) {
-      if (commands.length) send({ kind: 'commands', commands });
+    enqueue(commands: readonly CombatCommand[], stageIvInput?: number) {
+      if (commands.length) send({ kind: 'commands', commands,
+        ...(stageIvInput !== undefined && { stageIvInput }) });
     },
     pull() {
       if (pulling || disposed) return;
