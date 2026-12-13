@@ -367,15 +367,17 @@ if (config.pavingProbe === 'on') Object.assign(state, {
       worker?.setPaused(true);
       return { combatIdentity, dungeonHash: dungeon.dungeonRevisionHash, hardware: renderer.engine.getGlInfo() };
     },
-    async capture(x: number, z: number, frames: number) {
+    async capture(x: number, z: number, frames: number, proof = true) {
       renderer.stageIvPavingCamera({ x, z });
+      const before = renderer.stageIvPavingStatus();
       const start = performance.now();
       renderer.render();
       const firstSubmitMs = performance.now() - start;
+      const submitted = renderer.stageIvPavingStatus();
       for (let frame = 1; frame < frames; frame++) renderer.render();
-      return { x, z, firstSubmitMs, counters: renderer.stageIvPavingStatus(),
+      return { x, z, firstSubmitMs, before, submitted, counters: renderer.stageIvPavingStatus(),
         authority: lastPavingSnapshot ? hashData(lastPavingSnapshot) : null,
-        ...await inspectPaving(renderer.scene, canvas) };
+        ...(proof ? await inspectPaving(renderer.scene, canvas) : {}) };
     },
     recover: () => recoverGeometry(renderer.scene, canvas),
     dispose() {
