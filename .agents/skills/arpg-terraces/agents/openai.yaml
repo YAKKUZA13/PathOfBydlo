@@ -1,0 +1,4 @@
+interface:
+  display_name: "Подземелья ARPG"
+  short_description: "Создаёт многоэтажные подземелья в PathOfBydlo"
+  default_prompt: "Используй $arpg-terraces для создания подземелья по эскизу и проверки прохождения."
