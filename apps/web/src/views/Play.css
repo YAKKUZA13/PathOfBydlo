@@ -644,3 +644,40 @@ img.hero-portrait {
     width: 73px;
   }
 }
+
+.floor-change {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+  padding-top: clamp(115px, 23vh, 250px);
+  color: #fff2ce;
+  font:
+    600 clamp(16px, 2.4vw, 27px) Georgia,
+    serif;
+  animation: enter-floor 2.2s both;
+}
+.floor-change span {
+  padding: 10px 38px;
+  background: linear-gradient(90deg, transparent, #100d0ae6 22% 78%, transparent);
+  text-shadow: 0 2px 6px black;
+}
+@keyframes enter-floor {
+  0% {
+    background-color: #0b0a10b0;
+    opacity: 1;
+  }
+  18%,
+  68% {
+    background-color: transparent;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floor-change {
+    display: none;
+  }
+}

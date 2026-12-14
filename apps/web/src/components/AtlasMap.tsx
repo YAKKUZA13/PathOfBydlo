@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { AtlasNodeDto } from '@arpg/game-protocol';
-import { SEED_DUNGEONS } from '@arpg/game-content';
+import { SEED_DUNGEONS, TERRACES } from '@arpg/game-content';
 import type { AuthorChain } from '@arpg/game-domain';
 
 type Point = { x: number; y: number };
@@ -10,6 +10,7 @@ type Camera = Point & { zoom: number };
 const world: Size = { width: 1200, height: 800 };
 const home: Camera = { x: world.width / 2, y: world.height / 2, zoom: 1 };
 const officialLocations = new Map<string, Point>([
+  ...TERRACES.map(({ plan }) => [plan.id, { x: plan.atlas[0], y: plan.atlas[1] }] as const),
   ['frost-reliquary', { x: 261, y: 233 }],
   ['hollow-vestibule', { x: 661, y: 230 }],
   ['crypt-of-ashes', { x: 304, y: 539 }],
@@ -20,6 +21,10 @@ const officialLocations = new Map<string, Point>([
 ]);
 
 const officialRoutes = [
+  ...TERRACES.map(
+    ({ plan }) =>
+      ['cinder-foundry', plan.id, 'Q' + (plan.atlas[0] - 60) + ' ' + plan.atlas[1]] as const,
+  ),
   [
     'frost-reliquary',
     'hollow-vestibule',
@@ -139,6 +144,7 @@ export function AtlasGlyph({ name }: { name: keyof typeof glyphs }) {
 }
 
 export function locationGlyph(id: string): keyof typeof glyphs {
+  if (TERRACES.some((l) => l.plan.id === id)) return 'crypt';
   switch (id) {
     case 'rime-causeway':
     case 'frost-reliquary':

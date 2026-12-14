@@ -213,6 +213,11 @@ export function PlayView({
         setPaused(true);
       }
     };
+    const overview = (event: KeyboardEvent) => {
+      if (event.code === 'KeyM' && !event.repeat && !pause.current && !done.current)
+        renderer?.toggleOverview();
+    };
+    window.addEventListener('keydown', overview);
     window.addEventListener('blur', background);
     document.addEventListener('visibilitychange', background);
     window.addEventListener('pointerdown', enableSound);
@@ -540,6 +545,7 @@ export function PlayView({
       window.removeEventListener('blur', background);
       document.removeEventListener('visibilitychange', background);
       window.removeEventListener('pointerdown', enableSound);
+      window.removeEventListener('keydown', overview);
       window.removeEventListener('keydown', enableSound);
       if (import.meta.env.DEV) delete (window as unknown as { __arpg?: unknown }).__arpg;
     };
@@ -616,16 +622,27 @@ export function PlayView({
             snapshot={snapshot}
             build={build}
             mode={mode}
-            location={dungeon?.title}
+            location={rendererRef.current?.floorName ?? dungeon?.title}
+            floorHint={rendererRef.current?.floorHint(snapshot)}
             paused={paused}
             bindings={bindings}
             banner={banner}
+            onOverview={
+              rendererRef.current?.hasOverview
+                ? () => rendererRef.current?.toggleOverview()
+                : undefined
+            }
             onPause={togglePause}
             onHeal={() => touch.current?.press('heal')}
             onAction={(action) => touch.current?.press(action)}
             touch={showTouch}
             hint={showTouch ? activeHint : undefined}
           />
+        )}
+        {snapshot && rendererRef.current?.floorName && !paused && !result && (
+          <div className="floor-change" key={rendererRef.current.floorName}>
+            <span>{rendererRef.current.floorName}</span>
+          </div>
         )}
         {!showTouch && activeHint}
         {dungeon?.expedition && snapshot?.expedition && player && !paused && !result && (

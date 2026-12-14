@@ -4,6 +4,8 @@ import type {
   TemplateDefinitionV1,
 } from '@arpg/game-domain';
 
+import { TERRACES } from './terraces';
+
 function wall(
   id: string,
   x: number,
@@ -115,7 +117,12 @@ const cloister = levelTemplate(
   ],
 );
 
-export const CAMPAIGN_TEMPLATES = [causeway, foundry, cloister] as const;
+export const CAMPAIGN_TEMPLATES = [
+  causeway,
+  foundry,
+  cloister,
+  ...TERRACES.map((level) => level.template),
+] as const;
 
 function campaignDungeon(
   template: TemplateDefinitionV1,
@@ -270,5 +277,32 @@ export const CAMPAIGN_DUNGEONS = [
       },
     ],
     'reward.greater.voidsigil',
+  ),
+  ...TERRACES.map(({ template, encounters, plan }) =>
+    campaignDungeon(
+      template,
+      {
+        id: plan.id,
+        rewardTier: 'standard',
+        encounters,
+        boss: {
+          archetypeId: 'bone-tyrant',
+          arenaId: 'arena-1',
+          selectedAbilityIds: ['bone-tyrant.arc_slam', 'bone-tyrant.miasma', 'bone-tyrant.rupture'],
+          damageOverrides: {
+            'bone-tyrant.arc_slam': 'physical',
+            'bone-tyrant.miasma': 'nature',
+            'bone-tyrant.rupture': 'blood',
+          },
+          healthMultiplier: 0.9,
+          damageMultiplier: 0.8,
+          speedMultiplier: 0.95,
+        },
+      },
+      plan.seed,
+      [],
+      [],
+      'reward.standard.crypt-banner',
+    ),
   ),
 ] as const;

@@ -1,3 +1,4 @@
+import { TERRACES } from '@arpg/game-content';
 import { useEffect, useMemo, useState } from 'react';
 import type { AuthorChain } from '@arpg/game-domain';
 import type { AtlasNodeDto } from '@arpg/game-protocol';
@@ -15,6 +16,7 @@ export const difficultyLabel: Record<string, string> = {
   extreme: 'Очень сложная',
 };
 const campaignBriefs: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(TERRACES.map(({ plan }) => [plan.id, plan.brief])),
   'rime-causeway':
     'Инейные дозорные обстреливают проход. За разрушаемым укрытием можно переждать залп.',
   'cinder-foundry':

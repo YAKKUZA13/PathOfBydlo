@@ -12,6 +12,7 @@ export * from './mobs';
 export * from './bosses';
 export * from './prefabs';
 export * from './templates';
+export * from './terraces';
 export * from './map-rules';
 export * from './passives';
 export * from './rewards';

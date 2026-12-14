@@ -43,9 +43,11 @@ export function Hud({
   build,
   mode,
   location,
+  floorHint,
   paused,
   banner,
   bindings,
+  onOverview,
   onPause,
   onHeal,
   onAction,
@@ -56,9 +58,11 @@ export function Hud({
   build: ResolvedBuild;
   mode: PlayMode;
   location?: string;
+  floorHint?: string;
   paused: boolean;
   banner: string | null;
   bindings: KeyBindings;
+  onOverview?: () => void;
   onPause: () => void;
   onHeal: () => void;
   onAction: (action: 'basic' | (typeof skillSlots)[number] | 'dodge') => void;
@@ -89,11 +93,12 @@ export function Hud({
   const basicId = p.form ? `druid.basic_${p.form}` : build.basicSkillId;
   const basicName = combatSkillName(basicId, build.basicSkill.title);
   const objective =
-    snapshot.exploration && !boss && !snapshot.outcome
+    floorHint ??
+    (snapshot.exploration && !boss && !snapshot.outcome
       ? snapshot.exploration.requiredGroupsRemaining > 0
         ? `Зачистите двор · ${snapshot.exploration.requiredGroupsRemaining}`
         : 'Ворота открыты'
-      : undefined;
+      : undefined);
   const bonus = Math.min(3, snapshot.runBonuses?.length ?? 0) * 5;
 
   return (
@@ -175,6 +180,21 @@ export function Hud({
             >
               <TouchIcon name="heal" />
               <b>{healCharges}</b>
+            </button>
+          )}
+          {onOverview && (
+            <button aria-label="Обзор ярусов" title="Обзор ярусов (M)" onClick={onOverview}>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                aria-hidden="true"
+              >
+                <path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17" />
+              </svg>
             </button>
           )}
           <button aria-label={paused ? 'Продолжить' : 'Пауза'} title="Пауза" onClick={onPause}>

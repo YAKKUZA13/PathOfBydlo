@@ -1,3 +1,11 @@
+import {
+  TERRACES,
+  storeyIndex,
+  terraceHeight,
+  terraceAt,
+  type TerraceLevel,
+} from '@arpg/game-content';
+import { buildTerraceScene } from './terrace-scene';
 import { EngineInstrumentation } from '@babylonjs/core/Instrumentation/engineInstrumentation.js';
 import '@babylonjs/core/Engines/Extensions/engine.query.js';
 import { Engine } from '@babylonjs/core/Engines/engine.js';
@@ -216,6 +224,139 @@ export class GameRenderer {
   private aimMarker: Mesh | null = null;
   private cosmetic: Mesh | null = null;
   private floorY: number;
+  private readonly terraces?: TerraceLevel;
+  private floors: ReturnType<typeof buildTerraceScene>[] = [];
+  private activeFloor?: ReturnType<typeof buildTerraceScene>;
+  get floorName() {
+    const f = this.activeFloor?.floor;
+    return f ? (f.index === 0 ? f.name : '−' + f.index + ' · ' + f.name) : undefined;
+  }
+
+  floorHint(snapshot: FrameSnapshot) {
+    const floor = this.activeFloor?.floor;
+    if (
+      !floor ||
+      !this.terraces ||
+      snapshot.outcome ||
+      snapshot.entities.some((e) => e.kind === 'boss')
+    )
+      return;
+    const here = floor.index;
+    const player = snapshot.entities.find((e) => e.kind === 'player')?.pose.position;
+    if (player) {
+      const step = terraceAt(floor.tiles, player.x, player.z);
+      if (step && step.from !== step.to) {
+        const down = step.to === floor.base;
+        return (
+          (down ? '↓ Спуск · ' : '↑ Подъём · ') + this.floors[here + (down ? 1 : -1)]!.floor.name
+        );
+      }
+    }
+    const guards = snapshot.entities.filter(
+      (e) =>
+        e.kind === 'mob' &&
+        e.hp > 0 &&
+        this.options.dungeon.encounters.some((g) => !g.optional && g.encounterId === e.encounterId),
+    );
+    const levels = guards.map((e) =>
+      storeyIndex(this.terraces!.tiles, e.pose.position.x, e.pose.position.z),
+    );
+    if (levels.includes(here))
+      return 'Победите стражу · ' + levels.filter((i) => i === here).length;
+    if (levels.some((i) => i !== undefined && i < here)) return '↑ Стража осталась выше';
+    if (here < this.floors.length - 1) return '↓ ' + this.floors[here + 1]!.floor.name;
+    return 'Войдите на арену';
+  }
+
+  private selectFloor(index: number) {
+    const next = this.floors[index];
+    if (!next || next === this.activeFloor) return;
+    this.activeFloor?.enable(false);
+    this.activeFloor = next;
+    next.enable(true);
+    this.stage.key.position.set(
+      (next.floor.bounds.minX + next.floor.bounds.maxX) / 2 - 12,
+      24 + next.floor.base,
+      (next.floor.bounds.minZ + next.floor.bounds.maxZ) / 2 - 10,
+    );
+    const { theme } = next.floor;
+    this.camera.beta = theme === 'ruins' ? 0.74 : theme === 'cistern' ? 0.89 : 0.81;
+    const fill =
+      theme === 'ruins'
+        ? [0.93, 1, 0.87]
+        : theme === 'cistern'
+          ? [0.58, 0.81, 1]
+          : [0.71, 0.62, 0.75];
+    const key =
+      theme === 'cistern'
+        ? [0.68, 0.88, 1]
+        : theme === 'ruins'
+          ? [1, 0.95, 0.8]
+          : [0.95, 0.85, 0.96];
+    this.stage.fill.diffuse.copyFrom(Color3.FromArray(fill));
+    this.stage.key.diffuse.copyFrom(Color3.FromArray(key));
+    this.resize();
+  }
+
+  private overview = false;
+  private readonly overviewPins: Mesh[] = [];
+
+  private markObjectives() {
+    let count = 0;
+    if (this.overview && this.current) {
+      const seen = new Set<string>();
+      for (const entity of this.current.entities) {
+        const hero = entity.kind === 'player';
+        const group = entity.encounterId;
+        if (!hero && entity.kind !== 'boss') {
+          if (
+            entity.kind !== 'mob' ||
+            !group ||
+            seen.has(group) ||
+            !this.options.dungeon.encounters.some((e) => e.encounterId === group && !e.optional)
+          )
+            continue;
+          seen.add(group);
+        }
+        let pin = this.overviewPins[count];
+        if (!pin) {
+          pin = MeshBuilder.CreateCylinder(
+            'overview-pin',
+            { height: 1.04, diameterTop: 1.18, diameterBottom: 0, tessellation: 4 },
+            this.scene,
+          );
+          pin.isPickable = false;
+          this.overviewPins.push(pin);
+        }
+        const { x, z } = entity.pose.position;
+        pin.setEnabled(true);
+        pin.material = this.material(Color3.FromHexString(hero ? '#87ffff' : '#ffb132'), 1, true);
+        pin.position.set(x, this.ground(x, z) + (entity.kind === 'boss' ? 4 : 2.9), z);
+        count++;
+      }
+    }
+    for (let i = count; i < this.overviewPins.length; i++) this.overviewPins[i]!.setEnabled(false);
+  }
+
+  private ground(x: number, z: number) {
+    if (!this.terraces) return this.floorY;
+    const t = terraceAt(this.terraces.tiles, x, z);
+    return t ? terraceHeight(t, x, z) : this.camera.target.y;
+  }
+
+  get hasOverview() {
+    return Boolean(this.terraces);
+  }
+  toggleOverview() {
+    if (!this.terraces) return;
+    this.overview = !this.overview;
+    if (!this.overview) {
+      const player = this.currentById.get('player')?.pose.position;
+      if (player) this.camera.target.set(player.x, this.ground(player.x, player.z), player.z);
+    }
+    this.resize();
+  }
+
   private exitBeacon?: Mesh;
   private viewHeight = 15;
   private disposed = false;
@@ -226,7 +367,8 @@ export class GameRenderer {
   private constructor(options: GameRendererOptions) {
     this.options = options;
     if (options.reuseShaderDefines) this.shaderDefineReuse = createShaderDefineReuse();
-    this.location = locationStyle(options.dungeon);
+    this.terraces = TERRACES.find((l) => l.template.id === options.dungeon.templateId);
+    this.location = this.terraces ? undefined : locationStyle(options.dungeon);
     this.sourceAssetBytes = new TextEncoder().encode(
       JSON.stringify({ characters: options.characterRecipes, prefabs: options.catalog.prefabs }),
     ).byteLength;
@@ -253,9 +395,15 @@ export class GameRenderer {
       new Vector3(this.cameraFocusX(options.dungeon.spawn.x), this.floorY, options.dungeon.spawn.z),
       this.scene,
     );
+    if (this.terraces) {
+      this.camera.beta = 0.81;
+      this.camera.radius = 135;
+      this.scene.fogDensity = 0.003;
+      this.scene.fogColor.set(0.25, 0.095, 0.15);
+    }
     this.camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
     this.camera.minZ = 0.1;
-    this.camera.maxZ = 120;
+    this.camera.maxZ = this.terraces ? 290 : 120;
     this.camera.inputs.clear();
     this.stage = createVoxelStage(this.scene, this.camera, {
       viewHeight: this.viewHeight,
@@ -264,7 +412,16 @@ export class GameRenderer {
       keyIntensity: this.location ? 0.82 : 0.88,
       glowIntensity: options.quality === 'low' ? 0 : this.location ? 0.28 : 0.45,
     });
-    if (this.location) {
+    if (this.terraces) {
+      this.stage.key.shadowMinZ = -30;
+      this.stage.key.shadowMaxZ = 90;
+      this.stage.key.shadowFrustumSize = 72;
+      this.stage.shadows.usePercentageCloserFiltering = true;
+      this.stage.shadows.setDarkness(0.3);
+      this.stage.fill.diffuse.set(0.73, 0.79, 0.96);
+      this.stage.fill.groundColor.set(0.36, 0.2, 0.26);
+      this.stage.key.diffuse.set(1, 0.86, 0.75);
+    } else if (this.location) {
       this.scene.clearColor = new Color4(haze.r, haze.g, haze.b, 1);
       this.stage.key.diffuse.set(1, 0.98, 0.95);
       // Babylon falls back to Poisson sampling on browsers without shadow samplers.
@@ -373,7 +530,15 @@ export class GameRenderer {
       this.paving = architecture.paving;
     }
 
-    if (!architecture) {
+    if (this.terraces) {
+      const level = this.terraces;
+      this.floors = level.floors.map((floor) =>
+        buildTerraceScene(this.scene, this.stage, level, floor),
+      );
+      this.floors.forEach((view) => view.enable(false));
+      this.selectFloor(0);
+    }
+    if (!architecture && !this.terraces) {
       const floor = MeshBuilder.CreateBox('floor', { width, height: 0.4, depth }, this.scene);
       floor.position.set(centerX, this.floorY - 0.22, centerZ);
       floor.material = this.material(Color3.FromHexString(colors.floor));
@@ -384,13 +549,13 @@ export class GameRenderer {
     }
 
     // Spawn dais: a surveyor's seal cut into the floor.
-    if (!architecture) this.buildLegacyMarkers();
+    if (!architecture && !this.terraces) this.buildLegacyMarkers();
     if (dungeon.expedition) this.buildExpeditionExit();
 
     if (template) {
       const wallMaterial = this.material(Color3.FromHexString(colors.wall));
       const trimMaterial = this.material(Color3.FromHexString(colors.trim));
-      for (const wall of architecture ? [] : template.fixedWalls) {
+      for (const wall of architecture || this.terraces ? [] : template.fixedWalls) {
         const mesh = MeshBuilder.CreateBox(
           `wall:${wall.id}`,
           { width: wall.width, height: wall.height, depth: wall.depth },
@@ -410,7 +575,8 @@ export class GameRenderer {
         cap.material = trimMaterial;
         cap.isPickable = false;
       }
-      for (const gate of template.arenaGates) this.buildGate(gate, Boolean(architecture));
+      for (const gate of template.arenaGates)
+        this.buildGate(gate, Boolean(architecture || this.terraces));
     }
 
     for (const obstacle of dungeon.obstacles) {
@@ -519,7 +685,7 @@ export class GameRenderer {
     );
     const add = (name: string, z: number, y: number, height: number, depth: number) => {
       const bar = MeshBuilder.CreateBox(name, { width: 0.095, height, depth }, this.scene);
-      bar.position.set(gate.x, this.floorY + y, z);
+      bar.position.set(gate.x, this.ground(gate.x, z) + y, z);
       bar.material = barSurface;
       bar.isPickable = false;
       bar.setEnabled(false);
@@ -611,7 +777,15 @@ export class GameRenderer {
 
   resize(): void {
     this.engine.resize();
-    this.stage.setViewHeight(this.viewHeight);
+    const { minX, maxX, minZ, maxZ } =
+      this.activeFloor?.floor.bounds ?? this.options.dungeon.bounds;
+    const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
+    const extent = Math.hypot(maxX - minX, maxZ - minZ);
+    this.stage.setViewHeight(
+      this.overview
+        ? Math.max(extent * 0.94, (extent * 1.14) / aspect)
+        : this.viewHeight * (this.activeFloor?.floor.theme === 'cistern' ? 1.16 : 1),
+    );
   }
 
   setViewHeight(height: number): void {
@@ -620,6 +794,23 @@ export class GameRenderer {
   }
 
   pushSnapshot(snapshot: FrameSnapshot): void {
+    if (this.terraces) {
+      const pos = snapshot.entities.find((e) => e.kind === 'player')?.pose.position;
+      if (pos) {
+        const index = storeyIndex(this.terraces.tiles, pos.x, pos.z);
+        if (index !== undefined) this.selectFloor(index);
+        const floor = this.activeFloor!.floor;
+        // Discard invisible residents before updating rigs, pins and picking.
+        snapshot = {
+          ...snapshot,
+          entities: snapshot.entities.filter((e) => {
+            if (e.kind === 'player') return true;
+            const { x, z } = e.pose.position;
+            return Boolean(terraceAt(floor.tiles, x, z));
+          }),
+        };
+      }
+    }
     this.previous = this.current;
     this.current = snapshot;
     const next = this.previousById;
@@ -667,13 +858,19 @@ export class GameRenderer {
             const batch = mob && this.options.characterBackend !== 'objects' ? this.crowdBatch(template) : undefined;
             if (batch) {
               const scale = mob?.visualScale ?? 1;
-              const handle = batch.spawn(common.x, this.floorY, common.z, 0, scale);
+              const handle = batch.spawn(
+                common.x,
+                this.ground(common.x, common.z),
+                common.z,
+                0,
+                scale,
+              );
               this.batchEntities.get(batch)!.set(handle, entity.id);
               this.rigs.set(entity.id, { ...common, packed: { batch, handle, scale } });
             } else {
               const rig = template.instantiate();
               if (mob) rig.root.scaling.scaleInPlace(mob.visualScale);
-              rig.root.position.set(common.x, this.floorY, common.z);
+              rig.root.position.set(common.x, this.ground(common.x, common.z), common.z);
               for (const mesh of collectRigMeshes(rig.root)) {
                 this.stage.addMesh(mesh, this.options.characterShadows !== false);
                 this.rigMeshes.set(mesh, entity.id);
@@ -724,7 +921,11 @@ export class GameRenderer {
             { diameter: radius * 2, height: 0.05, tessellation: 40 },
             this.scene,
           );
-          disc.position.set(entity.pose.position.x, this.floorY + 0.03, entity.pose.position.z);
+          disc.position.set(
+            entity.pose.position.x,
+            this.ground(entity.pose.position.x, entity.pose.position.z) + 0.03,
+            entity.pose.position.z,
+          );
           const color = DAMAGE_COLORS[entity.zone.damageType ?? 'chaos'];
           disc.material = this.material(color, 0.42, false);
           disc.isPickable = false;
@@ -797,7 +998,11 @@ export class GameRenderer {
     const { x, y, z } = entity.pose.position;
     const kind = missileKind(entity.archetypeId, entity.projectile?.damageType);
     const lead = kind === 'arrow' ? 0.63 : kind === 'bolt' ? 0.46 : 0;
-    return new Vector3(x - entity.pose.facing.x * lead, y, z - entity.pose.facing.z * lead);
+    return new Vector3(
+      x - entity.pose.facing.x * lead,
+      y + this.ground(x, z) - this.floorY,
+      z - entity.pose.facing.z * lead,
+    );
   }
 
   private placeLaunch(event: Extract<CombatEvent, { kind: 'ProjectileSpawned' }>): void {
@@ -855,7 +1060,7 @@ export class GameRenderer {
     const { x, z } = source.pose.position;
     const aimAngle = Math.atan2(source.pose.facing.x, source.pose.facing.z);
     const width = Math.min(0.23, shape.radius * 0.07);
-    const height = this.floorY + (source.kind === 'boss' ? 0.34 : source.form ? 0.53 : 0.87);
+    const height = this.ground(x, z) + (source.kind === 'boss' ? 0.34 : source.form ? 0.53 : 0.87);
     const path = [[], []] as [Vector3[], Vector3[]];
     const angle = (shape.angleDeg * Math.PI) / 180;
     for (let i = 0; i <= 16; i++) {
@@ -921,9 +1126,17 @@ export class GameRenderer {
   private placeRig(entry: RigEntry, x: number, z: number, yaw: number) {
     entry.x = x;
     entry.z = z;
-    if (entry.packed) entry.packed.batch.place(entry.packed.handle, x, this.floorY, z, yaw, entry.packed.scale);
+    if (entry.packed)
+      entry.packed.batch.place(
+        entry.packed.handle,
+        x,
+        this.ground(x, z),
+        z,
+        yaw,
+        entry.packed.scale,
+      );
     else {
-      entry.rig.root.position.set(x, this.floorY, z);
+      entry.rig.root.position.set(x, this.ground(x, z), z);
       entry.rig.root.rotation.y = yaw;
     }
   }
@@ -1029,7 +1242,7 @@ export class GameRenderer {
     this.removeTelegraph(event.actionInstanceId);
     const color = DAMAGE_COLORS[event.colorKey] ?? DAMAGE_COLORS.physical;
     let mesh: Mesh;
-    const y = this.floorY + 0.05;
+    const y = this.ground(event.center.x, event.center.z) + 0.05;
     if (event.shape === 'ring') {
       mesh = MeshBuilder.CreateTorus(
         `tele:${event.actionInstanceId}`,
@@ -1094,7 +1307,7 @@ export class GameRenderer {
     z: number,
     color: Color3,
     count: number,
-    height = this.floorY + 0.8,
+    height = this.ground(x, z) + 0.8,
   ): void {
     if (this.options.quality === 'low') count = Math.min(count, 2);
     for (let i = 0; i < count; i++) {
@@ -1130,7 +1343,10 @@ export class GameRenderer {
     const target = this.currentById.get('player');
     mesh.position.set(
       point?.x ?? target?.pose.position.x ?? 0,
-      this.floorY + 0.6,
+      this.ground(
+        point?.x ?? target?.pose.position.x ?? 0,
+        point?.z ?? target?.pose.position.z ?? 0,
+      ) + 0.6,
       point?.z ?? target?.pose.position.z ?? 0,
     );
     mesh.isPickable = false;
@@ -1143,7 +1359,23 @@ export class GameRenderer {
     const x = ((clientX - rect.left) / rect.width) * this.engine.getRenderWidth();
     const y = ((clientY - rect.top) / rect.height) * this.engine.getRenderHeight();
     const ray = this.scene.createPickingRay(x, y, null, this.camera);
-    const plane = new Plane(0, 1, 0, -this.floorY);
+    // Intersect each ramp plane with the pointer ray, clipping hits to the slab.
+    if (this.terraces) {
+      let nearest = Infinity;
+      for (const t of this.activeFloor!.floor.tiles) {
+        const slope = (t.to - t.from) / (t.axis === 'x' ? t.width : t.depth);
+        const distance =
+          ((t.from + t.to) / 2 + slope * (ray.origin[t.axis] - t[t.axis]) - ray.origin.y) /
+          (ray.direction.y - slope * ray.direction[t.axis]);
+        if (!Number.isFinite(distance) || distance < 0 || distance >= nearest) continue;
+        const { x, z } = ray.origin.add(ray.direction.scale(distance));
+        if (Math.abs(x - t.x) > t.width / 2 || Math.abs(z - t.z) > t.depth / 2) continue;
+        nearest = distance;
+        this.lastAim = { x, z };
+      }
+      if (Number.isFinite(nearest)) return this.lastAim;
+    }
+    const plane = new Plane(0, 1, 0, -(this.terraces ? this.camera.target.y : this.floorY));
     const distance = ray.intersectsPlane(plane);
     if (distance === null || !Number.isFinite(distance)) return null;
     const point = ray.origin.add(ray.direction.scale(distance));
@@ -1166,7 +1398,7 @@ export class GameRenderer {
       this.aimMarker.isPickable = false;
     }
     this.aimMarker.setEnabled(true);
-    this.aimMarker.position.set(point.x, this.floorY + 0.03, point.z);
+    this.aimMarker.position.set(point.x, this.ground(point.x, point.z) + 0.03, point.z);
   }
 
   getAimPoint(): Vec2 | null {
@@ -1179,6 +1411,7 @@ export class GameRenderer {
     const dt = paused ? 0 : Math.min(0.05, this.engine.getDeltaTime() / 1000);
     if (this.options.reducedMotion) this.shake = 0;
     this.renderTime += dt;
+    if (!this.options.reducedMotion) this.activeFloor?.animate(this.renderTime);
     const interpolated =
       this.previous && !paused
         ? Math.min(
@@ -1196,6 +1429,7 @@ export class GameRenderer {
     const rigDone = this.options.diagnostics ? performance.now() : 0;
     this.updateEffects(dt, alpha);
     this.updateCamera(dt);
+    if (this.overview || this.overviewPins.length) this.markObjectives();
     if (this.pavingProbeTarget) {
       this.camera.target.x = this.pavingProbeTarget.x;
       this.camera.target.z = this.pavingProbeTarget.z;
@@ -1367,18 +1601,23 @@ export class GameRenderer {
     const player = this.current?.entities.find((entity) => entity.kind === 'player');
     if (player) {
       this.lightNear?.(player.pose.position);
+      const ground = this.ground(player.pose.position.x, player.pose.position.z);
       this.cosmetic?.position.set(
         player.pose.position.x + Math.cos(this.renderTime) * 0.9,
-        this.floorY + 1.1 + Math.sin(this.renderTime * 2) * 0.12,
+        ground + 1.1 + Math.sin(this.renderTime * 2) * 0.12,
         player.pose.position.z + Math.sin(this.renderTime) * 0.9,
       );
-      this.playerLight?.position.set(
-        player.pose.position.x,
-        this.floorY + 2.1,
-        player.pose.position.z,
-      );
+      this.playerLight?.position.set(player.pose.position.x, ground + 2.1, player.pose.position.z);
       const target = this.camera.target;
-      const lerp = Math.min(1, dt * 7);
+      if (this.overview) {
+        const { minX, maxX, minZ, maxZ } =
+          this.activeFloor?.floor.bounds ?? this.options.dungeon.bounds;
+        const floor = this.activeFloor!.floor;
+        target.set((minX + maxX) / 2, floor.base, (minZ + maxZ) / 2);
+        return;
+      }
+      const lerp = this.terraces ? Math.min(1, dt * 11) : Math.min(1, dt * 7);
+      if (this.terraces) target.y += (ground - target.y) * lerp;
       target.x += (this.cameraFocusX(player.pose.position.x) - target.x) * lerp;
       target.z += (player.pose.position.z - target.z) * lerp;
     }
@@ -1391,6 +1630,7 @@ export class GameRenderer {
   }
 
   private cameraFocusX(playerX: number): number {
+    if (this.terraces) return playerX;
     const approach = this.options.dungeon.exploration?.bossApproach;
     if (this.location === 'court' && playerX > 17)
       return playerX + Math.min(2.3, (playerX - 17) * 0.45);
@@ -1400,7 +1640,8 @@ export class GameRenderer {
   private updateGate(): void {
     const boss = this.current?.entities.some((entity) => entity.kind === 'boss' && entity.hp > 0);
     const closed = this.current?.exploration?.arenaGateClosed ?? Boolean(boss);
-    for (const mesh of this.gateMeshes) mesh.setEnabled(closed);
+    const here = !this.activeFloor || this.activeFloor.floor.index === this.floors.length - 1;
+    for (const mesh of this.gateMeshes) mesh.setEnabled(here && closed);
     this.exitBeacon?.setEnabled(Boolean(this.current?.expedition?.exitUnlocked));
   }
 
@@ -1479,6 +1720,7 @@ export class GameRenderer {
       }
       entry.mesh.position.x = center.x;
       entry.mesh.position.z = center.z;
+      if (this.terraces) entry.mesh.position.y = this.ground(center.x, center.z) + 0.05;
       if (entry.kind === 'line') {
         entry.mesh.position.x += (direction.x * entry.event.radius) / 2;
         entry.mesh.position.z += (direction.z * entry.event.radius) / 2;
