@@ -13,6 +13,8 @@ import { combatClipTime } from './combat-visuals';
 
 /** Game-owned clip selection; the engine only samples and composes rigid poses. */
 export function actionAnimationClip(actionId: string): string {
+  if (actionId.startsWith('knight.'))
+    return actionId === 'knight.basic_cut' ? 'knight-cut' : actionId.replace('.', '-');
   if (/sigil|bolt|cast|summon|nova|beam/.test(actionId)) return 'cast';
   if (/heavy|slam|rupture/.test(actionId)) return 'heavy';
   return 'attack';
@@ -60,10 +62,11 @@ export class CharacterPresentationAnimator {
     const clips = this.playerClips
       ? recipe.clips.map((clip) => (clip.id === 'walk' ? this.playerClips!.walk : clip))
       : recipe.clips;
+    if (this.playerClips?.sprint) clips.push(this.playerClips.sprint);
     this.base = new CharacterAnimator(clips, parts);
     this.action = new CharacterAnimator(recipe.clips, parts);
     this.hurt = new CharacterAnimator(recipe.clips, parts);
-    this.clips = new Set(recipe.clips.map((clip) => clip.id));
+    this.clips = new Set(clips.map((clip) => clip.id));
     this.recipes = new Map(recipe.clips.map((clip) => [clip.id, clip]));
     // These authored characters use a spine subtree for upper-body action.
     // Non-humanoid content instead limits the overlay to its authored tracks.
@@ -94,13 +97,24 @@ export class CharacterPresentationAnimator {
     return authored?.duration === 1 ? sampleCharacterClip(authored, 0.5) : undefined;
   }
 
-  advance(entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>, dt: number,
-    motion?: PresentationMotion): CharacterPresentationFrame;
+  advance(
+    entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>,
+    dt: number,
+    motion?: PresentationMotion,
+  ): CharacterPresentationFrame;
   /** A borrowed pose is valid until the next animator operation. */
-  advance(entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>, dt: number,
-    motion: PresentationMotion | undefined, borrowPose: boolean): BorrowedPresentationFrame;
-  advance(entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>, dt: number,
-    motion?: PresentationMotion, borrowPose = false): BorrowedPresentationFrame {
+  advance(
+    entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>,
+    dt: number,
+    motion: PresentationMotion | undefined,
+    borrowPose: boolean,
+  ): BorrowedPresentationFrame;
+  advance(
+    entity: Pick<EntitySnapshot, 'hp' | 'locomotion' | 'action'>,
+    dt: number,
+    motion?: PresentationMotion,
+    borrowPose = false,
+  ): BorrowedPresentationFrame {
     if (!Number.isFinite(dt) || dt < 0 || dt > 1)
       throw new Error('Presentation dt must be in [0,1] seconds');
     const dead = entity.hp <= 0;
@@ -122,9 +136,11 @@ export class CharacterPresentationAnimator {
         ? this.playerClips
           ? 'idle'
           : 'dodge'
-        : entity.locomotion === 'walk' || entity.locomotion === 'sprint'
-          ? 'walk'
-          : 'idle';
+        : entity.locomotion === 'sprint' && this.playerClips?.sprint
+          ? 'sprint'
+          : entity.locomotion === 'walk' || entity.locomotion === 'sprint'
+            ? 'walk'
+            : 'idle';
     const baseClip = this.clips.has(requestedBase)
       ? requestedBase
       : this.clips.has('idle')
@@ -154,8 +170,11 @@ export class CharacterPresentationAnimator {
       if (actionKey) this.action.play(actionClip, { restart: true, fadeSeconds: 0.08 });
       else this.action.stop();
     }
-    const baseDt = this.playerClips && baseClip === 'walk' && motion
-        ? (motion.distance / 2.15) * this.playerClips.walk.duration
+    const baseDt =
+      this.playerClips && (baseClip === 'walk' || baseClip === 'sprint') && motion
+        ? baseClip === 'sprint' && this.playerClips.sprint
+          ? (motion.distance / 2.78) * this.playerClips.sprint.duration
+          : (motion.distance / 2.15) * this.playerClips.walk.duration
         : !dead && entity.locomotion === 'sprint'
           ? dt * 1.35
           : dt;

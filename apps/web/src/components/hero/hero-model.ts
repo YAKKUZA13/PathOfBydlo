@@ -10,6 +10,7 @@ export const classes: Record<string, string> = {
   witch: 'Ведьма',
   druid: 'Друид',
   ranger: 'Следопыт',
+  knight: 'Рыцарь',
 };
 export const slots = ['weapon', 'armor', 'charm'] as const;
 export type GearSlot = (typeof slots)[number];
@@ -26,6 +27,10 @@ export const activeSkills = Object.values(CATALOG.skills).filter(
       Object.values(CATALOG.classes).some((cls) => cls.defaultSkillIds.includes(skill.id))),
 );
 export const names: Record<string, string> = {
+  'knight.basic_cut': 'Удар двуручником',
+  'knight.cleave': 'Рассечение',
+  'knight.verdict': 'Приговор',
+  'knight.whirl': 'Золотой вихрь',
   'weapon.ash-wand': 'Пепельный жезл',
   'weapon.hunting-bow': 'Охотничий лук',
   'weapon.crossbow': 'Склепный арбалет',

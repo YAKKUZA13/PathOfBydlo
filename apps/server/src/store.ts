@@ -296,17 +296,19 @@ export class JsonStore {
       this.db.catalogs[catalog.catalogHash] = structuredClone(catalog);
       changed = true;
     }
-    // Preserve historical JSON; issue a new seed revision when legacy combat was unpinned.
+    // Official maps need a new pinned revision when the roster expands.
+    // Preserve the original revisions and never upgrade an author's edited map.
     if (seed)
-      for (const definition of SEED_DUNGEONS) {
+      for (const definition of [...SEED_DUNGEONS, CRYPT_OF_ASHES_COURTYARD]) {
         const dungeon = this.db.dungeons[definition.id];
-        if (!dungeon) continue;
+        if (!dungeon || dungeon.authorId !== definition.authorId) continue;
         const current = this.db.revisions[revisionKey(dungeon.id, dungeon.currentRevision)];
+        const pinned = current && this.db.catalogs[current.catalogHash];
         if (
           !current ||
-          (this.db.catalogs[current.catalogHash]?.combatRulesetVersion ===
-            catalog.combatRulesetVersion &&
-            this.db.catalogs[current.catalogHash]?.rulesetHash === catalog.rulesetHash) ||
+          (pinned?.combatRulesetVersion === catalog.combatRulesetVersion &&
+            pinned.rulesetHash === catalog.rulesetHash &&
+            Object.keys(catalog.classes).every((id) => pinned.classes[id])) ||
           hashData({ ...current.definition, revision: 1 }) !==
             hashData({ ...definition, revision: 1 })
         )

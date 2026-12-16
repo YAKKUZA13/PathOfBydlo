@@ -1,6 +1,10 @@
 import { SIM_HZ, type EntitySnapshot, type SkillDefinitionV1 } from '@arpg/game-domain';
 
 const skillNames: Record<string, string> = {
+  'knight.basic_cut': 'Удар двуручником',
+  'knight.cleave': 'Рассечение',
+  'knight.verdict': 'Приговор',
+  'knight.whirl': 'Золотой вихрь',
   'witch.basic_void_bolt': 'Снаряд Бездны',
   'witch.blood_sigil': 'Кровавая печать',
   'witch.abyss_detonation': 'Взрыв Бездны',
@@ -24,6 +28,10 @@ export function combatSkillName(id: string, title?: string): string {
 }
 
 const shortSkillNames: Record<string, string> = {
+  'knight.basic_cut': 'Удар',
+  'knight.cleave': 'Разрез',
+  'knight.verdict': 'Приговор',
+  'knight.whirl': 'Вихрь',
   'witch.basic_void_bolt': 'Снаряд',
   'witch.blood_sigil': 'Печать',
   'witch.summon_wisp': 'Огонёк',

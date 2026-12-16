@@ -168,6 +168,7 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
 
 .hero-classes {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
   margin-bottom: 14px;
 }
@@ -182,6 +183,12 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
   padding: 1px 2px;
   border: 1px solid #685574;
   background: #3d3245;
+}
+
+.hero-classes button.knight .hero-portrait, .hero-skill-art.knight {
+  background: #302619;
+  border-color: #b48c49;
+  color: #ffda84;
 }
 
 .hero-classes button.druid .hero-portrait {
@@ -266,6 +273,10 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
   border: 1px solid #50434e;
   border-radius: 3px;
   background: radial-gradient(ellipse at center, #392b42, #151518 71%);
+}
+
+.hero-figure.knight {
+  background: radial-gradient(ellipse at center, #675135, #151518 72%);
 }
 
 .hero-figure.druid {

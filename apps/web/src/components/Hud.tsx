@@ -11,11 +11,13 @@ const heroNames: Record<string, string> = {
   witch: 'Ведьма',
   druid: 'Друид',
   ranger: 'Следопыт',
+  knight: 'Рыцарь',
 };
 const resourceNames: Record<string, string> = {
   essence: 'Эссенция',
   primalCharge: 'Заряд',
   focus: 'Концентрация',
+  resolve: 'Решимость',
 };
 const bossNames: Record<string, string> = {
   'chaos-construct': 'Конструкт Хаоса',

@@ -1,6 +1,6 @@
 import type { AiBehaviorProfileV1, BossAbilityEntryV1, BossAiProfileV1 } from './ai';
 import type { ResourceKind } from './commands';
-import type { SkillDefinitionV1 } from './skills';
+import type { SecondaryResource, SkillDefinitionV1 } from './skills';
 import type { CombatantStats } from './stats';
 import type { DamageType, Tick } from './core';
 import type { ExplorationLayout } from './dungeon';
@@ -296,7 +296,7 @@ export interface PlayerClassDefinitionV1 {
   readonly id: string;
   readonly title: string;
   readonly characterId: string;
-  readonly secondaryResource: 'essence' | 'primalCharge' | 'focus';
+  readonly secondaryResource: SecondaryResource;
   readonly baseStats: CombatantStats;
   readonly basicSkillId: string;
   readonly defaultSkillIds: readonly string[];
@@ -368,7 +368,7 @@ export interface ResolvedBuild {
   readonly skills: readonly SkillDefinitionV1[];
   readonly skillDamageMultipliers: Readonly<Record<string, number>>;
   readonly resourceOnBasicHit: { readonly mana: number; readonly secondary: number };
-  readonly secondaryResource: 'essence' | 'primalCharge' | 'focus';
+  readonly secondaryResource: SecondaryResource;
   readonly canGuard: boolean;
   readonly canParry: boolean;
 }

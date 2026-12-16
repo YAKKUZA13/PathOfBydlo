@@ -1,3 +1,5 @@
+import { growRoots } from './entangling-roots';
+import { BloodSigils } from './blood-sigil';
 import {
   TERRACES,
   storeyIndex,
@@ -189,6 +191,9 @@ export class GameRenderer {
   private readonly batchMeshes = new WeakMap<AbstractMesh, PackedCharacterBatch>();
   private readonly rigMeshes = new WeakMap<AbstractMesh, EntityId>();
   private readonly projectiles = new Map<EntityId, ProjectileView>();
+  private readonly sigils: BloodSigils;
+  private readonly roots = new Map<EntityId, { mesh: Mesh; start: Tick }>();
+  private readonly bloodZones = new Map<EntityId, ReturnType<BloodSigils['create']>>();
   private readonly zones = new Map<EntityId, Mesh>();
   private readonly telegraphs = new Map<string, TelegraphEntry>();
   private readonly destructibleMeshes = new Map<string, Mesh[]>();
@@ -437,6 +442,7 @@ export class GameRenderer {
       this.stage.fill.diffuse.set(0.66, 0.6, 0.76);
       this.stage.fill.groundColor.set(0.12, 0.1, 0.16);
     }
+    this.sigils = new BloodSigils(this.scene);
     this.library = new CharacterLibrary(this.scene);
     if (options.assetPreparation) {
       const { dungeon, catalog } = options;
@@ -916,19 +922,27 @@ export class GameRenderer {
         present.add(entity.id);
         if (!this.zones.has(entity.id)) {
           const radius = entity.zone.radius;
-          const disc = MeshBuilder.CreateCylinder(
+          const blood = entity.archetypeId === 'witch.blood_sigil'
+            ? this.sigils.create(entity.id, radius)
+            : undefined;
+          if (blood) this.bloodZones.set(entity.id, blood);
+          const disc = blood?.stamp ?? MeshBuilder.CreateCylinder(
             `zone:${entity.id}`,
             { diameter: radius * 2, height: 0.05, tessellation: 40 },
             this.scene,
           );
           disc.position.set(
             entity.pose.position.x,
-            this.ground(entity.pose.position.x, entity.pose.position.z) + 0.03,
+            this.ground(entity.pose.position.x, entity.pose.position.z) + (blood ? 0.067 : 0.03),
             entity.pose.position.z,
           );
           const color = DAMAGE_COLORS[entity.zone.damageType ?? 'chaos'];
-          disc.material = this.material(color, 0.42, false);
+          const rooted = entity.archetypeId === 'druid.entangling_roots';
+          if (!blood) disc.material = this.material(color, rooted ? 0.14 : 0.42, false);
           disc.isPickable = false;
+          if (rooted) {
+            this.roots.set(entity.id, { mesh: growRoots(disc, radius), start: snapshot.tick });
+          }
           this.zones.set(entity.id, disc);
         }
       }
@@ -953,6 +967,8 @@ export class GameRenderer {
       if (present.has(id)) continue;
       mesh.dispose();
       this.zones.delete(id);
+      this.bloodZones.delete(id);
+      this.roots.delete(id);
     }
   }
 
@@ -1078,7 +1094,7 @@ export class GameRenderer {
       this.scene,
     );
     mesh.material = this.material(
-      DAMAGE_COLORS[skill.hit?.damage[0]?.type ?? 'physical'],
+      skill.id.startsWith('knight.') ? Color3.FromHexString('#ffbc4c') : DAMAGE_COLORS[skill.hit?.damage[0]?.type ?? 'physical'],
       0.63,
       true,
     );
@@ -1226,7 +1242,8 @@ export class GameRenderer {
           break;
         }
         case 'ZoneSpawned':
-          this.spawnRing(event.tick, DAMAGE_COLORS.chaos, event.center);
+          if (!this.bloodZones.has(event.zoneId) && !this.roots.has(event.zoneId))
+            this.spawnRing(event.tick, DAMAGE_COLORS.chaos, event.center);
           break;
         default:
           break;
@@ -1537,7 +1554,15 @@ export class GameRenderer {
             frame.actionInstanceId && entity.action ? combatClipTime(entity.action, renderTick) : 1;
           const yaw = facing + (entity.action?.actionId === 'ranger.spear_sweep'
             ? (Math.min(1, phase / 0.68) - 0.5) * 2.8 : 0);
-          entry.weapon.update(dying ? undefined : held, entry.rig, yaw, phase);
+          entry.weapon.update(
+            dying ? undefined : held,
+            entry.rig,
+            yaw,
+            phase,
+            this.renderTime,
+            this.options.reducedMotion,
+            entity.locomotion === 'dodge',
+          );
         }
       }
       if (frame.hurt !== entry.hurtTint) {
@@ -1577,6 +1602,24 @@ export class GameRenderer {
       const previousTick = this.previous?.tick ?? this.current.tick;
       const renderTick = previousTick + (this.current.tick - previousTick) * alpha;
       for (const entity of this.current.entities) {
+        if (entity.zone) {
+          const root = this.roots.get(entity.id);
+          if (root && !this.options.reducedMotion) {
+            const age = Math.max(0, renderTick - root.start);
+            const left = entity.zone.remainingTicks + this.current.tick - renderTick;
+            const pulse = Math.cos(2 * Math.PI * left / Math.max(1, entity.zone.intervalTicks));
+            root.mesh.scaling.y = Math.max(0.03, Math.min(1, age / 10, left / 12)) * (1 + pulse * 0.12);
+          }
+          const blood = this.bloodZones.get(entity.id);
+          if (blood) {
+            this.sigils.update(
+              blood,
+              entity.zone.remainingTicks + this.current.tick - renderTick,
+              entity.zone.intervalTicks,
+              this.options.reducedMotion,
+            );
+          }
+        }
         if (!entity.projectile) continue;
         const view = this.projectiles.get(entity.id);
         if (!view) continue;
@@ -1819,6 +1862,9 @@ export class GameRenderer {
     this.projectiles.clear();
     for (const mesh of this.zones.values()) mesh.dispose();
     this.zones.clear();
+    this.bloodZones.clear();
+    this.roots.clear();
+    this.sigils.dispose();
     for (const entry of this.telegraphs.values()) entry.mesh.dispose();
     this.telegraphs.clear();
     for (const mesh of this.destructibleMeshes.values()) for (const m of mesh) m.dispose();

@@ -1,3 +1,4 @@
+import knight from '../../../assets/characters/knight.json';
 import model0 from '../../../assets/characters/abyss-wisp.json';
 import model1 from '../../../assets/characters/ash-stalker.json';
 import model2 from '../../../assets/characters/bone-tyrant.json';
@@ -24,4 +25,5 @@ export const CHARACTER_RECIPES: Readonly<Record<string, unknown>> = {
   'frost-warden': model9,
   ranger: model10,
   witch: model11,
+  knight,
 };

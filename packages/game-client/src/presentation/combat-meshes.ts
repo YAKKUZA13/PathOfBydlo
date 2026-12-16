@@ -1,3 +1,4 @@
+import { SoulVortex } from './soul-vortex';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
@@ -166,6 +167,8 @@ export class HandWeapon {
   private node?: TransformNode;
   private kind?: WeaponKind;
   private string?: [Mesh, Mesh];
+  private vortex?: SoulVortex;
+  private lantern?: TransformNode;
   private loaded?: Mesh;
 
   constructor(
@@ -180,7 +183,18 @@ export class HandWeapon {
     rig: CharacterInstance,
     yaw: number,
     phase = 1,
+    time = 0,
+    reduced = false,
+    rolling = false,
   ): Vector3 | undefined {
+    const blade = rig.parts.get('greatsword');
+    if (blade) {
+      blade.setEnabled(!rolling && kind === 'greatsword');
+      if (kind === 'greatsword') {
+        if (this.node) this.dispose();
+        return;
+      }
+    }
     const socket = kind && rig.sockets.get(kind === 'bow' ? 'hand_l' : 'hand_r');
     if (!socket) {
       this.dispose();
@@ -199,8 +213,28 @@ export class HandWeapon {
     node.position.copyFrom(socket.computeWorldMatrix(true).getTranslation());
     node.rotation.set(0, yaw, 0);
     const aiming = phase > 0 && phase < 0.82;
+    if (kind === 'greatsword') {
+      node.rotation.x = -1.26 + 2.45 * Math.sin(phase * Math.PI);
+      node.rotation.z = 0.12;
+    }
     if (kind === 'spear') node.rotation.x = aiming ? 0.025 : -1.32;
-    if (kind === 'staff' || kind === 'wand') node.rotation.x = aiming ? -0.33 : -0.05;
+    if (kind === 'staff') {
+      node.rotation.z = -0.12;
+      node.rotation.x = -0.08 - 0.22 * Math.sin(phase * Math.PI);
+    }
+    node.setEnabled(!rolling);
+    this.vortex?.setVisible(!rolling);
+    if (rolling) return;
+    if (kind === 'wand') {
+      node.rotation.z = -0.095;
+      if (this.lantern)
+        this.lantern.rotation.z = reduced
+          ? 0
+          : Math.sin(time * 3) * 0.1 + 0.16 * Math.sin(phase * Math.PI);
+      const palm = rig.sockets.get('hand_l');
+      if (palm)
+        this.vortex?.update(palm.computeWorldMatrix(true).getTranslation(), time, phase, reduced);
+    }
     if (kind === 'bow') node.rotation.z = aiming ? -0.03 : 0.17;
     if (this.loaded && (kind === 'bow' || kind === 'crossbow')) {
       const drawing = phase < 0.5 ? Math.min(1, Math.max(0, (phase - 0.1) / 0.36)) : 0;
@@ -233,6 +267,9 @@ export class HandWeapon {
     this.meshes()
       .filter((mesh) => !mesh.name.startsWith('nocked:'))
       .forEach(this.removeMesh);
+    this.vortex?.dispose();
+    this.vortex = undefined;
+    this.lantern = undefined;
     this.node?.dispose();
     this.node = undefined;
     this.kind = undefined;
@@ -279,32 +316,71 @@ export class HandWeapon {
         );
       }
       box(node, 'trigger-guard', 0.14, 0.12, 0.26, [0, -0.145, -0.1], iron);
+    } else if (kind === 'greatsword') {
+      const gold = this.surface(Color3.FromHexString('#deb363'));
+      box(node, 'blade', 0.22, 0.085, 1.48, [0, 0, 0.94], iron);
+      box(node, 'blade-edge', 0.25, 0.04, 1.49, [0, 0, 0.94], gold);
+      box(node, 'guard', 0.48, 0.13, 0.09, [0, 0, 0.18], gold);
+      box(node, 'hilt', 0.065, 0.065, 0.46, [0, 0, -0.05], wood);
     } else if (kind === 'spear') {
       box(node, 'long-haft', 0.065, 0.065, 2.26, [0, 0, 0.28], wood);
       box(node, 'wrapped-grip', 0.095, 0.095, 0.42, [0, 0, 0.04], this.surface(BINDING));
       box(node, 'iron-socket', 0.109, 0.105, 0.22, [0, 0, 1.37], iron);
       point(node, 'grave-spearhead', 0.225, 0.55, 1.67, steel);
+    } else if (kind === 'wand') {
+      this.vortex = new SoulVortex(this.scene);
+      const brass = this.surface(Color3.FromHexString('#d49242'));
+      const flame = this.surface(Color3.FromHexString('#ffbd56'), 1, true);
+      box(node, 'crook', 0.058, 1.72, 0.058, [0, 0.04, 0], wood);
+      for (const y of [-0.77, -0.13, 0.14, 0.67, 0.82])
+        box(node, 'ferrule', 0.083, 0.054, 0.083, [0, y, 0], brass);
+      for (let i = 0; i < 9; i++) {
+        const a = (i * Math.PI) / 8;
+        box(
+          node,
+          'briar',
+          0.084,
+          0.092,
+          0.069,
+          [0.17 * (1 - Math.cos(a)), 0.9 + 0.17 * Math.sin(a), 0],
+          wood,
+        );
+      }
+      const lamp = (this.lantern = new TransformNode('votive', this.scene));
+      lamp.parent = node;
+      lamp.position.set(0.34, 0.9, 0);
+      box(lamp, 'chain', 0.024, 0.15, 0.024, [0, -0.07, 0], brass);
+      box(lamp, 'glass', 0.16, 0.205, 0.16, [0, -0.27, 0], flame);
+      for (const y of [-0.16, -0.38]) box(lamp, 'rim', 0.208, 0.037, 0.208, [0, y, 0], iron);
+      box(lamp, 'cap', 0.14, 0.043, 0.14, [0, -0.12, 0], brass);
+      for (const x of [-0.08, 0.08])
+        for (const z of [-0.08, 0.08]) box(lamp, 'rail', 0.024, 0.22, 0.024, [x, -0.27, z], iron);
+      // Batch repeated details by material, preserving the pendulum pivot.
+      for (const root of [node, lamp]) {
+        for (const material of [wood, brass, iron]) {
+          const pieces = root
+            .getChildMeshes(true)
+            .filter((m): m is Mesh => m instanceof Mesh && m.material === material);
+          if (pieces.length < 2) continue;
+          const merged = Mesh.MergeMeshes(pieces, true)!;
+          merged.parent = root;
+          merged.position.subtractInPlace(root.position);
+          merged.isPickable = false;
+        }
+      }
     } else {
-      const staff = kind === 'staff';
-      segment(
-        node,
-        'wood-core',
-        staff ? 0.09 : 0.07,
-        new Vector3(0, staff ? -0.61 : -0.21, 0),
-        new Vector3(0, staff ? 0.75 : 0.35, 0.1),
-        wood,
-      );
-      const jade = this.surface(Color3.FromHexString(staff ? '#9ea87e' : '#79c2b9'), 1, !staff);
-      box(
-        node,
-        'bound-reliquary',
-        staff ? 0.21 : 0.17,
-        0.25,
-        0.18,
-        [0, staff ? 0.75 : 0.36, 0.085],
-        jade,
-      ).rotation.z = 0.26;
-      box(node, 'metal-band', 0.115, 0.083, 0.115, [0, 0.19, 0.045], steel);
+      const amber = this.surface(Color3.FromHexString('#d59b52'));
+      const jade = this.surface(Color3.FromHexString('#45ffbb'), 1, true);
+      box(node, 'heartwood', 0.072, 1.48, 0.072, [0, -0.045, 0], wood);
+      for (const y of [-0.74, 0.19, 0.59])
+        box(node, 'binding', 0.096, 0.059, 0.096, [0, y, 0], amber);
+      for (const side of [-1, 1]) {
+        const fork = new Vector3(side * 0.139, 0.81, 0);
+        segment(node, 'twig', 0.062, new Vector3(0, 0.61, 0), fork, wood);
+        segment(node, 'thorn', 0.041, fork, new Vector3(side * 0.077, 0.97, 0.01), edge);
+      }
+      box(node, 'spirit-seed', 0.109, 0.109, 0.109, [0, 0.82, 0], jade).rotation.z = Math.PI / 4;
+      box(node, 'sprout', 0.064, 0.064, 0.064, [0, 0.98, 0], jade).rotation.z = Math.PI / 4;
     }
     if (kind === 'bow' || kind === 'crossbow') {
       this.loaded = createMissile(

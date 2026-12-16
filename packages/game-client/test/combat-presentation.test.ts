@@ -1,3 +1,5 @@
+import { growRoots } from '../src/presentation/entangling-roots';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { readFileSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { Scene } from '@babylonjs/core/scene.js';
@@ -27,6 +29,165 @@ const action: ActionInstance = {
 };
 
 describe('combat presentation from authoritative actions', () => {
+  it('animates the imported knight and hides its built-in blade only for swaps and rolls', () => {
+    const engine = new NullEngine(),
+      scene = new Scene(engine),
+      library = new CharacterLibrary(scene);
+    try {
+      const template = library.load(
+        'knight',
+        JSON.parse(readFileSync('assets/characters/knight.json', 'utf8')),
+      );
+      const rig = template.instantiate();
+      const material = new StandardMaterial('shared', scene);
+      const held = new HandWeapon(
+        scene,
+        () => material,
+        () => {},
+        () => {},
+      );
+      const blade = rig.parts.get('greatsword')!;
+      const tip = () => rig.sockets.get('blade-tip')!.computeWorldMatrix(true).getTranslation();
+      const animator = template.createAnimator();
+      for (let i = 0; i < 30; i++) {
+        rig.applyPose(animator.advance({ hp: 100, locomotion: 'idle' }, 0.1).pose);
+        expect(tip().y).toBeGreaterThan(-0.015);
+        expect(tip().y).toBeLessThan(0.08);
+      }
+      for (const locomotion of ['walk', 'sprint'] as const) {
+        rig.applyPose(animator.advance({ hp: 100, locomotion }, 0.16, { distance: 0.64 }).pose);
+        expect(tip().y).toBeGreaterThan(1.7);
+        expect(tip().z).toBeLessThan(-0.6);
+      }
+      for (const id of ['knight.basic_cut', ...CONTENT_CATALOG.classes.knight!.defaultSkillIds]) {
+        const clip = combatClip(
+          { kind: 'player', archetypeId: 'knight' },
+          'knight',
+          CONTENT_CATALOG.skills[id],
+          id,
+        )!;
+        const pose = template.createAnimator().releasePose(clip)!;
+        rig.applyPose(pose);
+        expect(
+          Vector3.Distance(
+            tip(),
+            rig.sockets.get('grip')!.computeWorldMatrix(true).getTranslation(),
+          ),
+        ).toBeGreaterThan(1.5);
+        if (id !== 'knight.whirl') expect(tip().z).toBeGreaterThan(1.7);
+      }
+      held.update('greatsword', rig, 0);
+      expect(blade.isEnabled()).toBe(true);
+      expect(scene.getTransformNodeByName('weapon:greatsword')).toBeNull();
+      held.update('bow', rig, 0);
+      expect(blade.isEnabled()).toBe(false);
+      held.update('greatsword', rig, 0, 1, 0, false, true);
+      expect(blade.isEnabled()).toBe(false);
+      held.update('greatsword', rig, 0);
+      expect(blade.isEnabled()).toBe(true);
+      expect(scene.getTransformNodeByName('weapon:bow')).toBeNull();
+      held.dispose();
+      rig.dispose();
+    } finally {
+      library.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('keeps the druid roots inside the target and disposes them with the zone', () => {
+    const engine = new NullEngine(),
+      scene = new Scene(engine);
+    try {
+      const baseline = scene.materials.length;
+      const zone = new Mesh('zone', scene);
+      const root = growRoots(zone, 2.8);
+      const points = root.getVerticesData('position')!;
+      let reach = 0;
+      for (let i = 0; i < points.length; i += 3)
+        reach = Math.max(reach, Math.hypot(points[i]!, points[i + 2]!));
+      expect(reach).toBeGreaterThan(2.6);
+      expect(reach).toBeLessThanOrEqual(2.8);
+      expect(root.isPickable).toBe(false);
+      zone.dispose();
+      expect(root.isDisposed()).toBe(true);
+      expect(scene.materials).toHaveLength(baseline);
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it.each(['ranger', 'druid', 'witch'])('preserves cross-class casting and grips for %s', (id) => {
+    const engine = new NullEngine(),
+      scene = new Scene(engine),
+      library = new CharacterLibrary(scene);
+    try {
+      const template = library.load(
+        id,
+        JSON.parse(readFileSync('assets/characters/' + id + '.json', 'utf8')),
+      );
+      const rig = template.instantiate();
+      const animator = template.createAnimator();
+      for (const clip of ['bow-draw', 'druid-roots', 'witch-ritual']) {
+        const pose = animator.releasePose(clip)!;
+        expect(pose.some((t) => t.part === 'forearmL')).toBe(true);
+        rig.applyPose(pose);
+        for (const socket of ['hand_l', 'hand_r']) {
+          const wrist = rig.sockets.get(socket)!.computeWorldMatrix(true).getTranslation();
+          expect(wrist.y).toBeGreaterThan(0.4);
+          expect(wrist.y).toBeLessThan(2);
+        }
+      }
+      rig.dispose();
+    } finally {
+      library.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('keeps one vortex through a dodge and frees the lantern and its effects on disposal', () => {
+    const engine = new NullEngine(),
+      scene = new Scene(engine),
+      library = new CharacterLibrary(scene);
+    try {
+      const template = library.load(
+        'witch',
+        JSON.parse(readFileSync('assets/characters/witch.json', 'utf8')),
+      );
+      const rig = template.instantiate();
+      const material = new StandardMaterial('shared', scene);
+      const counts = () => [
+        scene.meshes.length,
+        scene.materials.length,
+        scene.transformNodes.length,
+        scene.geometries.length,
+      ];
+      const baseline = counts();
+      const held = new HandWeapon(
+        scene,
+        () => material,
+        () => {},
+        () => {},
+      );
+      held.update('wand', rig, 0, 0.5);
+      const orb = scene.getMeshByName('witch:souls')!;
+      expect(orb.isEnabled()).toBe(true);
+      held.update('wand', rig, 0, 1, 0.25, false, true);
+      expect(orb.isEnabled()).toBe(false);
+      held.update('wand', rig, 0);
+      expect(orb.isEnabled()).toBe(true);
+      held.dispose();
+      expect(counts()).toEqual(baseline);
+      rig.dispose();
+    } finally {
+      library.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('lands the release on the active tick at unrelated frame rates and shortened windups', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

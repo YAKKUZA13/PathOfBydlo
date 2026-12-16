@@ -4,6 +4,7 @@ import type { AuthorChain, HeroProgression } from '@arpg/game-domain';
 import { api } from '../api';
 import type { Session } from '../App';
 import { CATALOG } from '../content';
+import { classes } from '../components/hero/hero-model';
 import { difficultyLabel } from './Atlas';
 import { atlasLink, dungeonLink, loginLink, playLink } from '../dungeonLinks';
 import { DungeonPreview, firstClearName } from '../components/DungeonPreview';
@@ -20,6 +21,7 @@ export function DungeonView({
     [hero, setHero] = useState<HeroProgression | null>(null),
     [chains, setChains] = useState<AuthorChain[]>([]),
     [classId, setClass] = useState('witch'),
+    [roster, setRoster] = useState(CATALOG.classes),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [reason, setReason] = useState('');
@@ -32,8 +34,12 @@ export function DungeonView({
       api.chains(),
       session ? api.hero() : Promise.resolve(null),
     ])
-      .then(([d, c, h]) => {
+      .then(async ([d, c, h]) => {
+        const pinned = d.catalogHash && d.catalogHash !== CATALOG.catalogHash
+          ? await api.catalog(d.catalogHash) : CATALOG;
         if (!cancelled) {
+          setRoster(pinned.classes);
+          setClass((id) => pinned.classes[id] ? id : 'witch');
           setDetail(d);
           setChains(c);
           setHero(h);
@@ -110,9 +116,9 @@ export function DungeonView({
           <label>
             Класс
             <select value={classId} onChange={(e) => setClass(e.target.value)}>
-              {Object.values(CATALOG.classes).map((c) => (
+              {Object.values(roster).map((c) => (
                 <option value={c.id} key={c.id}>
-                  {c.title}
+                  {classes[c.id] ?? c.title}
                 </option>
               ))}
             </select>

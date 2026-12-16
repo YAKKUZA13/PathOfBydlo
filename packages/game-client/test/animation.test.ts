@@ -43,6 +43,22 @@ describe('real asset pose composition', () => {
     const landing = animator.advance(roll, 1 / 60, { distance: 0, rollSeconds: duration });
     expect(landing.pose.find((part) => part.part === 'hips')!.rotation[0]).toBeCloseTo(Math.PI * 2);
   });
+  it('uses independent robe panels and a longer forward-leaning sprint for the lich', () => {
+    const recipe = JSON.parse(
+      readFileSync('assets/characters/witch.json', 'utf8'),
+    ) as CharacterRecipeV1;
+    const pose = (locomotion: 'walk' | 'sprint') => {
+      const animator = new CharacterPresentationAnimator(recipe);
+      const frame = animator.advance({ hp: 100, locomotion }, 0.12, { distance: 0.32 });
+      return (name: string) => frame.pose.find((p) => p.part === name)!.rotation[0];
+    };
+    const walk = pose('walk'),
+      sprint = pose('sprint');
+    expect(walk('panelL')).not.toBeCloseTo(walk('panelR'));
+    expect(sprint('spine')).toBeGreaterThan(walk('spine'));
+    expect(sprint('skirt')).toBeGreaterThan(walk('skirt'));
+  });
+
   it('does not restart an action on every windup frame or a phase boundary', () => {
     const animator = new CharacterPresentationAnimator(recipe);
     let starts = 0,

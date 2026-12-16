@@ -22,6 +22,9 @@ export function ItemArt({ id }: { id: string }) {
 }
 
 const sigils = {
+  sword: 'M4 20l5-5m-4-3 7 7M8 13l9-10h4v4l-10 9M3 19l2 2',
+  cleave: 'M3 16Q7 2 21 5Q10 8 3 16ZM7 20l10-10m-3 7 6-4',
+  whirl: 'M20 6a10 10 0 1 0 1 10M20 2v5h-5m2 6a5 5 0 1 1-5-6l-2 5h4',
   heart: 'M12 20 4.3 12.4C0 8.2 6.5 2.4 12 8c5.5-5.6 12 .2 7.7 4.4L12 20Z',
   shield: 'M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Zm0 3v11',
   drop: 'M12 3c3.8 5.6 6 8.5 6 11a6 6 0 1 1-12 0c0-2.5 2.2-5.4 6-11Z',
@@ -42,6 +45,10 @@ const sigils = {
 
 type Sigil = keyof typeof sigils;
 const skillArt: Record<string, Sigil> = {
+  'knight.basic_cut': 'sword',
+  'knight.cleave': 'cleave',
+  'knight.verdict': 'star',
+  'knight.whirl': 'whirl',
   'witch.blood_sigil': 'drop',
   'witch.abyss_detonation': 'star',
   'witch.summon_wisp': 'flame',

@@ -42,6 +42,7 @@ export const SECONDARY_LABEL: Record<string, string> = {
   essence: 'Essence',
   primalCharge: 'Primal Charge',
   focus: 'Focus',
+  resolve: 'Resolve',
 };
 
 export function skillName(id: string): string {

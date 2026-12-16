@@ -6,10 +6,21 @@ type Track = Clip['tracks'][number];
 
 export function playerLocomotion(
   recipe: CharacterRecipeV1,
-): { walk: Clip; roll: Clip } | undefined {
+): { walk: Clip; sprint?: Clip; roll: Clip } | undefined {
+  if (recipe.id === 'knight') {
+    const walk = recipe.clips.find((c) => c.id === 'walk');
+    const charge = recipe.clips.find((c) => c.id === 'charge');
+    const roll = recipe.clips.find((c) => c.id === 'dodge');
+    if (walk && charge && roll) return { walk, sprint: { ...charge, id: 'sprint' }, roll };
+    return;
+  }
   if (!['witch', 'ranger', 'druid', 'druid-bear', 'druid-wolf'].includes(recipe.id)) return;
   const parts = new Set(recipe.parts.map((part) => part.id));
   const beast = recipe.id.startsWith('druid-');
+  const lich = parts.has('panelL');
+  const elder = parts.has('pelt');
+  const archer = parts.has('cloak');
+  const units = lich || elder || archer ? 2 : 1;
   const walkDuration = 0.65;
   const walk: Track[] = [];
   const roll: Track[] = [];
@@ -32,7 +43,7 @@ export function playerLocomotion(
       keys: frames.map(([phase, pitch, height = 0, forward = 0, yaw = 0]) => ({
         time: duration * phase,
         rotation: [pitch, yaw, 0],
-        translation: [0, height, forward],
+        translation: [0, height * units, forward * units],
       })),
     });
   };
@@ -55,14 +66,51 @@ export function playerLocomotion(
     [0.75, -0.08],
     [1, 0.12],
   ]);
+  for (const [part, pitch, amplitude] of [
+    ['cloak', 0.24, 0.13],
+    ['scarf', 0.49, 0.21],
+    ['pelt', 0.16, 0.09],
+    ['beard', -0.18, -0.12],
+    ['quiver', 0, 0.025],
+  ] as const) {
+    add(walk, part, walkDuration, [
+      [0, pitch, 0, 0, 0.06],
+      [0.16, pitch + amplitude],
+      [0.36, pitch - amplitude * 0.6],
+      [0.5, pitch, 0, 0, -0.06],
+      [0.66, pitch + amplitude],
+      [0.86, pitch - amplitude * 0.6],
+      [1, pitch, 0, 0, 0.06],
+    ]);
+  }
   for (const [side, sign] of [
     ['L', 1],
     ['R', -1],
   ] as const) {
+    const carrying = (elder && side === 'R') || (archer && side === 'L');
+    const swing = lich || carrying ? 0.13 : 0.32;
+    const rest = lich || carrying ? -0.24 : 0;
     add(walk, `upperArm${side}`, walkDuration, [
-      [0, sign * 0.32],
-      [0.5, -sign * 0.32],
-      [1, sign * 0.32],
+      [0, rest + sign * swing],
+      [0.19, rest + sign * swing * 0.48],
+      [0.5, rest - sign * swing],
+      [0.69, rest - sign * swing * 0.48],
+      [1, rest + sign * swing],
+    ]);
+    const bend = lich ? (side === 'L' ? -1.26 : -0.83) : carrying ? -0.67 : -0.24;
+    add(walk, `forearm${side}`, walkDuration, [
+      [0, bend],
+      [0.16, bend + sign * 0.12],
+      [0.5, bend],
+      [0.66, bend - sign * 0.12],
+      [1, bend],
+    ]);
+    add(walk, elder ? `kilt${side}` : `panel${side}`, walkDuration, [
+      [0, -0.17 - sign * 0.22],
+      [0.13, -0.22 - sign * 0.27],
+      [0.5, -0.17 + sign * 0.22],
+      [0.63, -0.22 + sign * 0.27],
+      [1, -0.17 - sign * 0.22],
     ]);
     add(
       walk,
@@ -124,6 +172,50 @@ export function playerLocomotion(
     );
   }
 
+  add(walk, 'head', walkDuration, [
+    [0, -0.15, 0, 0, -0.08],
+    [0.5, -0.15, 0, 0, 0.08],
+    [1, -0.15, 0, 0, -0.08],
+  ]);
+  const angles: Record<string, number> = lich
+    ? { upperArmL: -0.76, upperArmR: 0.38 }
+    : elder
+      ? { upperArmL: -0.23, upperArmR: 0.42 }
+      : archer
+        ? { upperArmL: -0.36, upperArmR: 0.18, quiver: -0.27, scarf: -0.16 }
+        : {};
+  for (const track of walk) for (const key of track.keys) key.rotation[2] = angles[track.part] ?? 0;
+  // Longer stride, forward lean and trailing cloth.
+  const sprint = walk.map((track) => ({
+    ...track,
+    keys: track.keys.map((key) => {
+      const [pitch, yaw, roll] = key.rotation;
+      const [x, y, z] = key.translation;
+      const part = track.part;
+      const angle =
+        part === 'spine'
+          ? pitch + 0.29
+          : part === 'head'
+            ? pitch - 0.17
+            : ['skirt', 'cloak', 'scarf', 'pelt'].includes(part)
+              ? pitch + 0.32
+              : part.startsWith('panel') || part.startsWith('kilt')
+                ? pitch * 1.35
+                : part.startsWith('forearm') &&
+                    !lich &&
+                    !(elder && part === 'forearmR') &&
+                    !(archer && part === 'forearmL')
+                  ? pitch - 0.75
+                  : /^(thigh|shin|upperArm)/.test(part)
+                    ? pitch * 1.32
+                    : pitch;
+      return {
+        ...key,
+        rotation: [angle, yaw * 1.38, roll] as [number, number, number],
+        translation: [x, y * 1.65, z * 1.15] as [number, number, number],
+      };
+    }),
+  }));
   const duration = DODGE_RULES.durationTicks / SIM_HZ;
   const tucked = beast ? -2.2 : -3.6;
   // The pelvis is the rotation center. Curl the limbs toward it before turning over.
@@ -164,6 +256,9 @@ export function playerLocomotion(
       loop: true,
       tracks: walk,
     },
+    sprint: beast
+      ? undefined
+      : { id: 'sprint', duration: walkDuration, loop: true, tracks: sprint },
     roll: { id: 'player-roll', duration, loop: false, tracks: roll },
   };
 }

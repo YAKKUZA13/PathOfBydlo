@@ -1,3 +1,4 @@
+import { classes } from '../components/hero/hero-model';
 import { useState } from 'react';
 import { EXPEDITION_THEMES } from '@arpg/game-dungeon';
 import { CATALOG, CLASS_IDS, DEFAULT_CLASS } from '../content';
@@ -39,7 +40,7 @@ export function Expedition() {
           <select value={classId} onChange={(e) => setClassId(e.target.value)}>
             {CLASS_IDS.map((id) => (
               <option key={id} value={id}>
-                {CATALOG.classes[id]?.title ?? id}
+                {classes[id] ?? CATALOG.classes[id]?.title ?? id}
               </option>
             ))}
           </select>

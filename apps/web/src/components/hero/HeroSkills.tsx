@@ -5,6 +5,9 @@ import { SkillArt, SigilArt } from './HeroArt';
 import { activeSkills, describeOp, getStats, nameOf, number, spentPoints } from './hero-model';
 
 const effects: Record<string, string> = {
+  'knight.cleave': 'Широкий взмах наносит раны и вызывает кровотечение.',
+  'knight.verdict': 'Тяжёлый удар перед собой отбрасывает врагов и сбивает их стойку.',
+  'knight.whirl': 'Тратит 18 решимости, чтобы ударить всех врагов вокруг. Базовое попадание даёт 6 решимости.',
   'witch.blood_sigil': 'Ставит кровавую печать на земле и отмечает врагов в области.',
   'witch.abyss_detonation': 'Бьёт по области. Поглощает кровавую метку для дополнительного урона.',
   'witch.summon_wisp': 'Призывает огонька, который атакует противников.',
@@ -17,7 +20,7 @@ const effects: Record<string, string> = {
 };
 const supports = Object.values(CATALOG.modifiers).filter((mod) => mod.kind === 'skill');
 const indices = [0, 1, 2] as const;
-const resourceNames = { essence: 'Эссенция', focus: 'Фокус', primalCharge: 'Первобытный заряд' };
+const resourceNames = { essence: 'Эссенция', focus: 'Фокус', resolve: 'Решимость', primalCharge: 'Первобытный заряд' };
 
 export function HeroSkills({
   build,

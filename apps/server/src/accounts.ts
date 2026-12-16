@@ -25,7 +25,17 @@ export function ensureHero(
   catalog: ContentCatalog,
 ): HeroProgression {
   const existing = store.data().heroes[user.id];
-  if (existing) return existing;
+  if (existing) {
+    const missing = Object.keys(catalog.classes).filter((id) => !existing.builds[id]);
+    if (missing.length) {
+      store.transaction(() => {
+        for (const id of missing) {
+          existing.builds[id] = { ...defaultBuildFor(catalog, id), level: existing.level };
+        }
+      });
+    }
+    return existing;
+  }
   const hero: HeroProgression = {
     xp: 0,
     level: 1,

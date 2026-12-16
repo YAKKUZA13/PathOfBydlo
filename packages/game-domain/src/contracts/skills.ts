@@ -1,6 +1,8 @@
 ﻿import type { ActionPhase, ResourceKind } from './commands';
 import type { DamageType, Faction, Tick, Vec2 } from './core';
 
+export type SecondaryResource = 'essence' | 'primalCharge' | 'focus' | 'resolve';
+
 export type SkillTag =
   | 'spell'
   | 'attack'
@@ -192,7 +194,7 @@ export interface SkillDefinitionV1 {
   /** Dodge is implemented natively but exposed through the same action contract. */
   readonly native?: 'dodge' | 'heal';
   readonly playerAvailable?: boolean;
-  readonly secondaryResource?: 'essence' | 'primalCharge' | 'focus';
+  readonly secondaryResource?: SecondaryResource;
 }
 
 export interface ResolvedSkill {

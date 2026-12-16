@@ -1,9 +1,10 @@
 import type { ActionInstance, EntitySnapshot, SkillDefinitionV1 } from '@arpg/game-domain';
 
-export type WeaponKind = 'bow' | 'crossbow' | 'spear' | 'wand' | 'staff';
+export type WeaponKind = 'bow' | 'crossbow' | 'spear' | 'wand' | 'staff' | 'greatsword';
 export type MissileKind = 'arrow' | 'bolt' | 'shard' | 'wisp' | 'ember' | 'frost';
 
 export function weaponForSkill(id: string | undefined): WeaponKind | undefined {
+  if (id?.startsWith('knight.')) return 'greatsword';
   switch (id) {
     case 'ranger.basic_crossbow':
       return 'crossbow';
@@ -40,6 +41,11 @@ export function combatClip(
   id: string,
 ): string | undefined {
   const shape = skill?.hit?.hitShape;
+  if (characterId === 'knight') {
+    if (!id.startsWith('knight.')) return 'cast';
+    return id === 'knight.basic_cut' ? 'knight-cut' : id.replace('.', '-');
+  }
+  if (!entity.form && characterId !== 'knight' && id.startsWith('knight.')) return 'spear-sweep';
   if (entity.form) {
     if (shape?.kind === 'arcSector') return entity.form === 'bear' ? 'bear-maul' : 'wolf-pounce';
     return 'beast-cast';

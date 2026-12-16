@@ -266,8 +266,86 @@ CLASS_SKILLS['ranger.spear_sweep'] = {
   },
   effects: [{ kind: 'applyStatus', statusId: 'bleeding', stacks: 2, durationTicks: 150 }],
 };
+// The greatsword earns resolve once per successful swing, even against a pack.
+const cut: SkillDefinitionV1 = {
+  ...swipe,
+  id: 'knight.basic_cut',
+  title: 'Greatsword Cut',
+  tags: ['attack', 'area'],
+  phases: { windupTicks: 14, activeTicks: 2, recoveryTicks: 13 },
+  movement: { speedMultiplier: 0.56, allowRetarget: true, dodgeCancels: true },
+  hit: {
+    ...swipe.hit!,
+    hitShape: { kind: 'arcSector', radius: 2.65, angleDeg: 108 },
+    damage: [{ type: 'physical', baseAmount: 18, tags: ['attack', 'area'] }],
+    staggerPower: 8,
+  },
+  effects: [
+    { kind: 'grantResource', resource: 'mana', amount: 3, oncePerAction: true },
+    { kind: 'grantResource', resource: 'secondary', amount: 6, oncePerAction: true },
+  ],
+  visual: { animationIntentId: 'attack', vfxPresetId: 'vfx-knight-cut' },
+};
+CLASS_SKILLS[cut.id] = cut;
+const cleave: SkillDefinitionV1 = {
+  ...cut,
+  id: 'knight.cleave',
+  title: 'Rending Arc',
+  slot: 'active',
+  playerAvailable: true,
+  cost: { mana: 14 },
+  cooldownTicks: 150,
+  phases: { windupTicks: 16, activeTicks: 2, recoveryTicks: 15 },
+  hit: {
+    ...cut.hit!,
+    hitShape: { kind: 'arcSector', radius: 3.1, angleDeg: 175 },
+    damage: [{ type: 'physical', baseAmount: 31, tags: ['attack', 'area'] }],
+    maxTargets: 8,
+  },
+  effects: [{ kind: 'applyStatus', statusId: 'bleeding', stacks: 2, durationTicks: 150 }],
+  visual: { animationIntentId: 'attack', vfxPresetId: 'vfx-knight-cleave' },
+};
+CLASS_SKILLS[cleave.id] = cleave;
+CLASS_SKILLS['knight.verdict'] = {
+  ...cleave,
+  id: 'knight.verdict',
+  title: 'Verdict',
+  cost: { mana: 20 },
+  cooldownTicks: 240,
+  phases: { windupTicks: 26, activeTicks: 2, recoveryTicks: 20 },
+  hit: {
+    ...cut.hit!,
+    hitShape: { kind: 'arcSector', radius: 3.45, angleDeg: 55 },
+    damage: [{ type: 'physical', baseAmount: 55, tags: ['attack', 'area'] }],
+    staggerPower: 32,
+    knockbackDistance: 1.1,
+  },
+  effects: [],
+  visual: { animationIntentId: 'attack-heavy', vfxPresetId: 'vfx-knight-verdict' },
+};
+CLASS_SKILLS['knight.whirl'] = {
+  ...cleave,
+  id: 'knight.whirl',
+  title: 'Golden Whirl',
+  cost: { mana: 12, secondary: 18 },
+  cooldownTicks: 300,
+  phases: { windupTicks: 18, activeTicks: 3, recoveryTicks: 19 },
+  hit: {
+    ...cut.hit!,
+    hitShape: { kind: 'arcSector', radius: 3.2, angleDeg: 360 },
+    damage: [{ type: 'physical', baseAmount: 43, tags: ['attack', 'area'] }],
+    maxTargets: 12,
+    knockbackDistance: 0.85,
+  },
+  effects: [],
+  visual: { animationIntentId: 'attack-heavy', vfxPresetId: 'vfx-knight-whirl' },
+};
 for (const skill of Object.values(CLASS_SKILLS))
   if ((skill.cost.secondary ?? 0) > 0)
     Object.assign(skill, {
-      secondaryResource: skill.id.startsWith('druid.') ? 'primalCharge' : 'focus',
+      secondaryResource: skill.id.startsWith('druid.')
+        ? 'primalCharge'
+        : skill.id.startsWith('knight.')
+          ? 'resolve'
+          : 'focus',
     });

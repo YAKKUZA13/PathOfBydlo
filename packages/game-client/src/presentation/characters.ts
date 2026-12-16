@@ -21,6 +21,7 @@ export interface CharacterTemplateHandle {
 /** Authored models are ~22 voxels tall; these map them onto world heights. */
 export const CHARACTER_TARGET_HEIGHT: Record<string, number> = {
   witch: 1.85,
+  knight: 2.37, // Normalized with the upright blade in the bind pose.
   'ash-stalker': 1.45,
   'crypt-channeler': 2.05,
   'chaos-construct': 3.6,

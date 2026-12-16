@@ -1,3 +1,4 @@
+import { ensureHero } from '../../apps/server/src/accounts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -175,6 +176,26 @@ describe('persistent accounts and trusted boundaries', () => {
         .status,
     ).toBe(403);
   });
+  it('adds the knight to existing heroes and official maps once without replacing history', () => {
+    const file = path();
+    const classes = { ...CONTENT_CATALOG.classes };
+    delete classes.knight;
+    const legacy = { ...CONTENT_CATALOG, classes, catalogHash: hashData(classes) };
+    const first = new JsonStore(file, legacy);
+    const user = first.data().users.user_001!;
+    const hero = ensureHero(first, user, legacy);
+    first.transaction(() => { hero.level = 7; });
+    const old = first.data().dungeons[CRYPT_OF_ASHES.id]!;
+    const previous = first.data().revisions;
+    const next = new JsonStore(file, CONTENT_CATALOG);
+    const updated = ensureHero(next, user, CONTENT_CATALOG);
+    expect(updated.builds.knight).toEqual({ ...defaultBuildFor(CONTENT_CATALOG,'knight'),level:7 });
+    expect(updated.builds.witch).toEqual(hero.builds.witch);
+    for(const [key, record] of Object.entries(previous)) expect(next.data().revisions[key]).toEqual(record);
+    expect(next.data().dungeons[old.id]?.currentRevision).toBe(old.currentRevision+1);
+    expect(new JsonStore(file, CONTENT_CATALOG).data()).toEqual(next.data());
+  });
+
   it('keeps old catalog data when a new content catalog is installed', async () => {
     const file = path();
     const original = new JsonStore(file, CONTENT_CATALOG);

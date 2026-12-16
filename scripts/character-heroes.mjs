@@ -1,8 +1,7 @@
+import { wildHero } from './character-wilds.mjs';
+import { lich } from './character-lich.mjs';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 
-const box = (min, max, color) => ({ kind: 'box', min, max, color });
-const ell = (center, radii, color) => ({ kind: 'ellipsoid', center, radii, color });
-const part = (id, parent, pivot, shapes) => ({ id, parent, pivot, shapes });
 const track = (part, keys) => ({
   part,
   interpolation: 'linear',
@@ -198,21 +197,21 @@ function heroActions() {
           0.33,
           [
             [-6, 22.5, 4],
-            [7, 22, -4],
+            [7, 16, 4],
           ],
         ],
         [
           0.5,
           [
             [-4, 23, 10.3],
-            [5, 20, 3],
+            [9, 15, 3],
           ],
         ],
         [
           0.65,
           [
             [-4.9, 21.4, 8.1],
-            [6.5, 19, 3],
+            [9, 15, 3],
           ],
         ],
       ],
@@ -224,26 +223,26 @@ function heroActions() {
         [
           0.39,
           [
-            [-6.5, 30, 2.8],
-            [6.7, 28.5, 0.2],
+            [-13, 30, 2],
+            [9, 16, 3],
           ],
         ],
         [
           0.5,
           [
-            [-6, 20.5, 9.3],
-            [5.8, 19.2, 8.4],
+            [-14, 29, 2],
+            [9, 15, 3],
           ],
         ],
         [
           0.68,
           [
-            [-6, 18, 7.3],
-            [6.5, 18.6, 7.4],
+            [-14, 27, 3],
+            [9, 15, 3],
           ],
         ],
       ],
-      [0.21, 0, 0],
+      [0.09, -0.13, 0.04],
     ),
     gesture(
       'druid-strike',
@@ -302,224 +301,137 @@ function heroActions() {
   ];
 }
 
-const outfits = {
-  ranger: {
-    base: [0.25, 0.29, 0.2],
-    shadow: [0.12, 0.17, 0.12],
-    light: [0.47, 0.49, 0.26],
-    accent: [0.66, 0.32, 0.16],
-    metal: [0.58, 0.58, 0.48],
-    features: ['Pointed olive cowl', 'Copper scarf', 'Leather vambraces', 'Back quiver'],
-  },
-  witch: {
-    base: [0.27, 0.22, 0.35],
-    shadow: [0.14, 0.1, 0.2],
-    light: [0.53, 0.39, 0.54],
-    accent: [0.28, 0.58, 0.53],
-    metal: [0.68, 0.53, 0.3],
-    features: [
-      'Split violet coat',
-      'Pale face framed by swept hair',
-      'Silver amulets',
-      'Teal ward',
-    ],
-  },
-  druid: {
-    base: [0.44, 0.3, 0.19],
-    shadow: [0.23, 0.17, 0.12],
-    light: [0.57, 0.46, 0.31],
-    accent: [0.32, 0.46, 0.31],
-    metal: [0.74, 0.66, 0.45],
-    features: ['Wide pelt mantle', 'Branching antlers', 'Braided beard', 'Ivory talismans'],
-  },
-};
-
 export function heroRecipe(id, finish, animate) {
-  const outfit = outfits[id];
-  const palette = [
-    ...['base', 'shadow', 'light', 'accent', 'metal'].map((key) => ({
-      id: key,
-      color: outfit[key],
-    })),
-    { id: 'skin', color: [0.7, 0.53, 0.39] },
-    { id: 'hair', color: id === 'witch' ? [0.13, 0.14, 0.19] : [0.34, 0.28, 0.22] },
-    { id: 'bone', color: [0.75, 0.7, 0.55] },
-  ];
-  const parts = [
-    part(
-      'hips',
-      undefined,
-      [0, 14, 0],
-      [
-        box([-4, 13, -2], [4, 17, 2], 'shadow'),
-        box([-5, 15, -3], [5, 17, 3], 'shadow'),
-        box([-1, 15, 3], [1, 17, 4], 'metal'),
-        box([-4, 13, 2], [-2, 16, 4], 'light'),
+  if (id === 'witch') {
+    const { parts, palette, sockets } = lich();
+    const clips = animate(parts);
+    const idle = clips.find((c) => c.id === 'idle');
+    idle.tracks = idle.tracks.filter((t) => !t.part.startsWith('upperArm'));
+    for (const [part, pitch, roll] of [
+      ['upperArmL', -0.16, -1.05],
+      ['forearmL', -0.72, -1.16],
+      ['upperArmR', -0.13, 0.47],
+      ['forearmR', -0.82, 0.07],
+      ['head', -0.29, 0],
+      ['skirt', 0.07, 0],
+    ]) {
+      idle.tracks.push(
+        track(part, [
+          [0, [pitch, 0, roll]],
+          [1.3, [pitch - 0.06, 0.04, roll]],
+          [2.6, [pitch, 0, roll]],
+        ]),
+      );
+    }
+    const actions = heroActions();
+    for (const action of actions) {
+      action.tracks.push(
+        track('head', [
+          [0, [-0.29, 0, 0]],
+          [0.4, [-0.42, -0.22, 0.05]],
+          [0.64, [-0.26, -0.12, 0]],
+          [1, [-0.29, 0, 0]],
+        ]),
+      );
+
+      for (const t of action.tracks) {
+        const rest = idle.tracks.find((i) => i.part === t.part);
+        if (rest) t.keys[0].rotation = t.keys.at(-1).rotation = rest.keys[0].rotation;
+      }
+    }
+    return finish(id, palette, parts, sockets, [...clips, ...actions], {
+      criticalFeatures: [
+        'Ivory raven skull',
+        'Ruby eyes',
+        'Split funeral robes',
+        'Gilded bone pauldrons',
       ],
-    ),
-    part(
-      'spine',
-      'hips',
-      [0, 16, 0],
-      [
-        box([-3, 16, -2], [3, 20, 2], 'base'),
-        box([-4, 19, -2], [4, 24, 2], 'base'),
-        box([-3, 21, 2], [3, 24, 3], 'light'),
-        box([-2, 24, -2], [2, 26, 2], 'accent'),
-        box([-4, 20, 3], [-3, 24, 4], 'shadow'),
-        box([1, 21, 3], [2, 24, 4], 'accent'),
-        box([0, 20, 3], [1, 22, 4], 'metal'),
-      ],
-    ),
-    part(
-      'head',
-      'spine',
-      [0, 25, 0],
-      [
-        ell([0, 28, 0], [2.6, 3, 2.6], 'skin'),
-        box([-2, 26, 1], [2, 28, 3], 'skin'),
-        box([0, 28, 2], [1, 29, 4], 'skin'),
-        box([-2, 29, 2], [-1, 30, 3], 'hair'),
-        box([1, 29, 2], [2, 30, 3], 'hair'),
-      ],
-    ),
-  ];
-  const find = (name) => parts.find((p) => p.id === name).shapes;
-  for (const [side, suffix] of [
-    [-1, 'L'],
-    [1, 'R'],
-  ]) {
-    const interval = (inner, outer) => (side < 0 ? [-outer, -inner] : [inner, outer]);
-    const band = (inner, outer, bottom, top, back, front, color) => {
-      const [a, b] = interval(inner, outer);
-      return box([a, bottom, back], [b, top, front], color);
-    };
-    parts.push(
-      part(
-        `upperArm${suffix}`,
-        'spine',
-        [side * 5, 24, 0],
-        [
-          band(4, 6, 18, 24, -1, 1, 'base'),
-          band(4, id === 'druid' ? 8 : 7, 22, 25, -2, 2, 'light'),
-          band(5, 6, 21, 24, 1, 2, 'accent'),
-        ],
-      ),
-      part(
-        `forearm${suffix}`,
-        `upperArm${suffix}`,
-        [side * 5, 18, 0],
-        [
-          band(4, 6, 14, 18, -1, 1, 'shadow'),
-          band(4, 6, 15, 17, 1, 2, 'light'),
-          band(4, 6, 14, 15, -1, 2, 'metal'),
-          band(4, 6, 12, 14, -1, 1, 'skin'),
-        ],
-      ),
-      part(
-        `thigh${suffix}`,
-        'hips',
-        [side * 2.25, 14, 0],
-        [band(1, 4, 8, 15, -2, 2, 'base'), band(1, 3, 8, 9, 1, 3, 'light')],
-      ),
-      part(
-        `shin${suffix}`,
-        `thigh${suffix}`,
-        [side * 2.25, 8, 0],
-        [band(1, 3, 2, 8, -1, 1, 'shadow'), band(1, 3, 5, 7, 1, 2, 'light')],
-      ),
-      part(
-        `foot${suffix}`,
-        `shin${suffix}`,
-        [side * 2.25, 2, 0],
-        [band(1, 4, 0, 3, -2, 3, 'shadow'), band(1, 4, 0, 1, -2, 4, 'light')],
-      ),
-    );
-  }
-  if (id === 'ranger') {
-    find('head').push(
-      box([-3, 29, -3], [3, 32, 2], 'base'),
-      box([-2, 32, -2], [2, 33, 1], 'light'),
-      box([-3, 27, -2], [-2, 30, 2], 'shadow'),
-      box([2, 27, -2], [3, 30, 2], 'shadow'),
-      box([-3, 26, 2], [3, 28, 4], 'accent'),
-    );
-    parts.push(
-      part(
-        'quiver',
-        'spine',
-        [2, 21, -3],
-        [
-          box([1, 15, -5], [4, 25, -3], 'shadow'),
-          box([1, 23, -6], [4, 25, -4], 'light'),
-          box([1, 25, -5], [2, 29, -4], 'bone'),
-          box([3, 25, -5], [4, 28, -4], 'accent'),
-        ],
-      ),
-    );
-  } else if (id === 'witch') {
-    find('head').push(
-      box([-3, 29, -3], [2, 32, 1], 'hair'),
-      box([-3, 26, -3], [-2, 31, 2], 'hair'),
-      box([2, 25, -3], [3, 31, 0], 'hair'),
-      box([-2, 25, -4], [2, 31, -2], 'hair'),
-      box([-3, 27, 1], [-2, 29, 2], 'metal'),
-    );
-    parts.push(
-      part(
-        'skirt',
-        'hips',
-        [0, 15, -1],
-        [
-          box([-4, 7, -4], [-2, 16, -1], 'base'),
-          box([2, 5, -4], [4, 16, -1], 'base'),
-          box([-4, 8, -5], [-3, 14, -4], 'light'),
-          box([3, 6, -5], [4, 14, -4], 'light'),
-          box([-2, 10, -4], [2, 16, -2], 'shadow'),
-        ],
-      ),
-    );
-    find('spine').push(
-      box([-1, 21, 3], [0, 23, 4], 'metal'),
-      box([0, 22, 3], [1, 23, 4], 'accent'),
-    );
-  } else {
-    find('head').push(
-      box([-3, 29, -2], [3, 32, 0], 'hair'),
-      box([-2, 24, 2], [2, 28, 3], 'hair'),
-      box([-1, 23, 2], [1, 25, 4], 'light'),
-      ...[-1, 1].flatMap((side) => {
-        const x = side * 3;
-        const outer = side * 5;
-        const a = Math.min(x, outer);
-        const b = Math.max(x, outer);
-        return [
-          box([a, 30, -2], [b, 32, 0], 'bone'),
-          box([outer - 1, 31, -3], [outer + 1, 35, -1], 'bone'),
-          box([outer - 1, 34, -1], [outer + 1, 36, 1], 'bone'),
-          box([outer - 1, 33, -5], [outer + 1, 34, -2], 'metal'),
-        ];
-      }),
-    );
-    find('spine').push(
-      box([-5, 22, -4], [5, 25, -1], 'accent'),
-      box([-4, 18, -4], [4, 23, -3], 'light'),
-      box([-3, 19, 3], [-1, 20, 4], 'bone'),
-      box([1, 18, 3], [3, 19, 4], 'bone'),
-    );
-  }
-  return finish(
-    id,
-    palette,
-    parts,
-    [
-      { id: 'hand_l', part: 'forearmL', position: [-5, 13, 0] },
-      { id: 'hand_r', part: 'forearmR', position: [5, 13, 0] },
-    ],
-    [...animate(parts), ...heroActions()],
-    {
-      criticalFeatures: outfit.features,
       requiredViews: directions,
-    },
-  );
+    });
+  }
+  const elder = id === 'druid';
+  const { parts, palette, sockets } = wildHero(id);
+  const clips = animate(parts);
+  const idle = clips.find((c) => c.id === 'idle');
+  idle.tracks = idle.tracks.filter((t) => !t.part.startsWith('upperArm'));
+  const poses = elder
+    ? [
+        ['upperArmL', 0.05, -0.27],
+        ['forearmL', -0.42, 0],
+        ['upperArmR', -0.17, 0.55],
+        ['forearmR', -0.85, 0.08],
+        ['head', -0.16, 0],
+        ['beard', -0.13, 0],
+        ['pelt', 0.09, 0],
+      ]
+    : [
+        ['upperArmL', -0.21, -0.57],
+        ['forearmL', -0.61, -0.1],
+        ['upperArmR', 0.12, 0.19],
+        ['forearmR', -0.46, 0],
+        ['head', -0.19, 0],
+        ['cloak', 0.09, 0],
+        ['scarf', 0.21, -0.12],
+        ['quiver', 0, -0.27],
+      ];
+  for (const [part, pitch, roll] of poses) {
+    const sway = part === 'scarf' ? 0.18 : part === 'quiver' ? 0 : 0.05;
+    idle.tracks.push(
+      track(part, [
+        [0, [pitch, 0, roll]],
+        [1.3, [pitch - sway, sway, roll]],
+        [2.6, [pitch, 0, roll]],
+      ]),
+    );
+  }
+  for (const [suffix, side] of [
+    ['L', -1],
+    ['R', 1],
+  ]) {
+    const spread = elder ? 0.14 : 0.11;
+    const stride = elder ? 0.07 : 0.14;
+    const stance = [stride * side, 0, spread * side];
+    const foot = [-stride * side, 0.12 * side, -spread * side];
+    idle.tracks.push(
+      track('thigh' + suffix, [
+        [0, stance],
+        [2.6, stance],
+      ]),
+      track('foot' + suffix, [
+        [0, foot],
+        [2.6, foot],
+      ]),
+    );
+  }
+  const actions = heroActions();
+  for (const action of actions) {
+    for (const t of action.tracks) {
+      const rest = idle.tracks.find((i) => i.part === t.part);
+      if (rest) t.keys[0].rotation = t.keys.at(-1).rotation = rest.keys[0].rotation;
+    }
+    const nod = elder ? 0.11 : -0.09;
+    action.tracks.push(
+      track('head', [
+        [0, [-0.17, 0, 0]],
+        [0.37, [-0.29, 0.08, 0]],
+        [0.5, [nod, 0, 0]],
+        [1, [-0.17, 0, 0]],
+      ]),
+    );
+    if (elder)
+      action.tracks.push(
+        track('beard', [
+          [0, [-0.13, 0, 0]],
+          [0.44, [0.13, 0, 0]],
+          [0.64, [-0.4, 0, 0]],
+          [1, [-0.13, 0, 0]],
+        ]),
+      );
+  }
+  return finish(id, palette, parts, sockets, [...clips, ...actions], {
+    criticalFeatures: elder
+      ? ['Branching antlers', 'Layered pelt', 'Braided beard', 'Jade talismans']
+      : ['Olive cowl', 'Copper scarf', 'Split travel cloak', 'Fletched quiver'],
+    requiredViews: directions,
+  });
 }

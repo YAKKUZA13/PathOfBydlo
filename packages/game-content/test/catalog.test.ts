@@ -54,10 +54,10 @@ describe('content catalog integrity', () => {
     expect(types.size).toBeGreaterThanOrEqual(3);
   });
 
-  it('defines three playable classes with distinct secondary resources', () => {
+  it('defines four playable classes with distinct secondary resources', () => {
     const classes = Object.values(CONTENT_CATALOG.classes);
-    expect(classes).toHaveLength(3);
-    expect(new Set(classes.map((c) => c.secondaryResource)).size).toBe(3);
+    expect(classes).toHaveLength(4);
+    expect(new Set(classes.map((c) => c.secondaryResource)).size).toBe(classes.length);
     for (const cls of classes) {
       expect(CONTENT_CATALOG.skills[cls.basicSkillId]?.slot).toBe('basic');
       expect(cls.defaultSkillIds).toHaveLength(3);

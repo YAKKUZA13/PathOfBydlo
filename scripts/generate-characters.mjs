@@ -9,6 +9,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateCharacterRecipe } from '@voxkera/engine-recipe';
 import { compileCharacterAsset } from '@voxkera/voxel-core';
+import { knightRecipe } from './character-knight.mjs';
 import { heroRecipe } from './character-heroes.mjs';
 import { creatureActions, detailCreature } from './character-creatures.mjs';
 
@@ -774,6 +775,7 @@ function wisp() {
 }
 
 const recipes = [
+  knightRecipe(),
   heroRecipe('witch', finish, animate),
   stalker(),
   channeler(),
