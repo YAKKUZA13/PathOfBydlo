@@ -4,9 +4,16 @@ export type Feedback = {
   tick: number;
   cue: 'block' | 'parry' | 'miss' | 'avoid' | 'heal' | 'break' | 'armor' | 'body' | 'stagger';
   text: string;
+  incoming?: { start: number; hits: number; hp: number; shield: number };
 };
 
 const amount = (value: number) => (Math.round(value * 10) / 10).toString().replace('.', ',');
+
+function damageText(label: string, hp: number, shield: number) {
+  return [label, shield > 0 && `щит −${amount(shield)}`, hp > 0 && `HP −${amount(hp)}`]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 export function feedbackFor(event: CombatEvent): Feedback | undefined {
   const { tick } = event;
@@ -48,13 +55,11 @@ export function feedbackFor(event: CombatEvent): Feedback | undefined {
           return {
             tick,
             cue: shield ? 'armor' : 'body',
-            text: [
-              label,
-              shield && `щит −${amount(r.damageToShield)}`,
-              r.damageToHp > 0 && `HP −${amount(r.damageToHp)}`,
-            ]
-              .filter(Boolean)
-              .join(' · '),
+            text: damageText(label, r.damageToHp, r.damageToShield),
+            incoming:
+              event.targetId === 'player'
+                ? { start: tick, hits: 1, hp: r.damageToHp, shield: r.damageToShield }
+                : undefined,
           };
         }
       }
@@ -73,19 +78,39 @@ const order: Feedback['cue'][] = [
   'body',
   'miss',
 ];
+export const feedbackKey = (item: Feedback) => (item.incoming ? 'incoming' : item.cue);
+
 export function collectFeedback(
   previous: readonly Feedback[],
   events: readonly CombatEvent[],
   tick: number,
 ) {
   if (events.some((e) => e.kind === 'AttemptConsumed' || e.kind === 'PlayerDied')) return [];
-  const byCue = new Map(previous.map((item) => [item.cue, item]));
+  const byCue = new Map(previous.map((item) => [feedbackKey(item), item]));
   for (const e of events) {
     const item = feedbackFor(e);
-    if (item) byCue.set(item.cue, item);
+    if (!item) continue;
+    const previousHit = byCue.get('incoming')?.incoming;
+    // Group nearby direct hits from the first contact, without extending
+    // the window indefinitely or adding the player's outgoing damage.
+    if (item.incoming && previousHit && item.tick - previousHit.start < SIM_HZ / 5) {
+      const burst = {
+        start: previousHit.start,
+        hits: previousHit.hits + 1,
+        hp: previousHit.hp + item.incoming.hp,
+        shield: previousHit.shield + item.incoming.shield,
+      };
+      item.incoming = burst;
+      item.text = damageText(`Получено ×${burst.hits}`, burst.hp, burst.shield);
+      if (burst.shield > 0) item.cue = 'armor';
+    }
+    byCue.set(feedbackKey(item), item);
   }
   return [...byCue.values()]
     .filter((item) => tick - item.tick < SIM_HZ * 0.8)
-    .sort((a, b) => order.indexOf(a.cue) - order.indexOf(b.cue))
+    .sort(
+      (a, b) =>
+        order.indexOf(a.cue) - order.indexOf(b.cue) || Number(!!b.incoming) - Number(!!a.incoming),
+    )
     .slice(0, 2);
 }

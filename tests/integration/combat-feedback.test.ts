@@ -161,3 +161,16 @@ it('shows shield-only damage first, then a single break, stagger window and stac
   expect(b.boss!.staggeredTicksRemaining).toBe(start.tick + 120 - frame.tick);
   expect(shoot().some((e) => e.kind === 'DamageDealt' && e.shieldBroken)).toBe(false);
 });
+
+it('counts successive incoming bolts separately from outgoing hits and rounds only the sum', () => {
+  const bolt = hit({ result: 'hit', damageToShield: 0, damageToHp: 18.48 });
+  if (bolt.kind !== 'HitResolved') throw new Error('Expected a hit');
+  const first = collectFeedback([], [bolt], 0);
+  const second = { ...bolt, tick: 6, actionInstanceId: 'other:1' };
+  const outgoing = { ...bolt, tick: 4, sourceId: 'player', targetId: 'mob' };
+  const burst = collectFeedback(first, [outgoing, second], 6);
+  expect(burst.map((item) => item.text)).toEqual(['Получено ×2 · HP −37', 'Попадание · HP −18,5']);
+  expect(collectFeedback([], [bolt, outgoing, second], 6)).toEqual(burst);
+  expect(collectFeedback(burst, [{ ...bolt, tick: 12 }], 12)[0]?.text).toBe('Получено · HP −18,5');
+  expect(first[0]?.incoming?.hits).toBe(1);
+});

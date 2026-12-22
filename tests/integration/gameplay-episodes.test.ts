@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest';
+import { playEpisodes } from '../../scripts/gameplay-episodes';
+
+const episodes = [...playEpisodes()];
+function pair(map: string) {
+  const rows = episodes.filter((e) => e.dungeonId === map);
+  return [rows.find((e) => !e.defend)!, rows.find((e) => e.defend)!] as const;
+}
+
+describe('three combat checkpoints from normal spawn', () => {
+  it('keeps map populations and identical inputs up to the defensive choice', () => {
+    for (const [map, counts, tick] of [
+      ['crypt-of-ashes', [2, 2, 2], 306],
+      ['ember-vault', [4, 4], 140],
+      ['rime-causeway', [2, 2], 2195],
+    ] as const) {
+      const [a, b] = pair(map);
+      expect(a.enemies).toEqual(counts);
+      expect(b.enemies).toEqual(counts);
+      expect(a.commands.filter((c) => c.tick < tick)).toEqual(
+        b.commands.filter((c) => c.tick < tick),
+      );
+      expect(a.lastLoss?.toHp).toBeGreaterThan(0);
+      expect(a.events).toContainEqual(
+        expect.objectContaining({
+          kind: 'TelegraphStarted',
+          actionInstanceId: a.lastLoss!.actionInstanceId,
+        }),
+      );
+    }
+  });
+  it('lands the sigil on both stalkers, then heals only actual HP loss or dodges the claw', () => {
+    const [a, b] = pair('crypt-of-ashes');
+    const sigil = a.events.find(
+      (e) => e.kind === 'ActionStarted' && e.actionId === 'witch.blood_sigil',
+    );
+    if (sigil?.kind !== 'ActionStarted') throw Error('Missing sigil');
+    const targets = new Set();
+    for (const e of a.events)
+      if (e.kind === 'DamageDealt' && e.actionInstanceId === sigil.actionInstanceId)
+        targets.add(e.targetId);
+    expect(targets.size).toBe(2);
+    expect(a.events).toContainEqual(expect.objectContaining({ kind: 'DodgeStarted', tick: 103 }));
+    expect(a.lastLoss).toMatchObject({ skill: 'mob.ash_stalker_claw', shieldBroken: true });
+    const heal = a.events.find((e) => e.kind === 'HealingUsed');
+    expect(heal?.amount).toBeCloseTo(a.lastLoss!.toHp);
+    expect(heal?.charges).toBe(0);
+    expect(a.hp).toBe(130);
+    expect(b.lastLoss).toBeNull();
+    expect(b.events.some((e) => e.kind === 'HealingUsed')).toBe(false);
+    expect(b.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'HitResolved',
+        tick: 312,
+        resolution: { result: 'avoided', reason: 'dodgeWindow' },
+      }),
+    );
+  });
+  it('distinguishes the two successive bolts from periodic damage on entry', () => {
+    const [a, b] = pair('ember-vault');
+    expect(a.lastLoss?.skill).toBe('mob.crypt_channeler_bolt');
+    expect(a.losses.slice(-2).map((e) => e.tick)).toEqual([182, 188]);
+    expect(b.lastLoss!.toHp).toBeLessThan(a.lastLoss!.toHp);
+    expect(b.hp).toBeGreaterThan(a.hp);
+    expect(
+      b.events.filter((e) => e.kind === 'HitResolved' && e.resolution.result === 'blocked'),
+    ).toHaveLength(4);
+  });
+  it('breaks the shield and avoids the same fan by rolling instead of shooting', () => {
+    const [a, b] = pair('rime-causeway');
+    expect(a.shields[1]!.shield).toBeLessThan(a.shields[0]!.shield);
+    expect(a.shields[1]!.hp).toBe(a.shields[0]!.hp);
+    expect(a.shields.at(-1)?.shield).toBe(0);
+    expect(a.lastLoss?.skill).toBe('frost-warden.skill.aimed_volley');
+    const id = a.lastLoss!.actionInstanceId;
+    expect(a.losses.filter((e) => e.actionInstanceId === id)).toHaveLength(1);
+    expect(b.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'HitResolved',
+        actionInstanceId: id,
+        resolution: { result: 'avoided', reason: 'dodgeWindow' },
+      }),
+    );
+    expect(b.hp - a.hp).toBeCloseTo(a.lastLoss!.toHp);
+  });
+});

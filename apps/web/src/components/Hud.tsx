@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { KeyBindings } from '@arpg/game-client';
-import type { Feedback } from '../combatFeedback';
+import { feedbackKey, type Feedback } from '../combatFeedback';
 import {
   BOSS_STAGGER_DEFAULTS,
   SIM_HZ,
@@ -285,7 +285,7 @@ export function Hud({
       {feedback.length > 0 && (
         <div className="hud-feedback">
           {feedback.map((item) => (
-            <span key={item.cue} data-cue={item.cue}>
+            <span key={feedbackKey(item)} data-cue={item.cue}>
               {item.text}
             </span>
           ))}
