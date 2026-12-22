@@ -681,3 +681,58 @@ img.hero-portrait {
     display: none;
   }
 }
+
+.hud-boss-shield {
+  --meter-bright: #5095bf;
+  --meter-dark: #244a75;
+  margin-top: 3px;
+}
+.hud-poise, .hud-vulnerable, .hud-boss-marks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: #e7c889;
+  font-size: 11px;
+  line-height: 14px;
+}
+.hud-poise progress { margin: 0; }
+.hud-vulnerable {
+  justify-content: center;
+  color: #1c1410;
+  background: #ffdb85;
+  text-align: center;
+}
+.hud-boss-marks {
+  color: #ffe3ce;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.hud-feedback {
+  position: absolute;
+  bottom: calc(var(--hud-skill) + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.hud-feedback span {
+  padding: 4px 9px;
+  background: #171414ef;
+  color: #f5e4c5;
+  border-left: 3px solid currentColor;
+}
+.hud-feedback [data-cue=break], .hud-feedback [data-cue=stagger] { color: #ffca76; }
+.hud-feedback [data-cue=block], .hud-feedback [data-cue=armor] { color: #a6ddff; }
+.hud-feedback [data-cue=parry] { color: #fff397; }
+.hud-feedback [data-cue=heal] { color: #abefac; }
+.hud-feedback [data-cue=miss], .hud-feedback [data-cue=avoid] { color: #c9c8ca; }
+.touch-hud .hud-feedback { bottom: 29%; font-size: 11px; }
+.hud-boss ~ .hud-banner { top: 145px; }
+@media (max-width: 660px) {
+  .hud:not(.touch-hud) .hud-boss ~ .hud-banner { top: 292px; }
+  .hud-boss-marks { font-size: 10px; }
+}

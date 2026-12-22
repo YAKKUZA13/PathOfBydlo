@@ -186,6 +186,7 @@ function applyDot(
     actionInstanceId: `dot:${def.id}`,
     amount: output.totalAfterBlock,
     toShield: output.damageToShield,
+    ...(output.damageToShield > 0 && target.energyShield === 0 && { shieldBroken: true as const }),
     toHp: output.damageToHp,
     critical: false,
     damageTypes: [def.dot.type],

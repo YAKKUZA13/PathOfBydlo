@@ -41,38 +41,45 @@ export class GroundWarning {
     this.fill = [color.r, color.g, color.b, hostile ? 0.24 : 0.11];
     this.accent = [color.r, color.g, color.b, hostile ? 0.95 : 0.62];
   }
-  countdown(remaining: number, height: number, labels: Map<number, StandardMaterial>) {
+  countdown(
+    remaining: number,
+    height: number,
+    labels: Map<number, StandardMaterial>,
+    walkOut = false,
+  ) {
     if (!this.hostile || remaining <= 0) {
       this.clock?.setEnabled(false);
       return;
     }
     const scene = this.mesh.getScene();
     const tenths = Math.ceil((remaining * 10) / SIM_HZ);
-    let label = labels.get(tenths);
+    const key = walkOut ? -tenths : tenths;
+    const width = walkOut ? 356 : 144;
+    let label = labels.get(key);
     if (!label) {
-      const texture = new DynamicTexture(
-        'warning-seconds',
-        { width: 144, height: 64 },
-        scene,
-        true,
-      );
+      const texture = new DynamicTexture('warning-seconds', { width, height: 64 }, scene, true);
       const ctx = texture.getContext() as CanvasRenderingContext2D;
       ctx.fillStyle = '#160f13';
-      ctx.fillRect(0, 0, 144, 64);
+      ctx.fillRect(0, 0, width, 64);
       ctx.strokeStyle = '#fff1cc';
       ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 140, 60);
+      ctx.strokeRect(2, 2, width - 4, 60);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fff9e6';
       ctx.font = 'bold 46px sans-serif';
-      ctx.fillText((tenths / 10).toFixed(1).replace('.', ',') + ' с', 72, 48);
+      ctx.fillText(
+        (walkOut ? 'Выйти  ' : '') + (tenths / 10).toFixed(1).replace('.', ',') + ' с',
+        width / 2,
+        48,
+        width - 22,
+      );
       texture.update();
       label = new StandardMaterial('countdown-' + tenths, scene);
       label.diffuseTexture = texture;
       label.disableLighting = true;
       label.emissiveColor.set(1, 1, 1);
       label.backFaceCulling = false;
-      labels.set(tenths, label);
+      labels.set(key, label);
     }
     if (!this.clock) {
       this.clock = MeshBuilder.CreatePlane('warning-clock', { width: 1.38, height: 0.615 }, scene);
@@ -83,6 +90,7 @@ export class GroundWarning {
     this.clock.setEnabled(true);
     const narrow = scene.getEngine().getAspectRatio(scene.activeCamera!) < 0.8;
     this.clock.scaling.setAll(narrow ? 1.35 : 1);
+    this.clock.scaling.x *= width / 144;
     this.clock.position.y = height + (narrow ? 0.25 : 0);
     this.clock.material = label;
   }

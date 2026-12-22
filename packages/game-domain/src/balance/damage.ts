@@ -1,6 +1,7 @@
 import { clamp, DAMAGE_TYPES, type DamageType } from '../contracts/core';
 import type { DamageComponent, DamageScaling } from '../contracts/skills';
 import {
+  BOSS_STAGGER_DEFAULTS,
   ARMOR_CONSTANT,
   ARMOR_REDUCTION_CAP,
   CRIT_CHANCE_MAX,
@@ -187,7 +188,7 @@ export function computeDamage(input: DamageInput): DamageOutput {
   let incomingMultiplier = Number.isFinite(input.incomingMultiplier)
     ? Math.max(0, Math.min(input.incomingMultiplier as number, 10))
     : 1;
-  if (input.staggered) incomingMultiplier *= 1.25;
+  if (input.staggered) incomingMultiplier *= BOSS_STAGGER_DEFAULTS.damageTakenMultiplier;
   const finalTotal = safeAmount(afterBlock * incomingMultiplier);
 
   const shield = Math.max(

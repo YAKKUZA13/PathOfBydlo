@@ -438,6 +438,7 @@ function handlePlayerDeath(world: SimWorld, player: EntityState): void {
 }
 
 export function resetAfterDeath(world: SimWorld): void {
+  for (const record of world.actionRecords.values()) delete record.awaitingContact;
   delete world.pendingSkill;
   despawnWhere(
     world,

@@ -119,12 +119,26 @@ export interface DamageDealtEvent {
   readonly actionInstanceId: string;
   readonly amount: number;
   readonly toShield: number;
+  readonly shieldBroken?: true;
   readonly toHp: number;
   readonly critical: boolean;
   readonly damageTypes: readonly DamageType[];
 }
 
 export type CombatEvent =
+  | {
+      readonly kind: 'AttackMissed';
+      readonly tick: Tick;
+      readonly sourceId: EntityId;
+      readonly actionInstanceId: string;
+    }
+  | {
+      readonly kind: 'HealingUsed';
+      readonly tick: Tick;
+      readonly actorId: EntityId;
+      readonly amount: number;
+      readonly charges: number;
+    }
   | {
       readonly kind: 'ActionStarted';
       readonly tick: Tick;
@@ -192,6 +206,7 @@ export type CombatEvent =
     }
   | {
       readonly kind: 'TelegraphStarted';
+      readonly walkOut?: boolean;
       readonly tick: Tick;
       readonly sourceId: EntityId;
       readonly actionInstanceId: string;

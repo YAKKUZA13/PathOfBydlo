@@ -1,3 +1,4 @@
+import { collectFeedback, type Feedback } from '../combatFeedback';
 import { CombatTrace } from '../combat-trace';
 import { useEffect, useRef, useState } from 'react';
 import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/game-dungeon';
@@ -83,6 +84,7 @@ export function PlayView({
     reset = useRef(() => {}),
     done = useRef(false),
     tutorialStep = useRef(0);
+  const feedback = useRef<Feedback[]>([]);
   const [snapshot, setSnapshot] = useState<FrameSnapshot | null>(null),
     [dungeon, setDungeon] = useState<CompiledDungeon | null>(null),
     [build, setBuild] = useState<ResolvedBuild | null>(null),
@@ -130,6 +132,7 @@ export function PlayView({
       : undefined;
     let payload: PlaytestPayload | undefined;
     const prefs = readPreferences();
+    feedback.current = [];
     const recent: CombatEvent[] = [];
     let simMs = 0,
       lastDebug = 0;
@@ -183,6 +186,7 @@ export function PlayView({
       latest = s;
       renderer?.pushSnapshot(s);
       renderer?.applyEvents(events);
+      if (events.length || feedback.current.length) feedback.current = collectFeedback(feedback.current, events, s.tick);
       observe(events);
       if (performance.now() - lastHud > 80) {
         setSnapshot(s as FrameSnapshot);
@@ -652,6 +656,7 @@ export function PlayView({
         {!snapshot && <div className="play-loading">Загрузка подземелья…</div>}
         {snapshot && build && (
           <Hud
+            feedback={feedback.current}
             snapshot={snapshot}
             build={build}
             mode={mode}

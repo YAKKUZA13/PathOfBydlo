@@ -338,6 +338,11 @@ function emitTelegraph(world: SimWorld, entity: EntityState, action: ActiveActio
   });
   emit(world, {
     kind: 'TelegraphStarted',
+    walkOut:
+      entity.faction === 'enemy' &&
+      (action.skill.hit?.avoidance === 'groundHazard' ||
+        action.skill.hit?.avoidance === 'persistentArea' ||
+        action.skill.hit?.avoidance === 'undodgeable'),
     tick: world.tick,
     sourceId: entity.id,
     actionInstanceId: action.instanceId,

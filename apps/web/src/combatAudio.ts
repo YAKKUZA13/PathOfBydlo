@@ -1,3 +1,4 @@
+import { feedbackFor } from './combatFeedback';
 import type { CombatEvent, FrameSnapshot, SkillDefinitionV1 } from '@arpg/game-domain';
 
 const voices = {
@@ -7,7 +8,15 @@ const voices = {
   swing: ['triangle', 172, 65, 0.085, 0.031],
   body: ['triangle', 104, 49, 0.082, 0.07],
   armor: ['triangle', 815, 241, 0.1, 0.032],
-  warning: ['sine', 232, 198, 0.1, 0.019],
+  warning: ['triangle', 310, 525, 0.18, 0.078],
+  exit: ['sawtooth', 196, 392, 0.24, 0.047],
+  block: ['square', 262, 118, 0.095, 0.042],
+  parry: ['sine', 840, 1650, 0.23, 0.083],
+  avoid: ['sine', 335, 127, 0.12, 0.041],
+  miss: ['triangle', 390, 102, 0.065, 0.029],
+  heal: ['sine', 523, 784, 0.32, 0.065],
+  break: ['triangle', 1500, 138, 0.215, 0.075],
+  stagger: ['triangle', 228, 44, 0.29, 0.09],
   combo: ['triangle', 440, 715, 0.14, 0.035],
   fall: ['triangle', 165, 52, 0.22, 0.043],
 } as const;
@@ -60,6 +69,8 @@ function cueFor(
   frame: Readonly<FrameSnapshot> | null,
   skills: Readonly<Record<string, SkillDefinitionV1>>,
 ): keyof typeof voices | undefined {
+  const result = feedbackFor(event);
+  if (result) return result.cue;
   switch (event.kind) {
     case 'ProjectileSpawned': {
       const missile = frame?.entities.find((entity) => entity.id === event.projectileId);
@@ -79,9 +90,14 @@ function cueFor(
       return;
     }
     case 'DamageDealt':
-      return event.toShield > 0 ? 'armor' : 'body';
+      return event.actionInstanceId.startsWith('dot:') ? 'body' : undefined;
     case 'TelegraphStarted':
-      return 'warning';
+      if (
+        event.sourceId === 'player' ||
+        frame?.entities.find((e) => e.id === event.sourceId)?.faction === 'player'
+      )
+        return;
+      return event.walkOut ? 'exit' : 'warning';
     case 'ComboTriggered':
       return 'combo';
     case 'PlayerDied':
@@ -91,6 +107,46 @@ function cueFor(
   }
 }
 
+type Cue = keyof typeof voices;
+const priority: Cue[] = [
+  'fall',
+  'exit',
+  'warning',
+  'parry',
+  'break',
+  'block',
+  'heal',
+  'stagger',
+  'avoid',
+  'combo',
+  'armor',
+  'body',
+  'miss',
+  'bolt',
+  'draw',
+  'magic',
+  'swing',
+];
+const lastSound = new WeakMap<AudioContext, { time: number; cue: Cue }>();
+
+export function combatCues(
+  events: readonly CombatEvent[],
+  frame: Readonly<FrameSnapshot> | null,
+  skills: Readonly<Record<string, SkillDefinitionV1>>,
+) {
+  const cues = new Set<Cue>();
+  for (const event of events) {
+    const cue = cueFor(event, frame, skills);
+    if (cue) cues.add(cue);
+  }
+  const ranked = priority.filter((c) => cues.has(c));
+  // Keep the alert isolated. Other batches get at most one secondary voice.
+  return ranked.slice(
+    0,
+    ranked[0] === 'exit' || ranked[0] === 'warning' || ranked[0] === 'fall' ? 1 : 2,
+  );
+}
+
 export function playCombatAudio(
   audio: AudioContext,
   events: readonly CombatEvent[],
@@ -98,16 +154,19 @@ export function playCombatAudio(
   skills: Readonly<Record<string, SkillDefinitionV1>>,
 ): void {
   if (audio.state !== 'running') return;
-  const fired = new Set<string>();
+  const cues = combatCues(events, frame, skills);
   const now = audio.currentTime;
-  for (const event of events) {
-    const cue = cueFor(event, frame, skills);
-    if (!cue) continue;
-    const instance = 'actionInstanceId' in event ? event.actionInstanceId : '';
-    const key = `${event.tick}:${instance}:${cue}`;
-    if (fired.has(key)) continue;
-    // A volley uses one release sound even if it launches several missiles.
-    fired.add(key);
+  const last = lastSound.get(audio);
+  const primary = cues[0];
+  if (
+    !primary ||
+    (last &&
+      now - last.time < (last.cue === 'exit' || last.cue === 'warning' ? 0.16 : 0.055) &&
+      priority.indexOf(last.cue) <= priority.indexOf(primary))
+  )
+    return;
+  lastSound.set(audio, { time: now, cue: primary });
+  for (const cue of cues) {
     const [wave, start, end, duration, level] = voices[cue];
     const oscillator = audio.createOscillator();
     const amp = audio.createGain();
@@ -115,7 +174,7 @@ export function playCombatAudio(
     oscillator.frequency.setValueAtTime(start, now);
     oscillator.frequency.exponentialRampToValueAtTime(end, now + duration);
     amp.gain.setValueAtTime(0.0001, now);
-    amp.gain.linearRampToValueAtTime(level, now + 0.006);
+    amp.gain.linearRampToValueAtTime(cue === primary ? level : level * 0.35, now + 0.006);
     amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     oscillator.connect(amp);
     amp.connect(audio.destination);
@@ -125,6 +184,7 @@ export function playCombatAudio(
     };
     oscillator.start(now);
     oscillator.stop(now + duration);
-    if (cue in transients) playTransient(audio, cue as keyof typeof transients, now);
+    if (cue === primary && cue in transients)
+      playTransient(audio, cue as keyof typeof transients, now);
   }
 }

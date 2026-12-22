@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import type { KeyBindings } from '@arpg/game-client';
-import type { FrameSnapshot, ResolvedBuild } from '@arpg/game-domain';
+import type { Feedback } from '../combatFeedback';
+import {
+  BOSS_STAGGER_DEFAULTS,
+  SIM_HZ,
+  type FrameSnapshot,
+  type ResolvedBuild,
+} from '@arpg/game-domain';
 import type { PlayMode } from '../views/Play';
 import { CATALOG } from '../content';
 import { HeroPortrait, TouchIcon } from './TouchArtwork';
@@ -41,6 +47,7 @@ const conditions = {
 const skillSlots = ['skill1', 'skill2', 'skill3'] as const;
 
 export function Hud({
+  feedback = [],
   snapshot,
   build,
   mode,
@@ -56,6 +63,7 @@ export function Hud({
   touch = false,
   hint,
 }: {
+  feedback?: readonly Feedback[];
   snapshot: FrameSnapshot;
   build: ResolvedBuild;
   mode: PlayMode;
@@ -74,6 +82,22 @@ export function Hud({
   const p = snapshot.entities.find((e) => e.kind === 'player');
   if (!p) return null;
   const boss = snapshot.entities.find((e) => e.kind === 'boss' && e.hp > 0);
+  const stagger = boss?.boss?.staggeredTicksRemaining ?? 0;
+  const marks = (
+    [
+      'bloodMark',
+      'voidExposure',
+      'shocked',
+      'wounded',
+      'poisoned',
+      'burning',
+      'bleeding',
+      'chilled',
+      'entangled',
+    ] as const
+  )
+    .filter((id) => boss?.statusStacks[id])
+    .slice(0, 3);
   const secondary = resourceNames[build.secondaryResource] ?? 'Ресурс';
   const bars = [
     ['Здоровье', p.hp, p.maxHp, 'hp'],
@@ -221,13 +245,50 @@ export function Hud({
               {Math.ceil(boss.hp)} / {boss.maxHp}
             </b>
           </div>
-          {boss.boss && (
-            <progress
-              aria-label="Оглушение босса"
-              value={boss.boss.staggerCurrent}
-              max={boss.boss.staggerThreshold}
-            />
+          {boss.energyShieldMax > 0 && (
+            <div className="hud-boss-health hud-boss-shield">
+              <meter aria-label="Щит босса" value={boss.energyShield} max={boss.energyShieldMax} />
+              <b>
+                {boss.energyShield > 0
+                  ? `Щит ${boss.energyShield.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} / ${boss.energyShieldMax}`
+                  : 'Щит пробит'}
+              </b>
+            </div>
           )}
+          {boss.boss &&
+            (stagger > 0 ? (
+              <strong className="hud-vulnerable">
+                Оглушён · {(Math.ceil((stagger * 10) / SIM_HZ) / 10).toFixed(1).replace('.', ',')} с
+                · урон +{Math.round((BOSS_STAGGER_DEFAULTS.damageTakenMultiplier - 1) * 100)}%
+              </strong>
+            ) : (
+              <div className="hud-poise">
+                Стойка
+                <progress
+                  aria-label="До оглушения босса"
+                  value={boss.boss.staggerCurrent}
+                  max={boss.boss.staggerThreshold}
+                />
+              </div>
+            ))}
+          {marks.length > 0 && (
+            <div className="hud-boss-marks">
+              {marks.map((id) => (
+                <span key={id}>
+                  {conditions[id][0]} ×{boss.statusStacks[id]}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {feedback.length > 0 && (
+        <div className="hud-feedback">
+          {feedback.map((item) => (
+            <span key={item.cue} data-cue={item.cue}>
+              {item.text}
+            </span>
+          ))}
         </div>
       )}
       {banner && !touch && (

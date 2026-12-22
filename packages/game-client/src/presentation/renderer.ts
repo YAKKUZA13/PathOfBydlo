@@ -1225,14 +1225,14 @@ export class GameRenderer {
         case 'DamageDealt': {
           const target = this.entityAt(event.targetId) ?? this.rigs.get(event.targetId)?.departing;
           const position = target?.pose.position;
-          if (this.rigs.has(event.targetId)) this.hitActors.add(event.targetId);
+          if (!this.options.reducedMotion && this.rigs.has(event.targetId)) this.hitActors.add(event.targetId);
           if (position) {
             const type = event.damageTypes[0] ?? 'physical';
             this.spawnBurst(
               position.x,
               position.z,
               DAMAGE_COLORS[type] ?? DAMAGE_COLORS.physical,
-              event.critical ? 8 : 4,
+              this.options.reducedMotion ? 1 : event.critical ? 8 : 4,
             );
           }
           if (event.targetId === 'player') this.shake = Math.min(0.28, this.shake + 0.1);
@@ -1601,7 +1601,7 @@ export class GameRenderer {
               ? warningProgress(tick, nextPulseTick - intervalTicks, nextPulseTick) : 0;
             hazard.update(tick, entity.pose.position, radius, progress);
             const left = (nextPulseTick ?? tick) - tick;
-            hazard.countdown(left <= remainingTicks ? left : 0, 2.55, this.warningLabels);
+            hazard.countdown(left <= remainingTicks ? left : 0, 2.55, this.warningLabels, true);
           }
           const root = this.roots.get(entity.id);
           if (root && !this.options.reducedMotion) {
@@ -1762,7 +1762,7 @@ export class GameRenderer {
         entry.event.shape === 'sector' ? entry.event.angleDeg : 360, direction,
         action?.instanceId === id ? action.trajectories : undefined);
       const height = entry.event.followCaster && source?.kind === 'boss' ? 4.15 : 2.55;
-      entry.warning.countdown(entry.endTick - tick, height, this.warningLabels);
+      entry.warning.countdown(entry.endTick - tick, height, this.warningLabels, entry.event.walkOut);
     }
   }
 

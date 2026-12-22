@@ -242,6 +242,7 @@ export function spawnAttackForAction(
   const damageMultiplier = record?.damageMultiplier ?? 1;
 
   if (hit) {
+    if (record && source.kind === 'player') record.awaitingContact = true;
     const shape = hit.hitShape;
     if (shape.kind === 'projectileSphere') {
       spawnVolley(world, source, action, shape);
@@ -405,7 +406,16 @@ export function spawnAttackForAction(
         break;
       case 'heal': {
         const amount = (effect.flat ?? 0) + (effect.pctMaxHp ? source.maxHp * effect.pctMaxHp : 0);
+        const before = source.hp;
         source.hp = Math.min(source.maxHp, source.hp + Math.max(0, amount));
+        if (skill.native === 'heal')
+          emit(world, {
+            kind: 'HealingUsed',
+            actorId: source.id,
+            tick: world.tick,
+            amount: source.hp - before,
+            charges: source.healCharges,
+          });
         break;
       }
       default:
@@ -619,6 +629,7 @@ export function resolveHitAttempt(world: SimWorld, attempt: HitAttempt): void {
     actionInstanceId: attempt.actionInstanceId,
     amount: output.totalAfterBlock,
     toShield: output.damageToShield,
+    ...(output.damageToShield > 0 && target.energyShield === 0 && { shieldBroken: true as const }),
     toHp: output.damageToHp,
     critical: output.critical,
     damageTypes,
@@ -864,6 +875,8 @@ function emitHit(
   damageTypes: readonly DamageType[],
   critical: boolean,
 ): void {
+  const record = world.actionRecords.get(attempt.actionInstanceId);
+  if (record?.awaitingContact) delete record.awaitingContact;
   emit(world, {
     kind: 'HitResolved',
     tick: world.tick,
@@ -1096,4 +1109,28 @@ export function flushHitAttempts(world: SimWorld): void {
         compare(a.targetId, b.targetId),
     );
   for (const hit of hits) resolveHitAttempt(world, hit);
+
+  // Only report an empty cast after the last projectile or pulse is gone.
+  // A defended contact already has its own resolution.
+  if (!world.events.some((e) => e.kind === 'ActionActivated' || e.kind === 'EntityDespawned'))
+    return;
+  for (const record of world.actionRecords.values()) {
+    if (!record.awaitingContact) continue;
+    let live = false;
+    for (const entity of world.entities.values()) {
+      if ((entity.projectile ?? entity.zone)?.actionInstanceId === record.instanceId) {
+        live = true;
+        break;
+      }
+    }
+    if (live) continue;
+    delete record.awaitingContact;
+    world.telemetry.misses++;
+    emit(world, {
+      kind: 'AttackMissed',
+      tick: world.tick,
+      sourceId: record.sourceId,
+      actionInstanceId: record.instanceId,
+    });
+  }
 }
