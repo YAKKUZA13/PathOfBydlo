@@ -7,7 +7,6 @@ import {
   SIM_HZ,
   defaultBuildFor,
   resolveBuild,
-  type CombatCommand,
   type CombatEvent,
   type CompiledDungeon,
   type DungeonDefinitionV1,
@@ -25,7 +24,8 @@ import {
   readBindings,
 } from '@arpg/game-client';
 import type { RunResultDto, StartRunResponse } from '@arpg/game-protocol';
-import { api, ApiError } from '../api';
+import { api } from '../api';
+import { RemoteInput, releaseControls } from '../remote-input';
 import type { Session } from '../App';
 import { CATALOG, CHARACTER_RECIPES } from '../content';
 import { Hud } from '../components/Hud';
@@ -114,17 +114,14 @@ export function PlayView({
       local: ReturnType<typeof createLocalSimulation> | null = null,
       input: CompositeInput | null = null,
       observer: ResizeObserver | null = null,
-      timer: number | undefined,
+      remote: RemoteInput | undefined,
       inputTimer: number | undefined,
       runId: string | undefined,
       remoteDone = false,
-      clearOnSend = false,
-      inFlight = false,
       serverTick = 0,
       accumulator = 0,
       lastHud = 0,
       latest: Readonly<FrameSnapshot> | null = null,
-      buffer: CombatCommand[] = [],
       lastBanner = 0;
     const playQuery = new URLSearchParams(location.hash.split('?')[1]);
     const trace = import.meta.env.DEV && playQuery.get('combatTrace') === '1'
@@ -150,9 +147,8 @@ export function PlayView({
         recent.push(e);
         if (recent.length > 10) recent.shift();
         if (e.kind === 'AttemptConsumed') {
-          trace?.dropped(buffer, 'death');
+          remote?.reset();
           trace?.reset();
-          buffer = [];
           input?.reset();
           setBanner(`Потеряна попытка. Осталось: ${e.attemptsRemaining}`);
           lastBanner = performance.now();
@@ -206,19 +202,12 @@ export function PlayView({
     setTutorial(tutorialStep.current);
     reset.current = () => {
       accumulator = 0;
-      trace?.dropped(buffer, 'reset');
+      remote?.reset();
       trace?.reset();
-      buffer = [];
       input?.reset();
-      if (!sim && !local && runId) clearOnSend = true;
       if (sim || local) {
         const tick = local?.currentTick ?? sim!.currentTick;
-        const commands: CombatCommand[] = [
-          { kind: 'clear-input', tick, actorId: 'player' },
-          { kind: 'move', tick, actorId: 'player', dir: { x: 0, z: 0 } },
-          { kind: 'guard', tick, actorId: 'player', enabled: false },
-          { kind: 'sprint', tick, actorId: 'player', enabled: false },
-        ];
+        const commands = releaseControls(tick);
         if (local) {
           local.setPaused(pause.current);
           local.enqueue(commands);
@@ -414,58 +403,22 @@ export function PlayView({
           runId = started.runId;
           serverTick = started.serverTick;
           latest = started.snapshot;
-          timer = window.setInterval(() => {
-            if (cancelled || inFlight || remoteDone || pause.current || !runId) return;
-            inFlight = true;
-            if (clearOnSend) {
-              buffer.unshift({ kind: 'clear-input', tick: serverTick, actorId: 'player' });
-              clearOnSend = false;
-            }
-            const batch = buffer.splice(0, 72);
-            const expected = serverTick;
-            const commands = batch.map((c) => ({
-              ...c,
-              tick: expected + Math.min(5, Math.max(0, c.tick - expected)),
-            }));
-            const request = trace?.send(batch, commands);
-            void api
-              .stepRun(runId, { expectedTick: expected, steps: 6, commands })
-              .then((r) => {
-                if (cancelled) return;
-                if (request !== undefined) trace?.response(request, r.events);
-                serverTick = r.serverTick;
-                update(r.snapshot, r.events);
-                if (r.finished) {
-                  remoteDone = true;
-                  done.current = true;
-                  setSnapshot(r.snapshot);
-                  setResult(r.result ?? null);
-                  window.clearInterval(timer);
-                }
-              })
-              .catch(async (e) => {
-                if (cancelled) return;
-                if (request !== undefined) trace?.response(request, [], true);
-                if (e instanceof ApiError && (e.code === 'TICK_MISMATCH' || e.code === 'NETWORK')) {
-                  try {
-                    const state = await api.runStatus(runId!);
-                    serverTick = state.serverTick;
-                    clearOnSend = true;
-                    trace?.dropped(buffer, 'resync');
-                    buffer = [];
-                    update(state.snapshot, []);
-                  } catch (reason) {
-                    setError(String(reason));
-                  }
-                } else {
-                  setError(e instanceof Error ? e.message : String(e));
-                  window.clearInterval(timer);
-                }
-              })
-              .finally(() => {
-                inFlight = false;
-              });
-          }, 100);
+          remote = new RemoteInput(serverTick, {
+            trace,
+            step: batch => api.stepRun(runId!, batch),
+            status: () => api.runStatus(runId!),
+            apply: r => {
+              serverTick = r.serverTick;
+              update(r.snapshot, r.events);
+              if (r.finished) {
+                remoteDone = true;
+                done.current = true;
+                setSnapshot(r.snapshot);
+                setResult(r.result ?? null);
+              }
+            },
+            fail: e => setError(e instanceof Error ? e.message : String(e)),
+          });
         }
         if (cancelled) {
           if (runId) void api.abandonRun(runId).catch(() => {});
@@ -497,9 +450,13 @@ export function PlayView({
             accumulator += dt;
             let steps = 0;
             while (accumulator >= 1 / 60 && steps < 6) {
-              const tick =
-                sim?.currentTick ?? serverTick + Math.min(5, Math.floor(buffer.length / 6));
+              if (remote && !remote.canSample) {
+                accumulator = Math.min(accumulator, 0.1);
+                break;
+              }
+              const tick = sim?.currentTick ?? remote!.tick;
               const commands = sampleCommands(tick);
+              if (pause.current) break;
               if (sim) {
                 for (const c of commands) sim.enqueue(c);
                 const start = performance.now(),
@@ -513,11 +470,7 @@ export function PlayView({
                   setSnapshot(step.snapshot);
                 }
               } else {
-                buffer.push(...commands);
-                if (buffer.length > 144) {
-                  trace?.dropped(buffer.slice(0, -144), 'buffer-overflow');
-                  buffer = buffer.slice(-144);
-                }
+                remote!.sample(commands);
               }
               accumulator -= 1 / 60;
               steps++;
@@ -567,7 +520,7 @@ export function PlayView({
     })();
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      remote?.stop();
       window.clearInterval(inputTimer);
       observer?.disconnect();
       renderer?.engine.stopRenderLoop();

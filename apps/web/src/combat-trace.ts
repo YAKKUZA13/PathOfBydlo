@@ -35,6 +35,9 @@ type Action = {
 };
 type Request = {
   sentMs: number;
+  expectedTick?: number;
+  commandCount: number;
+  appliedMs?: number;
   responseMs?: number;
   roundTripMs?: number;
   error?: boolean;
@@ -125,19 +128,24 @@ export class CombatTrace {
       if (entry) entry.status = reason;
     }
   }
-  send(batch: readonly CombatCommand[], wire: readonly CombatCommand[]) {
+  send(batch: readonly CombatCommand[], wire: readonly CombatCommand[], expectedTick?: number) {
     const request = this.requests.length;
-    this.requests.push({ sentMs: this.now() });
+    this.requests.push({ sentMs: this.now(), expectedTick, commandCount: wire.length });
     batch.forEach((c, i) => {
       const entry = this.commands.get(c);
       if (entry) Object.assign(entry, { request, command: wire[i], status: 'sent' });
     });
     return request;
   }
-  response(id: number, events: readonly CombatEvent[], error = false) {
+  arrived(id: number) {
     const request = this.requests[id]!;
     request.responseMs = this.now();
     request.roundTripMs = request.responseMs - request.sentMs;
+  }
+  response(id: number, events: readonly CombatEvent[], error = false) {
+    const request = this.requests[id]!;
+    if (request.responseMs === undefined) this.arrived(id);
+    request.appliedMs = this.now();
     request.error = error;
     if (!error) this.awaitingFrame.push(request);
     // No per-command receipt in the server protocol. Only associate unambiguous starts.
