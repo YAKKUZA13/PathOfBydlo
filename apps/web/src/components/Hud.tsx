@@ -98,6 +98,12 @@ export function Hud({
   )
     .filter((id) => boss?.statusStacks[id])
     .slice(0, 3);
+  const wolf = build.skills.some((s) => s.id === 'druid.form_wolf');
+  const bear = build.skills.some((s) => s.id === 'druid.form_bear');
+  const formTime =
+    p.formUntilTick === undefined
+      ? null
+      : Math.ceil((Math.max(0, p.formUntilTick - snapshot.tick) * 10) / SIM_HZ) / 10;
   const verdict = build.skills.find((s) => s.id === 'knight.verdict');
   const burst = build.skills.find((s) => s.id === 'witch.abyss_detonation');
   const casting = burst && p.action?.actionId === burst.id ? p.action : undefined;
@@ -161,6 +167,24 @@ export function Hud({
             </span>
             <kbd>{keycap(bindings.heal)}</kbd>
           </button>
+        )}
+        {(wolf || bear || p.form) && (
+          <div className="hud-form" data-expiring={formTime !== null && formTime <= 2}>
+            {p.form ? (
+              <>
+                <strong>
+                  {heroName}{' '}
+                  {formTime !== null && '· ' + formTime.toFixed(1).replace('.', ',') + ' с'}
+                </strong>
+                <span>{p.form === 'wolf' ? 'Скорость +25%' : 'Входящий урон −30%'}</span>
+              </>
+            ) : (
+              <>
+                {wolf && <span>Волк · скорость +25%</span>}
+                {bear && <span>Медведь · урон по вам −30%</span>}
+              </>
+            )}
+          </div>
         )}
         {verdict && (p.counterUntilTick !== undefined || p.action?.counter) && (
           <div className="hud-counter">

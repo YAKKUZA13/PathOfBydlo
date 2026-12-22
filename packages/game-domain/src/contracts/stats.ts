@@ -30,6 +30,7 @@ export interface BossSnapshot {
 
 export interface EntitySnapshot {
   readonly form?: 'bear' | 'wolf';
+  readonly formUntilTick?: Tick;
   readonly id: EntityId;
   readonly kind: EntityKind;
   readonly faction: Faction;
@@ -128,6 +129,13 @@ export interface DamageDealtEvent {
 }
 
 export type CombatEvent =
+  | {
+      readonly kind: 'FormChanged';
+      readonly tick: Tick;
+      readonly actorId: EntityId;
+      readonly form: 'bear' | 'wolf' | null;
+      readonly center: Vec2;
+    }
   | {
       readonly kind: 'AttackMissed';
       readonly tick: Tick;

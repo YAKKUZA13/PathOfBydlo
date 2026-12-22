@@ -17,6 +17,7 @@ const voices = {
   heal: ['sine', 523, 784, 0.32, 0.065],
   break: ['triangle', 1500, 138, 0.215, 0.075],
   stagger: ['triangle', 228, 44, 0.29, 0.09],
+  form: ['sine', 247, 494, 0.26, 0.045],
   combo: ['triangle', 440, 715, 0.14, 0.035],
   fall: ['triangle', 165, 52, 0.22, 0.043],
 } as const;
@@ -119,6 +120,7 @@ const priority: Cue[] = [
   'stagger',
   'avoid',
   'combo',
+  'form',
   'armor',
   'body',
   'miss',

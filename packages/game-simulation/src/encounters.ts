@@ -461,6 +461,7 @@ export function processDeaths(world: SimWorld): void {
 
 function handlePlayerDeath(world: SimWorld, player: EntityState): void {
   if (world.outcome && world.outcome !== 'victory') return;
+  player.form = undefined;
   emit(world, { kind: 'EntityDied', tick: world.tick, entityId: player.id });
   world.attemptsRemaining = Math.max(0, world.attemptsRemaining - 1);
   world.telemetry.attemptsUsed += 1;

@@ -346,6 +346,13 @@ export function spawnAttackForAction(
     switch (effect.kind) {
       case 'transform': {
         source.form = { kind: effect.form, untilTick: world.tick + effect.durationTicks };
+        emit(world, {
+          kind: 'FormChanged',
+          actorId: source.id,
+          tick: world.tick,
+          form: effect.form,
+          center: { x: source.x, z: source.z },
+        });
         break;
       }
       case 'spawnSummon': {
@@ -533,8 +540,10 @@ export function resolveHitAttempt(world: SimWorld, attempt: HitAttempt): void {
     contacts.counts.set(target.id, used + 1);
   }
 
+  // A swing committed in animal form keeps its on-hit grants through expiry.
   const skill = sourceRecord
-    ? (getSkillFor(world, source, sourceRecord.skillId)?.skill ?? null)
+    ? (getSkillFor(world, sourceRecord.sourceSnapshot ?? source, sourceRecord.skillId)?.skill ??
+      null)
     : null;
 
   const dx = source.x - target.x;

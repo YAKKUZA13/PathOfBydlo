@@ -1264,6 +1264,14 @@ export class GameRenderer {
           if (event.targetId === 'player') this.shake = Math.min(0.28, this.shake + 0.1);
           break;
         }
+        case 'FormChanged':
+          this.spawnRing(
+            event.tick,
+            Color3.FromHexString(event.form === 'wolf' ? '#80eaff' : event.form ? '#ffca78' : '#baf59c'),
+            event.center,
+            event.form ? 1.3 : 0.85,
+          );
+          break;
         case 'ComboTriggered':
           this.spawnRing(event.tick, DAMAGE_COLORS.abyss, event.center, event.radius ?? 2.6);
           break;

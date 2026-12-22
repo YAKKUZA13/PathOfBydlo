@@ -3,6 +3,7 @@ import { SIM_HZ, type CombatEvent } from '@arpg/game-domain';
 export type Feedback = {
   tick: number;
   cue:
+    | 'form'
     | 'combo'
     | 'block'
     | 'parry'
@@ -28,6 +29,18 @@ function damageText(label: string, hp: number, shield: number) {
 export function feedbackFor(event: CombatEvent): Feedback | undefined {
   const { tick } = event;
   switch (event.kind) {
+    case 'FormChanged':
+      if (event.actorId !== 'player') return;
+      return {
+        tick,
+        cue: 'form',
+        text:
+          event.form === 'wolf'
+            ? 'Облик волка'
+            : event.form === 'bear'
+              ? 'Облик медведя'
+              : 'Облик завершён',
+      };
     case 'ComboTriggered':
       return {
         tick,
@@ -90,6 +103,7 @@ const order: Feedback['cue'][] = [
   'combo',
   'parry',
   'heal',
+  'form',
   'block',
   'avoid',
   'stagger',

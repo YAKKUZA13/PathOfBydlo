@@ -119,7 +119,16 @@ export function tickStatuses(world: SimWorld): void {
 /** Expire before intents/actions, preserving [appliedTick, appliedTick+duration). */
 export function expireStatuses(world: SimWorld): void {
   for (const entity of world.entities.values()) {
-    if (entity.form && entity.form.untilTick <= world.tick) entity.form = undefined;
+    if (entity.form && entity.form.untilTick <= world.tick) {
+      entity.form = undefined;
+      emit(world, {
+        kind: 'FormChanged',
+        actorId: entity.id,
+        tick: world.tick,
+        form: null,
+        center: { x: entity.x, z: entity.z },
+      });
+    }
     entity.statuses = entity.statuses.flatMap((instance) => {
       const remainingTicks =
         instance.remainingTicks - (instance.appliedAtTick < world.tick ? 1 : 0);

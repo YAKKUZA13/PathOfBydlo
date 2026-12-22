@@ -33,6 +33,7 @@ function entitySnapshot(world: SimWorld, entity: EntityState, tick: number): Ent
   const base: EntitySnapshot = {
     id: entity.id,
     form: entity.form?.kind,
+    ...(entity.form && { formUntilTick: entity.form.untilTick }),
     kind: entity.kind,
     faction: entity.faction,
     archetypeId: entity.archetypeId,
