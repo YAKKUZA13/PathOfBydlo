@@ -405,6 +405,7 @@ export function PlayView({
                 setup,
                 (frame) => {
                   if (cancelled || done.current) return;
+                  if (frame.receipts) trace?.receiveWorker(frame.receipts);
                   if (frame.snapshot.tick !== latest?.tick || frame.events.length)
                     update(frame.snapshot, frame.events);
                   if (frame.snapshot.outcome) {
@@ -428,7 +429,8 @@ export function PlayView({
               session.setPaused(pause.current);
               inputTimer = window.setInterval(() => {
                 if (cancelled || done.current || pause.current) return;
-                session.enqueue(sampleCommands(session.currentTick));
+                const commands = sampleCommands(session.currentTick);
+                session.enqueue(commands, undefined, trace?.workerIds(commands));
               }, 1000 / SIM_HZ);
             } catch (error) {
               local?.dispose();

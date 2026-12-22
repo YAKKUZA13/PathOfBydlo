@@ -1,3 +1,4 @@
+import type { CommandReceipt } from './simulation-worker';
 import { SKILL_BUFFER_TICKS } from '@arpg/game-domain';
 import type { CombatCommand, CombatEvent, FrameSnapshot } from '@arpg/game-domain';
 
@@ -49,6 +50,7 @@ const label = (c: CombatCommand) => (c.kind === 'action-start' ? c.actionId : c.
 export class CombatTrace {
   private presses: Press[] = [];
   private pending = new Map<string, Press>();
+  private ids = new WeakMap<Press, number>();
   private commands = new WeakMap<CombatCommand, Press>();
   private actions = new Map<string, Action>();
   private incoming: Damage[] = [];
@@ -80,7 +82,7 @@ export class CombatTrace {
     const previous = this.pending.get(key);
     if (previous) previous.status = 'coalesced';
     const entry: Press = { key, pressedMs: this.now(), status: 'pending' };
-    this.presses.push(entry);
+    this.ids.set(entry, this.presses.push(entry) - 1);
     this.pending.set(key, entry);
   }
   reset() {
@@ -101,7 +103,7 @@ export class CombatTrace {
       let entry = this.pending.get(key);
       if (!entry) {
         entry = { key, status: 'sampled' };
-        this.presses.push(entry);
+        this.ids.set(entry, this.presses.push(entry) - 1);
       }
       this.pending.delete(key);
       Object.assign(entry, { command, sampledMs, status: 'sampled' });
@@ -111,6 +113,18 @@ export class CombatTrace {
       if (key === 'basic') continue; // Mouse clicks can wait for the next repeat window.
       p.status = 'not-sampled';
       this.pending.delete(key);
+    }
+  }
+  workerIds(batch: readonly CombatCommand[]) {
+    return batch.map((c) => {
+      const entry = this.commands.get(c);
+      return entry ? this.ids.get(entry)! : -1;
+    });
+  }
+  receiveWorker(receipts: readonly CommandReceipt[]) {
+    for (const r of receipts) {
+      const command = this.presses[r.id]?.command;
+      if (command) this.applied(command, r.tick, r.reason, r.instanceId);
     }
   }
   applied = (command: CombatCommand, tick: number, reason?: string, instanceId?: string) => {

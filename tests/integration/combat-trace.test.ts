@@ -185,3 +185,19 @@ describe('combat trace', () => {
     });
   });
 });
+
+it('matches out-of-order worker receipts to identical presses across buffering', () => {
+  const trace = new CombatTrace();
+  const batch = [{ ...basic }, { ...basic }];
+  trace.sample(batch);
+  expect(trace.workerIds([...batch, { ...basic }])).toEqual([0, 1, -1]);
+  trace.receiveWorker([
+    { id: 1, tick: 2, reason: 'cooldown' },
+    { id: 0, tick: 2, reason: 'buffered' },
+  ]);
+  trace.receiveWorker([{ id: 0, tick: 4, instanceId: 'player:1' }]);
+  expect(trace.report().presses).toMatchObject([
+    { status: 'accepted', bufferedTick: 2, appliedTick: 4, instanceId: 'player:1' },
+    { status: 'cooldown', appliedTick: 2 },
+  ]);
+});

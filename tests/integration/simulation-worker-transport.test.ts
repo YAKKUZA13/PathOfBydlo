@@ -186,3 +186,44 @@ describe('Stage IV simulation Worker protocol', () => {
     }
   });
 });
+
+it.each(['clone', 'transfer'] as const)('reports traced input once over %s without altering events', async (transport) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const responses: SimulationResponse[] = [];
+  const port = {
+    onmessage: null as ((message: MessageEvent<SimulationRequest>) => void) | null,
+    postMessage(message: SimulationResponse) { responses.push(structuredClone(message)); },
+  };
+  vi.stubGlobal('self', port);
+  await import('../../apps/web/src/simulation-worker');
+  const send = (data: SimulationRequest) =>
+    port.onmessage!({ data: structuredClone(data) } as MessageEvent<SimulationRequest>);
+  const control = makeSim({ dungeon: CRYPT_OF_ASHES_COURTYARD });
+  function read() {
+    const reply = responses.shift();
+    if (!reply || reply.kind === 'error' || reply.kind === 'skip') throw Error('Missing snapshot');
+    if (reply.kind === 'compact') {
+      const { location, sequence, revision, eventThrough } = reply.state;
+      if (location.kind === 'transfer') send({ kind: 'return', snapshot: { ...location, sequence } });
+      return { reply, ack: { epoch: location.epoch, sequence, revision, eventThrough } };
+    }
+    return { reply, ack: undefined };
+  }
+  send({ kind: 'open', setup: control.setUp, transport });
+  const initial = read();
+  expect(initial.reply.receipts).toBeUndefined();
+  const command = { kind: 'action-start', tick: 0, actorId: 'player', actionId: 'witch.basic_void_bolt' } as const;
+  send({ kind: 'commands', commands: [command], traceIds: [0] });
+  send({ kind: 'pause', paused: false });
+  await vi.advanceTimersByTimeAsync(60);
+  send({ kind: 'pull', ack: initial.ack });
+  const frame = read();
+  control.enqueue(command);
+  const events = [];
+  while (control.currentTick < frame.reply.nextTick) events.push(...control.step().events);
+  expect(frame.reply.events).toEqual(events);
+  expect(frame.reply.receipts).toMatchObject([{ id: 0, tick: 0, instanceId: 'player:1' }]);
+  send({ kind: 'pull', ack: frame.ack });
+  expect(read().reply.receipts).toBeUndefined();
+  control.dispose();
+});

@@ -29,6 +29,7 @@
     "test:replay": "tsx scripts/verify-replay.ts",
     "test:renderer": "node scripts/engine-browser-smoke.mjs --require-isolated",
     "benchmark:scalability": "node scripts/benchmark-scalability.mjs",
+    "benchmark:combat": "node scripts/benchmark-combat.mjs",
     "benchmark:transport": "node scripts/benchmark-snapshot-transport.mjs",
     "audit:gameplay": "tsx scripts/gameplay-baseline.ts",
     "audit:tactics": "tsx scripts/gameplay-tactics.ts",

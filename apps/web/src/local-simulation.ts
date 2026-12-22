@@ -91,8 +91,8 @@ export function createLocalSimulation(setup: SimulationSetup, receive: (frame: S
     transport,
     get reliableEventsReceived() { return reader ? receivedThrough : null; },
     get currentTick() { return tick; },
-    enqueue(commands: readonly CombatCommand[], stageIvInput?: number) {
-      if (commands.length) send({ kind: 'commands', commands,
+    enqueue(commands: readonly CombatCommand[], stageIvInput?: number, traceIds?: number[]) {
+      if (commands.length) send({ kind: 'commands', commands, ...(traceIds && { traceIds }),
         ...(stageIvInput !== undefined && { stageIvInput }) });
     },
     pull() {

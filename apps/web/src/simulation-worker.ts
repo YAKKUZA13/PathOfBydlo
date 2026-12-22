@@ -8,13 +8,15 @@ export type SimulationAck = { epoch: number; sequence: number; revision: number;
 export type SimulationRequest =
   | { kind: 'open'; setup: SimulationSetup; script?: SimulationScript; transport?: SnapshotTransportMode }
   | { kind: 'pause'; paused: boolean }
-  | { kind: 'commands'; commands: readonly CombatCommand[]; stageIvInput?: number }
+  | { kind: 'commands'; commands: readonly CombatCommand[]; stageIvInput?: number; traceIds?: number[] }
   | { kind: 'pull'; ack?: SimulationAck }
   | { kind: 'return'; snapshot: ReturnedSnapshot };
 
 type InputAck = { id: number; requestedTick: number; tick: number; appliedTick: number;
   receivedAtMs: number; tickFinishedAtMs: number };
+export type CommandReceipt = { id: number; tick: number; reason?: string; instanceId?: string };
 type FrameControl = {
+  receipts?: CommandReceipt[];
   events: CombatEvent[];
   nextTick: number;
   result: RunResult | null;
@@ -46,6 +48,16 @@ const port = self as unknown as {
 const tickMs = 1000 / SIM_HZ;
 let sim: Simulation | undefined;
 let latest: FrameSnapshot;
+// Structured cloning changes command identity. Keep diagnostics outside the simulation payload.
+let traced: WeakMap<CombatCommand, number> | undefined;
+let receipts: CommandReceipt[] = [];
+const tracedStep = {
+  checksum: false,
+  onCommand(command: CombatCommand, tick: number, reason?: string, instanceId?: string) {
+    const id = traced?.get(command);
+    if (id !== undefined) receipts.push({ id, tick, reason, instanceId });
+  },
+};
 let script: SimulationScript | undefined;
 let timer: ReturnType<typeof setTimeout>;
 let paused = true;
@@ -87,6 +99,7 @@ function publish() {
   const encodedAt = !paused || audit ? performance.now() : 0;
   const location = state?.location;
   const control: FrameControl = {
+    ...(receipts.length && { receipts }),
     events, steps, result, nextTick: sim.currentTick,
     latenessMs: paused ? 0 : Math.max(0, encodedAt - deadline),
     ...(audit && { stageIvAudit: { snapshotAtMs, enqueuedAtMs: 0, snapshots, snapshotMs, messages, enqueueMs,
@@ -119,6 +132,7 @@ function publish() {
     inputAcks = [];
   }
   topologyChanged = false;
+  if (receipts.length) receipts = [];
   events = [];
   steps = [];
 }
@@ -179,7 +193,7 @@ function pump() {
         sim.enqueue({ kind: 'action-start', tick, actorId: 'player', actionId: script.basicSkill });
       }
       const start = performance.now();
-      const frame = sim.step(script?.stageIvAudit ? measuredStep : { checksum: false });
+      const frame = sim.step(script?.stageIvAudit ? measuredStep : traced ? tracedStep : { checksum: false });
       latest = frame.snapshot;
       if (pendingInput.length) pendingInput = pendingInput.filter(probe => {
         if (probe.tick > tick) return true;
@@ -227,8 +241,12 @@ port.onmessage = ({ data }) => {
           pendingInput.push({ id: data.stageIvInput, requestedTick, tick: Math.max(sim.currentTick, requestedTick),
             receivedAtMs: epochMs() });
         }
-        for (const command of data.commands) {
-          sim.enqueue({ ...command, tick: Math.max(sim.currentTick, command.tick) });
+        for (let i = 0; i < data.commands.length; i++) {
+          const command = data.commands[i]!;
+          const queued = { ...command, tick: Math.max(sim.currentTick, command.tick) };
+          const id = data.traceIds?.[i];
+          if (id !== undefined && id >= 0) (traced ??= new WeakMap()).set(queued, id);
+          sim.enqueue(queued);
         }
         if (script && data.commands.length) playerInputAt = sim.currentTick;
         break;
