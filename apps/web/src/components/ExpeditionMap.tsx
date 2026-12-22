@@ -12,11 +12,13 @@ export function ExpeditionMap({
   if (!dungeon.expedition) return null;
   const { minX, maxX, minZ, maxZ } = dungeon.bounds;
   const count = progress.roomsRemaining.length;
-  const nextRoom = progress.roomsRemaining[0];
+  const active = new Set(progress.activeRooms);
   const goal = progress.exitUnlocked
     ? 'Дойдите до выхода'
     : count
-      ? `Комната ${dungeon.encounters.length - count + 1} из ${dungeon.encounters.length}`
+      ? active.size
+        ? `В бою · ${active.size} / осталось ${count}`
+        : `Любая комната · осталось ${count}`
       : 'Победите босса';
   return (
     <aside className="expedition-map" aria-label={dungeon.title}>
@@ -46,10 +48,13 @@ export function ExpeditionMap({
                 key={room.id}
                 cx={room.x}
                 cy={room.z}
-                r={room.id === nextRoom ? 2.8 : 2.0}
-                fill={room.id === nextRoom ? '#f0ce84' : '#bb9b83'}
+                r={active.has(room.id) ? 2.8 : 2.0}
+                fill={active.has(room.id) ? '#f0ce84' : '#bb9b83'}
               />
             ),
+        )}
+        {!count && !progress.exitUnlocked && (
+          <circle cx={dungeon.arenas[0]!.x} cy={dungeon.arenas[0]!.z} r={3} fill="#f0ce84" />
         )}
         <rect
           x={dungeon.exit.x - 2.1}

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  TERRACE_REVISIONS,
   CAMPAIGN_DUNGEONS,
   CONTENT_CATALOG,
   TERRACES,
@@ -14,7 +15,8 @@ import { Simulation, ValidationPlayer } from '../src';
 for (const { template, tiles, plan, floors } of TERRACES)
   describe(plan.id, () => {
     const dungeon = compileDungeon(
-      CAMPAIGN_DUNGEONS.find((d) => d.templateId === template.id)!,
+      TERRACE_REVISIONS.find((d) => d.templateId === template.id) ??
+        CAMPAIGN_DUNGEONS.find((d) => d.templateId === template.id)!,
       CONTENT_CATALOG,
     );
     const build = resolveBuild(CONTENT_CATALOG, defaultBuildFor(CONTENT_CATALOG, 'witch'));
@@ -27,6 +29,14 @@ for (const { template, tiles, plan, floors } of TERRACES)
         runId: 'terraces',
         rulesetVersion: CONTENT_CATALOG.combatRulesetVersion,
       });
+    it('retains the original pair and geometry in the first publication', () => {
+      const original = CAMPAIGN_DUNGEONS.find((d) => d.templateId === template.id)!;
+      const legacy = compileDungeon(original, CONTENT_CATALOG);
+      expect(legacy.obstacles).toEqual(dungeon.obstacles);
+      expect(legacy.exploration).toEqual(dungeon.exploration);
+      expect(legacy.encounters.find((e) => e.encounterId === 'hall')?.batches).toBeUndefined();
+      expect(legacy.encounters.map((e) => e.count)).toEqual(dungeon.encounters.map((e) => e.count));
+    });
     it('partitions the map into solid floor and blocked void with continuous bridge heights', () => {
       const { minX, maxX, minZ, maxZ } = template.bounds;
       let gaps = 0;
@@ -73,6 +83,81 @@ for (const { template, tiles, plan, floors } of TERRACES)
         expect(floors.filter((f) => f.tiles.includes(room))).toHaveLength(1);
       }
     });
+    if (plan.id === 'magma-spillway')
+      it.each(['east', 'west'])(
+        'walks the %s branch to the boss with optional mana only on the detour',
+        (branch) => {
+          const sim = makeRun();
+          try {
+            const p = sim.debug.player();
+            expect(
+              sim.debug
+                .entities()
+                .filter((e) => e.encounterId === 'hall' && e.kind === 'mob')
+                .map((e) => e.archetypeId)
+                .sort(),
+            ).toEqual(['ash-stalker', 'crypt-channeler']);
+            // Isolate movement and rewards from the full combat test below.
+            for (const e of sim.debug.entities()) if (e.kind === 'mob') e.ai = null;
+            const route = [
+              'sluice',
+              ...(branch === 'east' ? ['east'] : ['chapel', 'west', 'shrine']),
+              'hall',
+              'shaft',
+              'landing',
+              'vault',
+              'westHall',
+              'watch',
+              'gate',
+              'arena',
+            ];
+            for (const room of route) {
+              const [x, z] = plan.rooms[room]!;
+              let reached = false;
+              for (let i = 0; i < 550; i++) {
+                const dx = x - p.x,
+                  dz = z - p.z,
+                  d = Math.hypot(dx, dz);
+                if (d < 0.45) {
+                  reached = true;
+                  break;
+                }
+                if (d < 4) {
+                  for (const e of sim.debug.entities())
+                    if (e.kind === 'mob' && !e.dead && e.encounterId === room) {
+                      if (room === 'shrine') sim.debug.setPlayerResource(0, 0);
+                      sim.debug.kill(e.id);
+                    }
+                }
+                sim.enqueue({
+                  kind: 'move',
+                  dir: { x: dx / d, z: dz / d },
+                  actorId: 'player',
+                  tick: sim.currentTick,
+                });
+                const step = sim.step({ checksum: false });
+                if (
+                  step.events.some(
+                    (e) => e.kind === 'EncounterCleared' && e.encounterId === 'shrine',
+                  )
+                ) {
+                  expect(p.mana).toBeGreaterThanOrEqual(p.maxMana * 0.1);
+                  expect(p.mana).toBeLessThan(p.maxMana * 0.1 + 1);
+                  expect(step.snapshot.runBonuses).toEqual(['sluice']);
+                }
+              }
+              expect(reached, room).toBe(true);
+            }
+            expect(sim.getSnapshot().bossHp).toBeGreaterThan(0);
+            expect(sim.getSnapshot().runBonuses).toEqual(['sluice', 'hall', 'watch']);
+            expect(sim.debug.world().encounterRuntimes.get('shrine')?.status).toBe(
+              branch === 'west' ? 'cleared' : 'active',
+            );
+          } finally {
+            sim.dispose();
+          }
+        },
+      );
     it('keeps actors on the route and admits the player through the gate after the required groups', () => {
       const sim = makeRun(),
         bot = new ValidationPlayer(dungeon, build);

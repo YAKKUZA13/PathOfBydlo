@@ -277,6 +277,13 @@ export class GameRenderer {
     const levels = guards.map((e) =>
       storeyIndex(this.terraces!.tiles, e.pose.position.x, e.pose.position.z),
     );
+    if (
+      this.options.dungeon.id === 'magma-spillway' &&
+      here === 1 &&
+      player && player.x < -8 &&
+      snapshot.entities.some((e) => e.encounterId === 'shrine' && e.kind === 'mob' && e.hp > 0)
+    )
+      return 'Боковой зал · +10% маны за зачистку';
     if (levels.includes(here))
       return 'Победите стражу · ' + levels.filter((i) => i === here).length;
     if (levels.some((i) => i !== undefined && i < here)) return '↑ Стража осталась выше';

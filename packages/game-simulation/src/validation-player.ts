@@ -60,7 +60,9 @@ export class ValidationPlayer {
       (e) => !e.optional && !this.cleared.has(e.encounterId),
     );
     const arena = this.dungeon.arenas.find((a) => a.id === this.dungeon.boss.arenaId)!;
-    const destination = target?.pose.position ?? stage?.spawnZone ?? arena;
+    const destination = snapshot.expedition?.exitUnlocked
+      ? this.dungeon.exit
+      : target?.pose.position ?? stage?.spawnZone ?? arena;
     let dx = destination.x - pos.x,
       dz = destination.z - pos.z,
       dist = Math.hypot(dx, dz);
@@ -231,6 +233,8 @@ export class ValidationPlayer {
     return commands;
   }
   private navigate(from: Vec2, to: Vec2, obstacles: Parameters<typeof NavGrid.build>[2]): Vec2[] {
-    return NavGrid.build(this.dungeon.bounds, 0.75, obstacles, 0.5).pathBetween(from, to);
+    // Half-unit cells preserve clearance in the narrow furnace corridors.
+    const cellSize = this.dungeon.expedition ? 0.5 : 0.75;
+    return NavGrid.build(this.dungeon.bounds, cellSize, obstacles, 0.5).pathBetween(from, to);
   }
 }

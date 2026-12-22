@@ -190,6 +190,9 @@ export function createSnapshot(world: SimWorld, lastTick: number): FrameSnapshot
     }),
     expedition: world.dungeon.expedition
       ? {
+          activeRooms: world.dungeon.encounters
+            .filter((e) => world.encounterRuntimes.get(e.encounterId)?.status === 'active')
+            .map((e) => e.spawnZoneId),
           roomsRemaining: world.dungeon.encounters
             .filter(
               (encounter) =>

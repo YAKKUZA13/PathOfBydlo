@@ -150,17 +150,12 @@ export function updateEncounters(world: SimWorld): void {
     return;
   }
 
-  if (exploration) {
-    for (const group of world.encounterRuntimes.values()) {
-      if (group.status === 'active' && group.toSpawn > 0) spawnEncounter(world, group.encounterId);
-    }
-    finishClearedGroups(world);
-  } else {
-    const active = world.dungeon.encounters.find(
-      (encounter) => world.encounterRuntimes.get(encounter.encounterId)?.status === 'active',
-    );
-    if (active) spawnEncounter(world, active.encounterId);
+  // An expedition can have active groups on both branches. Ordinary
+  // waves still admit just one group at a time in startNextWave.
+  for (const group of world.encounterRuntimes.values()) {
+    if (group.status === 'active' && group.toSpawn > 0) spawnEncounter(world, group.encounterId);
   }
+  if (exploration) finishClearedGroups(world);
   const allRegularCleared = requiredGroupsCleared(world);
   if (!world.bossSpawned) {
     if (exploration) {
@@ -204,7 +199,9 @@ function startNextWave(world: SimWorld, player: EntityState): void {
     const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
     if (runtime.status !== 'pending') continue;
     const previous = i === 0 ? null : world.encounterRuntimes.get(ordered[i - 1]!.encounterId)!;
-    if (previous && previous.status !== 'cleared') continue;
+    // A corridor can enter any expedition room, including a second one
+    // while another pack is still alive. Only authored waves have a predecessor.
+    if (!world.dungeon.expedition && previous && previous.status !== 'cleared') continue;
     if (Math.hypot(player.x - runtime.zoneX, player.z - runtime.zoneZ) > runtime.zoneRadius + 1)
       continue;
     runtime.status = 'active';

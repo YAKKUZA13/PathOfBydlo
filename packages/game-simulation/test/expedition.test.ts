@@ -8,7 +8,7 @@ import {
   resolveBuild,
 } from '@arpg/game-domain';
 import { describe, expect, it } from 'vitest';
-import { Simulation } from '../src';
+import { Simulation, ValidationPlayer } from '../src';
 import { compiledToObstacle } from '../src/world';
 
 function startExpedition(seed: number) {
@@ -39,14 +39,17 @@ describe('procedural expeditions', () => {
     }
   });
 
-  it('starts fights in corridor order and completes only after the unlocked exit', () => {
+  it('starts fights on the chosen branch and completes only after the unlocked exit', () => {
     const { sim, dungeon } = startExpedition(29);
     try {
       const later = dungeon.encounters[1]!;
       sim.debug.teleportPlayer(later.spawnZone.x, later.spawnZone.z);
       sim.step();
-      expect(sim.debug.world().encounterRuntimes.get(later.encounterId)?.status).toBe('pending');
-      for (const room of dungeon.encounters) {
+      expect(sim.debug.world().encounterRuntimes.get(later.encounterId)?.status).toBe('active');
+      expect(sim.getSnapshot().expedition?.activeRooms).toEqual([later.spawnZoneId]);
+      for (const m of sim.debug.entities()) if (m.kind === 'mob') sim.debug.kill(m.id);
+      sim.step();
+      for (const room of dungeon.encounters.filter((r) => r !== later)) {
         sim.debug.teleportPlayer(room.spawnZone.x, room.spawnZone.z);
         sim.step();
         expect(sim.debug.world().encounterRuntimes.get(room.encounterId)?.status).toBe('active');
@@ -73,8 +76,8 @@ describe('procedural expeditions', () => {
 
   it('keeps the marked side passage, landmark halls, boss and exit reachable with player clearance', () => {
     for (const theme of ['glacier', 'furnace', 'grove'] as const) {
-      for (const seed of [29, 123, 663118744]) {
-        const { dungeon } = generateExpedition(seed, CONTENT_CATALOG, theme);
+      for (const seed of [...Array.from({ length: 30 }, (_, i) => i), 123, 663118744]) {
+        const { dungeon, catalog } = generateExpedition(seed, CONTENT_CATALOG, theme);
         const layout = dungeon.expedition!;
         const outside = (x: number, z: number) =>
           !layout.floor.some(
@@ -98,8 +101,90 @@ describe('procedural expeditions', () => {
           ).toBe(false);
           expect(reachable[cell.row * nav.cols + cell.col]).toBe(1);
         }
+        // The grid verifies physical reachability. Probe room triggers separately
+        // so a combat loss cannot be mistaken for a locked branch.
+        for (const order of [dungeon.encounters, [...dungeon.encounters].reverse()]) {
+          const sim = new Simulation({
+            runId: 'branches',
+            seed,
+            dungeon,
+            catalog,
+            build: resolveBuild(catalog, defaultBuildFor(catalog, 'knight')),
+            rulesetVersion: catalog.combatRulesetVersion,
+          });
+          try {
+            sim.debug.teleportPlayer(dungeon.exit.x, dungeon.exit.z);
+            expect(sim.step().snapshot.outcome).toBeNull();
+            for (const room of order) {
+              sim.debug.teleportPlayer(room.spawnZone.x, room.spawnZone.z);
+              const { snapshot } = sim.step({ checksum: false });
+              expect(snapshot.expedition?.activeRooms, theme + '/' + seed).toEqual([
+                room.spawnZoneId,
+              ]);
+              expect(snapshot.expedition?.exitUnlocked).toBe(false);
+              for (const e of snapshot.entities) if (e.kind === 'mob') sim.debug.kill(e.id);
+              expect(
+                sim.step({ checksum: false }).snapshot.expedition?.roomsRemaining,
+              ).not.toContain(room.spawnZoneId);
+            }
+            const arena = dungeon.arenas[0]!;
+            sim.debug.teleportPlayer(arena.x, arena.z);
+            expect(sim.step().snapshot.bossHp).toBeGreaterThan(0);
+            sim.debug.kill('boss');
+            expect(sim.step().snapshot.expedition?.exitUnlocked).toBe(true);
+            sim.debug.teleportPlayer(dungeon.exit.x, dungeon.exit.z);
+            expect(sim.step().snapshot.outcome).toBe('victory');
+          } finally {
+            sim.dispose();
+          }
+        }
         expect(layout.rooms.some((room) => room.kind === 'combat' && room.landmark)).toBe(true);
       }
+    }
+  }, 60000);
+
+  it('allows a second branch to activate before the first group dies', () => {
+    const { sim, dungeon } = startExpedition(0);
+    try {
+      const rooms = dungeon.encounters.slice(-2).reverse();
+      for (const { spawnZone } of rooms) {
+        sim.debug.teleportPlayer(spawnZone.x, spawnZone.z);
+        sim.step();
+      }
+      expect(sim.getSnapshot().expedition?.activeRooms).toEqual(
+        rooms.map((r) => r.spawnZoneId).reverse(),
+      );
+      expect(sim.getSnapshot().entities.filter((e) => e.kind === 'mob')).toHaveLength(
+        rooms.reduce((n, r) => n + r.count, 0),
+      );
+    } finally {
+      sim.dispose();
+    }
+  });
+
+  it('walks through the narrow furnace entrance instead of oscillating at the corner', () => {
+    const { dungeon, catalog } = generateExpedition(1, CONTENT_CATALOG, 'furnace');
+    const build = resolveBuild(catalog, defaultBuildFor(catalog, 'knight'));
+    const sim = new Simulation({
+      runId: 'branch',
+      seed: 1,
+      dungeon,
+      catalog,
+      build,
+      rulesetVersion: catalog.combatRulesetVersion,
+    });
+    const bot = new ValidationPlayer(dungeon, build);
+    try {
+      let snapshot = sim.getSnapshot();
+      for (let tick = 0; tick < 900 && !snapshot.expedition?.activeRooms?.length; tick++) {
+        for (const command of bot.commands(snapshot, tick)) sim.enqueue(command);
+        const step = sim.step({ checksum: false });
+        bot.observe(step.events);
+        snapshot = step.snapshot;
+      }
+      expect(snapshot.expedition?.activeRooms).toContain(dungeon.encounters[0]!.spawnZoneId);
+    } finally {
+      sim.dispose();
     }
   });
 

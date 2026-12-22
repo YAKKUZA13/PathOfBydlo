@@ -10,7 +10,12 @@ import {
   type AuthorChain,
 } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
-import { CRYPT_OF_ASHES_COURTYARD, SEED_DUNGEONS, WAVE_REVISIONS } from '@arpg/game-content';
+import {
+  CRYPT_OF_ASHES_COURTYARD,
+  SEED_DUNGEONS,
+  TERRACE_REVISIONS,
+  WAVE_REVISIONS,
+} from '@arpg/game-content';
 
 export interface UserRecord {
   role?: 'player' | 'moderator';
@@ -254,7 +259,7 @@ export function mergeSeedDungeons(
   }
   // Stores can carry the original under a higher revision after a rules update.
   // Only append to an unchanged official map. Player drafts and forks stay pinned.
-  const upgrades = [...WAVE_REVISIONS];
+  const upgrades = [...WAVE_REVISIONS, ...TERRACE_REVISIONS];
   if (catalog.templates[CRYPT_OF_ASHES_COURTYARD.templateId]?.exploration)
     upgrades.push(CRYPT_OF_ASHES_COURTYARD);
   for (const upgrade of upgrades) {
@@ -302,7 +307,12 @@ export class JsonStore {
     // Official maps need a new pinned revision when the roster expands.
     // Preserve the original revisions and never upgrade an author's edited map.
     if (seed)
-      for (const definition of [...SEED_DUNGEONS, CRYPT_OF_ASHES_COURTYARD, ...WAVE_REVISIONS]) {
+      for (const definition of [
+        ...SEED_DUNGEONS,
+        CRYPT_OF_ASHES_COURTYARD,
+        ...WAVE_REVISIONS,
+        ...TERRACE_REVISIONS,
+      ]) {
         const dungeon = this.db.dungeons[definition.id];
         if (!dungeon || dungeon.authorId !== definition.authorId) continue;
         const current = this.db.revisions[revisionKey(dungeon.id, dungeon.currentRevision)];

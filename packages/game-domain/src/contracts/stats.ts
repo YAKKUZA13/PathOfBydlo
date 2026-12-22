@@ -89,6 +89,7 @@ export interface FrameSnapshot {
     readonly requiredGroupsRemaining: number;
   };
   readonly expedition?: {
+    readonly activeRooms?: readonly string[];
     readonly roomsRemaining: readonly string[];
     readonly exitUnlocked: boolean;
   };

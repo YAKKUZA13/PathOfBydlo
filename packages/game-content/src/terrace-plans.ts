@@ -98,6 +98,16 @@ export const TERRACE_PLANS: StoreyPlan[] = [
       ['chapel', 'west'],
       ['shaft', 'landing', 5],
     ],
+    // Preserve the first publication below. Only the cistern pair changes in revision 2.
+    revisedGroups: [
+      {
+        id: 'hall',
+        spawnZoneId: 'hall',
+        mobId: 'ash-stalker',
+        count: 1,
+        reinforcements: [{ mobId: 'crypt-channeler', count: 1, delayTicks: 0 }],
+      },
+    ],
     groups: [
       ['sluice', 'ash-stalker', 2],
       ['hall', 'ash-stalker', 2],

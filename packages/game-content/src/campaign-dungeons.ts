@@ -306,3 +306,17 @@ export const CAMPAIGN_DUNGEONS = [
     ),
   ),
 ] as const;
+
+export const TERRACE_REVISIONS: readonly DungeonDefinitionV1[] = TERRACES.flatMap(({ plan }) => {
+  if (!plan.revisedGroups) return [];
+  const original = CAMPAIGN_DUNGEONS.find((d) => d.id === plan.id)!;
+  return [
+    {
+      ...original,
+      revision: original.revision + 1,
+      encounters: original.encounters.map(
+        (group) => plan.revisedGroups?.find((g) => g.id === group.id) ?? group,
+      ),
+    },
+  ];
+});

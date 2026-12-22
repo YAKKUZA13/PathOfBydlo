@@ -588,7 +588,12 @@ img.hero-portrait {
   bottom: 1px;
   font-size: 9px;
 }
+.touch-hud .hud-run-info {
+  max-width: 100%;
+}
 .touch-hud .hud-location {
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 12px;
 }
 .touch-hud .hud-run-caption {

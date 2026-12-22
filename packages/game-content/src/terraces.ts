@@ -1,5 +1,9 @@
 import { TERRACE_PLANS } from './terrace-plans';
-import type { FixedWallDefinition, TemplateDefinitionV1 } from '@arpg/game-domain';
+import type {
+  EncounterDefinitionV1,
+  FixedWallDefinition,
+  TemplateDefinitionV1,
+} from '@arpg/game-domain';
 
 export interface Terrace {
   x: number;
@@ -22,6 +26,7 @@ export interface TerracePlan {
   title: string;
   rooms: Record<string, Room>;
   paths: [string, string, number?][];
+  revisedGroups?: readonly EncounterDefinitionV1[];
   groups: [room: string, mob: string, count: number, optional?: boolean][];
   falls: [x: number, z: number, lip: number, width: number][];
 }
@@ -86,7 +91,7 @@ type FloorPlan = Pick<TerracePlan, 'paths' | 'landmarks' | 'falls'> & {
 };
 export type StoreyPlan = Pick<
   TerracePlan,
-  'id' | 'title' | 'seed' | 'atlas' | 'brief' | 'groups'
+  'id' | 'title' | 'seed' | 'atlas' | 'brief' | 'groups' | 'revisedGroups'
 > & {
   floors: FloorPlan[];
   stairs: TerracePlan['paths'];
