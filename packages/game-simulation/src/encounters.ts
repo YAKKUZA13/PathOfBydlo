@@ -48,7 +48,13 @@ function* zonePoints(zone: EncounterRuntime) {
   }
 }
 
-function spawnPositionFor(world: SimWorld, zone: EncounterRuntime, index: number, radius: number) {
+function spawnPositionFor(
+  world: SimWorld,
+  zone: EncounterRuntime,
+  index: number,
+  radius: number,
+  preferred?: { x: number; z: number },
+) {
   const { encounterId, total } = zone;
   const free = (x: number, z: number) => {
     if (!clearGround(world, x, z, radius + 0.1)) return false;
@@ -59,6 +65,7 @@ function spawnPositionFor(world: SimWorld, zone: EncounterRuntime, index: number
     }
     return true;
   };
+  if (preferred && free(preferred.x, preferred.z)) return preferred;
   const baseAngle = (index / Math.max(1, total)) * Math.PI * 2;
   const jitter = (parseInt(hashData(`${encounterId}:${index}`).slice(0, 4), 16) % 100) / 100;
   const angle = baseAngle + jitter * 0.6;
@@ -74,21 +81,33 @@ function spawnPositionFor(world: SimWorld, zone: EncounterRuntime, index: number
 
 export function spawnEncounter(world: SimWorld, encounterId: string): void {
   const runtime = world.encounterRuntimes.get(encounterId);
-  if (!runtime) return;
+  if (!runtime || runtime.toSpawn === 0) return;
   const compiled = world.dungeon.encounters.find((e) => e.encounterId === encounterId);
   if (!compiled) return;
-  const mob = world.catalog.mobs[runtime.mobId];
-  if (!mob) return;
+  if (compiled.batches) runtime.batchStartTick ??= world.tick;
   const cap = world.dungeon.maxAliveMobs;
   const aliveCount = livingMobs(world).length;
   const room = Math.max(0, cap - aliveCount);
   const toSpawn = Math.min(runtime.toSpawn, room);
   const firstIndex = runtime.total - runtime.toSpawn;
   for (let i = 0; i < toSpawn; i++) {
-    const position = spawnPositionFor(world, runtime, firstIndex + i, mob.radius);
+    const index = firstIndex + i;
+    let offset = index;
+    const batch = compiled.batches?.find((b) => {
+      if (offset < b.count) return true;
+      offset -= b.count;
+      return false;
+    });
+    if (batch && world.tick - runtime.batchStartTick! < batch.delayTicks) break;
+    const mob = world.catalog.mobs[batch?.mobId ?? runtime.mobId]!;
+    const resident = compiled.initialPositions?.[index];
+    const position =
+      resident && !batch?.delayTicks
+        ? resident
+        : spawnPositionFor(world, runtime, index, mob.radius, resident);
     // Keep a crowded slot pending. Retry it when the active wave has space.
     if (!position) break;
-    spawnMobEntity(world, runtime.mobId, runtime.encounterId, position.x, position.z);
+    spawnMobEntity(world, mob.id, runtime.encounterId, position.x, position.z);
     runtime.toSpawn -= 1;
     runtime.alive += 1;
   }
@@ -109,12 +128,7 @@ export function populateResidentGroups(world: SimWorld): void {
     const runtime = world.encounterRuntimes.get(encounter.encounterId)!;
     if (runtime.status !== 'pending') continue;
     runtime.status = 'active';
-    const positions = encounter.initialPositions!;
-    for (const { x, z } of positions) {
-      spawnMobEntity(world, runtime.mobId, runtime.encounterId, x, z);
-    }
-    runtime.toSpawn = 0;
-    runtime.alive = positions.length;
+    spawnEncounter(world, encounter.encounterId);
     emit(world, { kind: 'EncounterStarted', tick: world.tick, encounterId: encounter.encounterId });
   }
   if (!requiredGroupsCleared(world)) activateArenaGate(world);
@@ -137,6 +151,9 @@ export function updateEncounters(world: SimWorld): void {
   }
 
   if (exploration) {
+    for (const group of world.encounterRuntimes.values()) {
+      if (group.status === 'active' && group.toSpawn > 0) spawnEncounter(world, group.encounterId);
+    }
     finishClearedGroups(world);
   } else {
     const active = world.dungeon.encounters.find(
@@ -255,7 +272,7 @@ export function encounterProgress(world: SimWorld): EncounterProgress[] {
   return [...world.encounterRuntimes.values()].map((runtime) => ({
     encounterId: runtime.encounterId,
     status: runtime.status,
-    startedAtTick: runtime.status === 'active' ? world.tick : undefined,
+    startedAtTick: runtime.status === 'active' ? (runtime.batchStartTick ?? world.tick) : undefined,
   }));
 }
 
@@ -505,6 +522,7 @@ export function resetAfterDeath(world: SimWorld): void {
     runtime.status = 'pending';
     runtime.alive = 0;
     runtime.toSpawn = runtime.total;
+    delete runtime.batchStartTick;
     runtime.killed = 0;
     runtime.clearedAtTick = null;
   }

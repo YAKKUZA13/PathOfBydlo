@@ -1,5 +1,10 @@
 import {
   DAMAGE_TYPES,
+  encounterCount,
+  encounterBatches,
+  MAX_REINFORCEMENTS,
+  MAX_REINFORCEMENT_DELAY,
+  type EncounterBatch,
   type DamageType,
   type DungeonDefinitionV1,
   type TemplateDefinitionV1,
@@ -37,7 +42,7 @@ export function EncounterInspector({
     selection?.kind === 'zone' ? zones.findIndex((zone) => zone.id === selection.id) : -1;
   const zone = zones[zoneIndex];
   const mobs = Object.values(CATALOG.mobs);
-  const total = definition.encounters.reduce((sum, e) => sum + e.count, 0);
+  const total = definition.encounters.reduce((sum, e) => sum + encounterCount(e), 0);
   const canAddGroup = Boolean(
     zones.length &&
       mobs.length &&
@@ -146,9 +151,16 @@ export function EncounterInspector({
         <p className="muted">Добавьте группу и выберите её зону.</p>
       )}
       {definition.encounters.map((group, index) => {
+        const extras = group.reinforcements ?? [];
+        const room = Math.min(
+          template.maxMobs - total,
+          template.maxAliveMobs - encounterCount(group),
+        );
         const currentZone = zones.findIndex((entry) => entry.id === group.spawnZoneId);
         const change = (patch: Partial<typeof group>) =>
           run({ kind: 'update-encounter', encounterId: group.id, patch });
+        const updateBatch = (i: number, patch: Partial<EncounterBatch>) =>
+          change({ reinforcements: extras.map((b, j) => (i === j ? { ...b, ...patch } : b)) });
         return (
           <details
             key={group.id}
@@ -156,7 +168,10 @@ export function EncounterInspector({
           >
             <summary>
               <strong>
-                {index + 1}. {CATALOG.mobs[group.mobId]?.title ?? group.mobId} ×{group.count}
+                {index + 1}.{' '}
+                {encounterBatches(group)
+                  .map((b) => (CATALOG.mobs[b.mobId]?.title ?? b.mobId) + ' ×' + b.count)
+                  .join(' + ')}
               </strong>
               <span>{currentZone < 0 ? 'Зона не найдена' : zoneLabel(currentZone)}</span>
             </summary>
@@ -178,7 +193,7 @@ export function EncounterInspector({
                 label="Количество"
                 value={group.count}
                 min={1}
-                max={Math.min(25, template.maxAliveMobs, template.maxMobs - total + group.count)}
+                max={Math.min(25, room + group.count)}
                 step={1}
                 onChange={(count) => change({ count })}
               />
@@ -197,6 +212,72 @@ export function EncounterInspector({
                 </select>
               </label>
             </div>
+            {extras.map((batch, i) => (
+              <div className="editor-advanced" key={i}>
+                <label>
+                  Отряд {i + 2}
+                  <select
+                    value={batch.mobId}
+                    onChange={(e) => updateBatch(i, { mobId: e.currentTarget.value })}
+                  >
+                    {mobs.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.title} · {m.role === 'ranged' ? 'стрелок' : 'ближний бой'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="coord-grid">
+                  <NumberField
+                    label="Количество"
+                    min={1}
+                    max={Math.min(25, room + batch.count)}
+                    step={1}
+                    value={batch.count}
+                    onChange={(n) => updateBatch(i, { count: Math.round(n) })}
+                  />
+                  <NumberField
+                    label="Задержка, с"
+                    min={0}
+                    max={MAX_REINFORCEMENT_DELAY / 60}
+                    step={0.5}
+                    value={batch.delayTicks / 60}
+                    onChange={(n) => updateBatch(i, { delayTicks: Math.round(n * 60) })}
+                  />
+                </div>
+                <button
+                  className="editor-danger"
+                  onClick={() => change({ reinforcements: extras.filter((_, j) => j !== i) })}
+                >
+                  Убрать отряд
+                </button>
+              </div>
+            ))}
+            {extras.length > 0 && (
+              <p className="muted">
+                Отсчёт с {template.exploration ? 'начала попытки' : 'начала боя в зоне'}. При нуле
+                отряды выходят вместе.
+              </p>
+            )}
+            <button
+              disabled={room <= 0 || extras.length >= MAX_REINFORCEMENTS}
+              onClick={() =>
+                change({
+                  reinforcements: [
+                    ...extras,
+                    {
+                      mobId:
+                        mobs.find((m) => m.role !== CATALOG.mobs[group.mobId]?.role)?.id ??
+                        group.mobId,
+                      count: 1,
+                      delayTicks: 0,
+                    },
+                  ],
+                })
+              }
+            >
+              + Подкрепление
+            </button>
             <details className="editor-advanced">
               <summary>Параметры группы</summary>
               {(['healthMultiplier', 'damageMultiplier', 'speedMultiplier'] as const).map(
@@ -246,7 +327,9 @@ export function EncounterInspector({
       {definition.encounters.length > 0 && (
         <details className="editor-advanced">
           <summary>Типы урона и сопротивления</summary>
-          {[...new Set(definition.encounters.map((group) => group.mobId))].map((id) => {
+          {[
+            ...new Set(definition.encounters.flatMap(encounterBatches).map((group) => group.mobId)),
+          ].map((id) => {
             const override = combat.enemyOverrides[id] ?? {};
             const change = (value: Partial<typeof override>) =>
               run({

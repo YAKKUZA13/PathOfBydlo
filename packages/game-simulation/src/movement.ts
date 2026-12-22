@@ -16,7 +16,7 @@ import { resolveCircle } from '@arpg/game-domain';
 import { moveWithCollision, clampToBounds } from './world';
 import { summarizeStatuses } from './status';
 import type { EntityState, SimWorld } from './state';
-import { sortedEntities } from './state';
+import { mobTuning, sortedEntities } from './state';
 
 const DODGE_FAST_PHASE = DODGE_RULES.fastPhaseTicks;
 const DODGE_DURATION = DODGE_RULES.durationTicks;
@@ -48,7 +48,7 @@ export function baseSpeedOf(world: SimWorld, entity: EntityState): number {
     return WALK_SPEED * 0.68 * (world.dungeon.boss.speedMultiplier || 1);
   }
   if (entity.kind === 'mob') {
-    const encounter = world.dungeon.encounters.find((e) => e.encounterId === entity.encounterId);
+    const encounter = mobTuning(world, entity);
     const mob = world.catalog.mobs[entity.archetypeId];
     const roleFactor = mob?.role === 'ranged' ? 0.95 : 1.15;
     return WALK_SPEED * roleFactor * (encounter?.speedMultiplier ?? 1);

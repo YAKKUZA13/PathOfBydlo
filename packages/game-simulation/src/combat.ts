@@ -30,6 +30,7 @@ import {
   type ActiveActionState,
   type EntityState,
   type SimWorld,
+  mobTuning,
 } from './state';
 import {
   applyDamageToPools,
@@ -69,7 +70,7 @@ export function getSkillFor(
     return { skill, damageMultiplier: world.dungeon.boss.damageMultiplier || 1 };
   }
   if (entity.kind === 'mob') {
-    const encounter = world.dungeon.encounters.find((e) => e.encounterId === entity.encounterId);
+    const encounter = mobTuning(world, entity);
     return { skill, damageMultiplier: encounter?.damageMultiplier ?? 1 };
   }
   return { skill, damageMultiplier: 1 };
@@ -86,9 +87,7 @@ export function applyDamageTypeOverride(
   components: readonly DamageComponent[],
 ): DamageComponent[] {
   if (source.kind === 'mob') {
-    const type = world.dungeon.encounters.find(
-      (e) => e.encounterId === source.encounterId,
-    )?.damageType;
+    const type = mobTuning(world, source)?.damageType;
     return components.map((c) => ({ ...c, type: type ?? c.type }));
   }
   if (source.kind !== 'boss') return components.map((c) => ({ ...c }));

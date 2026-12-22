@@ -36,6 +36,7 @@ import { flushHitAttempts, updateProjectiles, updateZones } from './combat';
 import { expireStatuses, tickStatuses } from './status';
 import {
   populateResidentGroups,
+  spawnEncounter,
   processDeaths,
   resetAfterDeath,
   updateBossPhases,
@@ -314,7 +315,12 @@ export class Simulation {
     spawnMobsNow: (encounterId: string): void => {
       const runtime = this.world.encounterRuntimes.get(encounterId);
       if (!runtime) return;
+      if (runtime.status === 'cleared') return;
       runtime.status = 'active';
+      if (this.world.dungeon.encounters.find((e) => e.encounterId === encounterId)?.batches) {
+        spawnEncounter(this.world, encounterId);
+        return;
+      }
       for (let i = 0; i < runtime.total; i++) {
         const angle = (i / runtime.total) * Math.PI * 2;
         const dist = runtime.zoneRadius * 0.5;

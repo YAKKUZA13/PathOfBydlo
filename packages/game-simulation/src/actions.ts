@@ -8,7 +8,14 @@
   type Tick,
   type Vec2,
 } from '@arpg/game-domain';
-import { emit, isAlive, type ActiveActionState, type EntityState, type SimWorld } from './state';
+import {
+  mobTuning,
+  emit,
+  isAlive,
+  type ActiveActionState,
+  type EntityState,
+  type SimWorld,
+} from './state';
 import {
   bossDamageType,
   aimDirectionFor,
@@ -358,7 +365,7 @@ function emitTelegraph(world: SimWorld, entity: EntityState, action: ActiveActio
       (entity.kind === 'boss'
         ? bossDamageType(world, action.skillId)
         : entity.kind === 'mob'
-          ? world.dungeon.encounters.find((e) => e.encounterId === entity.encounterId)?.damageType
+          ? mobTuning(world, entity)?.damageType
           : null) ?? telegraph.colorKey,
   });
 }

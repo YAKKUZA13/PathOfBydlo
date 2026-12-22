@@ -457,7 +457,9 @@ export class GameRenderer {
       const distance = (x: number, z: number) => Math.hypot(x - dungeon.spawn.x, z - dungeon.spawn.z);
       const encounters = [...dungeon.encounters].sort((a, b) =>
         distance(a.spawnZone.x, a.spawnZone.z) - distance(b.spawnZone.x, b.spawnZone.z));
-      const characters = encounters.map(({ mobId }) => catalog.mobs[mobId]?.characterId ?? mobId);
+      const characters = encounters.flatMap((group) =>
+        (group.batches ?? [group]).map(({ mobId }) => catalog.mobs[mobId]?.characterId ?? mobId),
+      );
       const [first, ...later] = new Set(characters);
       this.prepareCharacter(options.assetPreparation.playerCharacterId);
       if (first) this.prepareCharacter(first);

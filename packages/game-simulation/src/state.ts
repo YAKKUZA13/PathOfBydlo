@@ -281,6 +281,7 @@ export interface EncounterRuntime {
   total: number;
   alive: number;
   toSpawn: number;
+  batchStartTick?: Tick;
   killed: number;
   clearedAtTick: Tick | null;
 }
@@ -658,6 +659,11 @@ export function spawnPlayerEntity(world: SimWorld): EntityState {
   return entity;
 }
 
+export function mobTuning(world: SimWorld, entity: EntityState) {
+  const group = world.dungeon.encounters.find((e) => e.encounterId === entity.encounterId);
+  return group?.batches?.find((b) => b.mobId === entity.archetypeId) ?? group;
+}
+
 export function spawnMobEntity(
   world: SimWorld,
   mobId: string,
@@ -673,7 +679,9 @@ export function spawnMobEntity(
   entity.x = x;
   entity.z = z;
   entity.radius = mob.radius;
-  entity.maxHp = mob.stats.maxHp * (encounter?.healthMultiplier ?? 1);
+  entity.encounterId = encounterId;
+  const tuning = mobTuning(world, entity);
+  entity.maxHp = mob.stats.maxHp * (tuning?.healthMultiplier ?? 1);
   entity.hp = entity.maxHp;
   entity.armor = mob.stats.armor;
   entity.energyShieldMax = mob.stats.energyShieldMax;
@@ -683,12 +691,11 @@ export function spawnMobEntity(
   entity.resistances = { ...mob.stats.resistances };
   entity.resistances.fire += world.ruleRuntime.fireResistDelta;
   entity.resistances.cold += world.ruleRuntime.coldResistDelta;
-  for (const [type, delta] of Object.entries(encounter?.resistanceDelta ?? {})) {
+  for (const [type, delta] of Object.entries(tuning?.resistanceDelta ?? {})) {
     if (typeof delta === 'number') {
       entity.resistances[type as DamageType] += delta;
     }
   }
-  entity.encounterId = encounterId;
   entity.skillIds = mob.skillIds;
   const zone = encounter?.spawnZone;
   entity.ai = {

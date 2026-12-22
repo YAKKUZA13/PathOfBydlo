@@ -1,4 +1,4 @@
-import { templateForDungeon } from '@arpg/game-domain';
+import { templateForDungeon, encounterBatches, encounterCount } from '@arpg/game-domain';
 import {
   circleOverlapsObstacle,
   resolveCircle,
@@ -29,8 +29,12 @@ export function placeResidents(
   const spacing = 0.55;
   for (const encounter of definition.encounters) {
     const zone = zones.find((candidate) => candidate.id === encounter.spawnZoneId);
-    const mob = catalog.mobs[encounter.mobId];
-    if (!zone || !mob) continue;
+    const count = encounterCount(encounter);
+    // Reserve clearance for the largest member, including reinforcements.
+    const radius = Math.max(
+      ...encounterBatches(encounter).map((b) => catalog.mobs[b.mobId]?.radius ?? 0),
+    );
+    if (!zone || !radius) continue;
 
     const points: Vec2[] = [];
     const maxOffset = Math.floor(zone.radius / spacing);
@@ -38,24 +42,22 @@ export function placeResidents(
       for (let col = -maxOffset; col <= maxOffset; col++) {
         const x = col * spacing;
         const z = row * spacing;
-        if (Math.hypot(x, z) + mob.radius <= zone.radius) points.push({ x, z });
+        if (Math.hypot(x, z) + radius <= zone.radius) points.push({ x, z });
       }
     }
     points.sort((a, b) => a.x ** 2 + a.z ** 2 - (b.x ** 2 + b.z ** 2));
     const selected: Vec2[] = [];
     for (const offset of points) {
-      if (selected.length >= encounter.count) break;
+      if (selected.length >= count) break;
       const { x, z } = { x: zone.x + offset.x, z: zone.z + offset.z };
-      if (obstacles.some((o) => o.blocksNav && circleOverlapsObstacle(x, z, mob.radius + 0.1, o)))
+      if (obstacles.some((o) => o.blocksNav && circleOverlapsObstacle(x, z, radius + 0.1, o)))
         continue;
       if (
-        occupied.some(
-          (other) => Math.hypot(x - other.x, z - other.z) < mob.radius + other.radius + 0.1,
-        )
+        occupied.some((other) => Math.hypot(x - other.x, z - other.z) < radius + other.radius + 0.1)
       )
         continue;
       selected.push({ x, z });
-      occupied.push({ x, z, radius: mob.radius });
+      occupied.push({ x, z, radius });
     }
     positions.set(encounter.id, selected);
   }

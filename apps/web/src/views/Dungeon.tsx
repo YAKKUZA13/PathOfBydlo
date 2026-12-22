@@ -35,11 +35,13 @@ export function DungeonView({
       session ? api.hero() : Promise.resolve(null),
     ])
       .then(async ([d, c, h]) => {
-        const pinned = d.catalogHash && d.catalogHash !== CATALOG.catalogHash
-          ? await api.catalog(d.catalogHash) : CATALOG;
+        const pinned =
+          d.catalogHash && d.catalogHash !== CATALOG.catalogHash
+            ? await api.catalog(d.catalogHash)
+            : CATALOG;
         if (!cancelled) {
           setRoster(pinned.classes);
-          setClass((id) => pinned.classes[id] ? id : 'witch');
+          setClass((id) => (pinned.classes[id] ? id : 'witch'));
           setDetail(d);
           setChains(c);
           setHero(h);
@@ -174,6 +176,14 @@ export function DungeonView({
             {d.encounters.map((e) => (
               <li key={e.id}>
                 {CATALOG.mobs[e.mobId]?.title ?? e.mobId} × {e.count}
+                {e.reinforcements?.map((batch, i) => (
+                  <div key={i}>
+                    + {CATALOG.mobs[batch.mobId]?.title ?? batch.mobId} × {batch.count} ·{' '}
+                    {batch.delayTicks
+                      ? (batch.delayTicks / 60).toLocaleString('ru-RU') + ' с'
+                      : 'сразу'}
+                  </div>
+                ))}
               </li>
             ))}
           </ul>

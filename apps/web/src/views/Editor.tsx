@@ -1,3 +1,4 @@
+import { encounterCount } from '@arpg/game-domain';
 import { useEffect, useState } from 'react';
 import { api, type DraftDto } from '../api';
 import type { Session } from '../App';
@@ -67,7 +68,7 @@ function DraftList() {
             <h2>{d.definition.title}</h2>
             <p>
               {d.definition.placements.length} объектов ·{' '}
-              {d.definition.encounters.reduce((n, e) => n + e.count, 0)} врагов
+              {d.definition.encounters.reduce((n, e) => n + encounterCount(e), 0)} врагов
             </p>
             <small>
               {d.publishedRevision

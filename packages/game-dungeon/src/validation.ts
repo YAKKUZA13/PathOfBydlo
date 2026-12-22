@@ -2,6 +2,10 @@ import { templateForDungeon } from '@arpg/game-domain';
 import {
   circleOverlapsObstacle,
   DAMAGE_TYPES,
+  encounterBatches,
+  encounterCount,
+  MAX_REINFORCEMENTS,
+  MAX_REINFORCEMENT_DELAY,
   hashData,
   NavGrid,
   PLAYER_RADIUS,
@@ -154,18 +158,20 @@ export function assessDifficulty(
     placementCost += prefab?.budgetCost ?? 0;
   }
   for (const encounter of definition.encounters) {
-    const mob = catalog.mobs[encounter.mobId];
-    if (!mob) continue;
-    mobs += encounter.count;
-    if (template?.exploration?.optionalSpawnZoneIds.includes(encounter.spawnZoneId)) continue;
-    const override = definition.combat?.enemyOverrides[encounter.mobId];
-    const health = encounter.healthMultiplier ?? override?.healthMultiplier ?? 1;
-    mobHp +=
-      mob.stats.maxHp *
-      health *
-      encounter.count *
-      (encounter.damageMultiplier ?? override?.damageMultiplier ?? 1) *
-      (encounter.speedMultiplier ?? override?.speedMultiplier ?? 1);
+    for (const batch of encounterBatches(encounter)) {
+      const mob = catalog.mobs[batch.mobId];
+      if (!mob?.stats) continue;
+      mobs += batch.count;
+      if (template?.exploration?.optionalSpawnZoneIds.includes(encounter.spawnZoneId)) continue;
+      const override = definition.combat?.enemyOverrides[batch.mobId];
+      const health = encounter.healthMultiplier ?? override?.healthMultiplier ?? 1;
+      mobHp +=
+        mob.stats.maxHp *
+        health *
+        batch.count *
+        (encounter.damageMultiplier ?? override?.damageMultiplier ?? 1) *
+        (encounter.speedMultiplier ?? override?.speedMultiplier ?? 1);
+    }
   }
   const archetype = catalog.bosses[definition.boss.archetypeId];
   let bossHp = 0;
@@ -454,9 +460,23 @@ export function validateDungeon(
       );
     }
     encounterIds.add(encounter.id);
-    const mob = catalog.mobs[encounter.mobId];
-    if (!mob) {
-      diags.error('MOB_UNKNOWN', `${base}/mobId`, `Unknown mob '${encounter.mobId}'.`);
+    const count = encounterCount(encounter);
+    let areaUsed = 0;
+    if ((encounter.reinforcements?.length ?? 0) > MAX_REINFORCEMENTS)
+      diags.error('BATCH_CAP', base + '/reinforcements', 'Too many reinforcements.');
+    for (const [index, batch] of encounterBatches(encounter).entries()) {
+      const path = index === 0 ? base : base + '/reinforcements/' + (index - 1);
+      const mob = catalog.mobs[batch.mobId];
+      if (!mob?.stats) diags.error('MOB_UNKNOWN', path + '/mobId', `Unknown mob '${batch.mobId}'.`);
+      else areaUsed += batch.count * Math.PI * mob.radius * mob.radius;
+      if (!Number.isInteger(batch.count) || batch.count < 1 || batch.count > 25)
+        diags.error('BATCH_COUNT', path + '/count', 'Invalid mob count.');
+      if (
+        !Number.isInteger(batch.delayTicks) ||
+        batch.delayTicks < 0 ||
+        batch.delayTicks > MAX_REINFORCEMENT_DELAY
+      )
+        diags.error('BATCH_DELAY', path + '/delayTicks', 'Invalid reinforcement delay.');
     }
     const zone = template.spawnZones.find((z) => z.id === encounter.spawnZoneId);
     if (!zone) {
@@ -465,26 +485,26 @@ export function validateDungeon(
         `${base}/spawnZoneId`,
         `Unknown spawn zone '${encounter.spawnZoneId}' for template '${template.id}'.`,
       );
-    } else if (mob) {
+    } else {
       const area = Math.PI * zone.radius * zone.radius;
-      const mobArea = Math.PI * mob.radius * mob.radius;
-      if (encounter.count * mobArea > area * 0.75) {
+
+      if (areaUsed > area * 0.75) {
         diags.warning(
           'SPAWN_ZONE_TIGHT',
           `${base}/count`,
-          `Encounter '${encounter.id}' may not fit ${encounter.count} mobs in '${zone.id}'.`,
+          `Encounter '${encounter.id}' may not fit ${count} mobs in '${zone.id}'.`,
           'Lower the count or use a larger zone.',
         );
       }
     }
-    if (encounter.count > template.maxAliveMobs) {
+    if (count > template.maxAliveMobs) {
       diags.error(
         'ENCOUNTER_ALIVE_CAP',
         `${base}/count`,
         `Encounter '${encounter.id}' exceeds the alive mob cap ${template.maxAliveMobs}.`,
       );
     }
-    totalMobs += encounter.count;
+    totalMobs += count;
   }
   if (totalMobs > template.maxMobs) {
     diags.error(
@@ -505,7 +525,7 @@ export function validateDungeon(
     diags.warning('NO_ENCOUNTERS', ptr('encounters'), 'Map has no regular encounters.');
   }
 
-  const usedMobs = new Set(definition.encounters.map((e) => e.mobId));
+  const usedMobs = new Set(definition.encounters.flatMap(encounterBatches).map((e) => e.mobId));
   for (const [mobId, override] of Object.entries(definition.combat?.enemyOverrides ?? {})) {
     if (!catalog.mobs[mobId]) {
       diags.error(
@@ -804,7 +824,7 @@ export function validateDungeon(
     const positions = placeResidents(definition, catalog, template.spawnZones, intactObstacles);
     for (const [index, encounter] of definition.encounters.entries()) {
       const points = positions.get(encounter.id);
-      if (points && (points.length !== encounter.count || !points.every(reachable)))
+      if (points && (points.length !== encounterCount(encounter) || !points.every(reachable)))
         diags.error(
           'RESIDENT_SPAWN_BLOCKED',
           ptr('encounters', index),
@@ -896,14 +916,16 @@ export function validateDungeon(
 
   let totalHp = 0;
   for (const encounter of definition.encounters) {
-    const mob = catalog.mobs[encounter.mobId];
-    if (mob)
-      totalHp +=
-        mob.stats.maxHp *
-        (encounter.healthMultiplier ??
-          definition.combat?.enemyOverrides[encounter.mobId]?.healthMultiplier ??
-          1) *
-        encounter.count;
+    for (const batch of encounterBatches(encounter)) {
+      const mob = catalog.mobs[batch.mobId];
+      if (mob?.stats)
+        totalHp +=
+          mob.stats.maxHp *
+          (encounter.healthMultiplier ??
+            definition.combat?.enemyOverrides[batch.mobId]?.healthMultiplier ??
+            1) *
+          batch.count;
+    }
   }
   if (archetype) totalHp += archetype.stats.maxHp * (definition.boss.healthMultiplier ?? 1);
   if (totalHp > HARD_HP_BUDGET) {

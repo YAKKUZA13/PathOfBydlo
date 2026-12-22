@@ -17,7 +17,15 @@ export interface PlacementV1 {
   readonly rotationY: 0 | 90 | 180 | 270;
 }
 
+export interface EncounterBatch {
+  readonly mobId: string;
+  readonly count: number;
+  /** Offset from encounter activation. Zero joins the opening group. */
+  readonly delayTicks: number;
+}
+
 export interface EncounterDefinitionV1 {
+  readonly reinforcements?: readonly EncounterBatch[];
   readonly id: string;
   readonly mobId: string;
   readonly count: number;
@@ -147,17 +155,23 @@ export interface CompiledObstacle {
   };
 }
 
-export interface CompiledEncounter {
+export interface CompiledMobTuning {
   readonly damageType?: DamageType;
-  readonly encounterId: string;
-  readonly mobId: string;
-  readonly count: number;
-  readonly spawnZoneId: string;
-  readonly spawnZone: { readonly x: number; readonly z: number; readonly radius: number };
   readonly healthMultiplier: number;
   readonly damageMultiplier: number;
   readonly speedMultiplier: number;
   readonly resistanceDelta: Partial<Record<DamageType, number>>;
+}
+
+export interface CompiledEncounter extends CompiledMobTuning {
+  /** Includes the opening batch, ordered by arrival. Absent on legacy maps. */
+  readonly batches?: readonly (EncounterBatch & CompiledMobTuning)[];
+  readonly encounterId: string;
+  readonly mobId: string;
+  /** Total across all batches, including delayed arrivals. */
+  readonly count: number;
+  readonly spawnZoneId: string;
+  readonly spawnZone: { readonly x: number; readonly z: number; readonly radius: number };
   readonly initialPositions?: readonly Vec2[];
   readonly optional?: boolean;
 }

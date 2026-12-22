@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   hashData,
+  encounterCount,
   PLAYER_RADIUS,
   templateForDungeon,
   type DungeonDefinitionV1,
@@ -344,7 +345,7 @@ export function DraftEditor({ session, draftId }: { session: Session; draftId: s
 
   const blockers = validation.diagnostics.filter((item) => item.severity === 'error');
   const warnings = validation.diagnostics.filter((item) => item.severity === 'warning');
-  const mobs = definition.encounters.reduce((sum, encounter) => sum + encounter.count, 0);
+  const mobs = definition.encounters.reduce((sum, encounter) => sum + encounterCount(encounter), 0);
   const combat = definition.combat ?? {
     schemaVersion: 1,
     combatRulesetVersion: CATALOG.combatRulesetVersion,

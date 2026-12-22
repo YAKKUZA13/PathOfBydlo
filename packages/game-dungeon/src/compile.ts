@@ -1,6 +1,8 @@
-import { templateForDungeon } from '@arpg/game-domain';
 import {
   ATTEMPTS_PER_RUN,
+  encounterCount,
+  encounterBatches,
+  templateForDungeon,
   type CompiledBoss,
   type CompiledDungeon,
   type CompiledEncounter,
@@ -108,24 +110,35 @@ export function compileDungeon(
     : undefined;
 
   const encounters: CompiledEncounter[] = definition.encounters.map((encounter) => {
-    const mob = catalog.mobs[encounter.mobId]!;
     const zone = template.spawnZones.find((z) => z.id === encounter.spawnZoneId)!;
-    const override = definition.combat?.enemyOverrides[encounter.mobId];
+    const tuning = (mobId: string) => {
+      const override = definition.combat?.enemyOverrides[mobId];
+      return {
+        damageType: override?.damageType,
+        healthMultiplier: encounter.healthMultiplier ?? override?.healthMultiplier ?? 1,
+        damageMultiplier: encounter.damageMultiplier ?? override?.damageMultiplier ?? 1,
+        speedMultiplier: encounter.speedMultiplier ?? override?.speedMultiplier ?? 1,
+        resistanceDelta: override?.resistanceDelta ?? {},
+      };
+    };
     return {
       encounterId: encounter.id,
       mobId: encounter.mobId,
-      damageType: override?.damageType,
-      count: encounter.count,
+      ...tuning(encounter.mobId),
+      count: encounterCount(encounter),
+      ...(encounter.reinforcements?.length
+        ? {
+            batches: encounterBatches(encounter)
+              .sort((a, b) => a.delayTicks - b.delayTicks)
+              .map((b) => ({ ...b, ...tuning(b.mobId) })),
+          }
+        : {}),
       spawnZoneId: encounter.spawnZoneId,
       spawnZone: { x: zone.x, z: zone.z, radius: zone.radius },
       ...(exploration && {
         initialPositions: residentPositions!.get(encounter.id)!,
         optional: exploration.optionalSpawnZoneIds.includes(zone.id),
       }),
-      healthMultiplier: encounter.healthMultiplier ?? override?.healthMultiplier ?? 1,
-      damageMultiplier: encounter.damageMultiplier ?? override?.damageMultiplier ?? 1,
-      speedMultiplier: encounter.speedMultiplier ?? override?.speedMultiplier ?? 1,
-      resistanceDelta: override?.resistanceDelta ?? {},
     };
   });
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DAMAGE_TYPES } from '@arpg/game-domain';
+import { DAMAGE_TYPES, MAX_REINFORCEMENTS, MAX_REINFORCEMENT_DELAY } from '@arpg/game-domain';
 
 /** Zod v4 strict schema for DungeonDefinitionV1 (SPEC §5.1). */
 const slug = z
@@ -29,6 +29,16 @@ export const placementSchema = z.strictObject({
 
 export const encounterSchema = z.strictObject({
   id: slug,
+  reinforcements: z
+    .array(
+      z.strictObject({
+        mobId: slug,
+        count: z.number().int().min(1).max(25),
+        delayTicks: z.number().int().min(0).max(MAX_REINFORCEMENT_DELAY),
+      }),
+    )
+    .max(MAX_REINFORCEMENTS)
+    .optional(),
   mobId: slug,
   count: z.number().int().min(1).max(25),
   spawnZoneId: slug,
