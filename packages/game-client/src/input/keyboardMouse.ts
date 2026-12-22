@@ -28,6 +28,7 @@ export class KeyboardMouseInput implements InputSource {
   private readonly bindings: KeyBindings;
   private basicHoldTick = 0;
   private pendingBasic = false;
+  private pendingHeal = false;
   private pendingDodge: Vec2 | null = null;
   private disposed = false;
   reset(): void {
@@ -35,6 +36,7 @@ export class KeyboardMouseInput implements InputSource {
     this.mouse.left = false;
     this.mouse.right = false;
     this.pendingBasic = false;
+    this.pendingHeal = false;
     this.pendingDodge = null;
     this.sprint = false;
     this.guard = false;
@@ -58,6 +60,7 @@ export class KeyboardMouseInput implements InputSource {
           if (event.code === this.bindings[key]) options.onPress(key === 'heal' ? 'use-heal' : key);
         }
       }
+      if (event.code === this.bindings.heal) this.pendingHeal = true;
       this.pressed.add(event.code);
       if (event.code === this.bindings.dodge) this.pendingDodge = this.movementIntent();
       if (event.code === this.bindings.pause) options.onPause?.();
@@ -200,7 +203,10 @@ export class KeyboardMouseInput implements InputSource {
       this.pendingDodge = null;
     }
     if (consume(b.parry)) commands.push({ kind: 'parry', tick, actorId });
-    if (consume(b.heal)) commands.push({ kind: 'use-heal', tick, actorId });
+    if (this.pendingHeal) {
+      this.pendingHeal = false;
+      commands.push({ kind: 'use-heal', tick, actorId });
+    }
 
     return commands;
   }

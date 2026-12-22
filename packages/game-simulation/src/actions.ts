@@ -148,7 +148,8 @@ function resolveSkillForCommand(
         ? (world.catalog.skills[`druid.basic_${entity.form.kind}`] ?? build.basicSkill)
         : build.basicSkill;
     if (actionId === 'dodge') return world.catalog.skills['witch.dodge'] ?? null;
-    if (actionId === 'heal') return world.catalog.skills['witch.heal'] ?? null;
+    if (actionId === 'heal' || actionId === 'witch.heal')
+      return world.catalog.skills['witch.heal'] ?? null;
     return build.skills.find((s) => s.id === actionId) ?? null;
   }
   const info = getSkillFor(world, entity, actionId);
@@ -182,6 +183,13 @@ export function startAction(
   )
     return rejected(diagnostic, 'resource-type');
 
+  // A denied tonic must not replace a recovering attack.
+  if (skill.native === 'heal') {
+    if (world.ruleRuntime.healingCap === 0) return rejected(diagnostic, 'healing-disabled');
+    if (entity.healCharges <= 0) return rejected(diagnostic, 'no-charges');
+    if (entity.hp >= entity.maxHp) return rejected(diagnostic, 'full-health');
+  }
+
   if (skill.native === 'dodge') {
     return tryStartDodge(world, entity, { x: 0, z: 0 });
   }
@@ -195,10 +203,6 @@ export function startAction(
 
   if (entity.guard && skill.movement.speedMultiplier <= 0.3) return rejected(diagnostic, 'guard');
   if (world.tick < (entity.cooldowns.get(skill.id) ?? 0)) return rejected(diagnostic, 'cooldown');
-
-  if (skill.id === 'witch.heal' || skill.native === 'heal') {
-    if (entity.healCharges <= 0) return rejected(diagnostic, 'no-charges');
-  }
 
   const costMana = skill.cost.mana ?? 0;
   const costSecondary = skill.cost.secondary ?? 0;
@@ -221,9 +225,6 @@ export function startAction(
     committedSecondary = costSecondary;
     entity.mana = Math.max(0, entity.mana - costMana);
     entity.secondary = Math.max(0, entity.secondary - costSecondary);
-  }
-  if (skill.id === 'witch.heal' || skill.native === 'heal') {
-    entity.healCharges = Math.max(0, entity.healCharges - 1);
   }
 
   const action: ActiveActionState = {
@@ -368,6 +369,8 @@ export function advanceActions(world: SimWorld): void {
         action.committedMana = mana;
         action.committedSecondary = secondary;
       }
+      // A same-tick dodge may cancel the tonic before its effect is applied.
+      if (action.skill.native === 'heal') entity.healCharges -= 1;
       action.activated = true;
       entity.cooldowns.set(
         action.skillId,

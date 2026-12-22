@@ -92,6 +92,7 @@ export function Hud({
         ? 'Проверка карты'
         : 'Тренировка';
   const healCharges = p.healCharges ?? 0;
+  const healDisabled = healCharges <= 0 || p.hp >= p.maxHp || p.hp <= 0;
   const basicId = p.form ? `druid.basic_${p.form}` : build.basicSkillId;
   const basicName = combatSkillName(basicId, build.basicSkill.title);
   const objective =
@@ -124,7 +125,7 @@ export function Hud({
             ))}
         </div>
         {!touch && (
-          <button className="hud-heal" onClick={onHeal} disabled={!healCharges}>
+          <button className="hud-heal" onClick={onHeal} disabled={healDisabled}>
             <TouchIcon name="heal" />
             <span>
               Лечение <b>{healCharges}</b>
@@ -178,7 +179,7 @@ export function Hud({
               aria-label={`Лечение, зарядов ${healCharges}`}
               title="Лечение"
               onClick={onHeal}
-              disabled={!healCharges}
+              disabled={healDisabled}
             >
               <TouchIcon name="heal" />
               <b>{healCharges}</b>
