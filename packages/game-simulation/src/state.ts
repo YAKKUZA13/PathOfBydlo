@@ -52,6 +52,8 @@ export interface SimulationSetup {
   readonly skillBufferTicks?: 6 | 9 | 12;
   /** Offline timing trials only. Never accepted from input commands. */
   readonly volleyGapTicks?: number;
+  /** Local training scenario. Never populated by the run server. */
+  readonly finishAfterEncounters?: boolean;
 }
 
 export interface ActiveActionState {

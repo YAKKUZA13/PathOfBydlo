@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react';
-import { validateBuild, type PlayerBuildV1, type ResolvedBuild } from '@arpg/game-domain';
+import {
+  modifierTargets,
+  validateBuild,
+  type PlayerBuildV1,
+  type ResolvedBuild,
+} from '@arpg/game-domain';
 import { CATALOG } from '../../content';
 import { SkillArt, SigilArt } from './HeroArt';
 import { activeSkills, describeOp, getStats, nameOf, number, spentPoints } from './hero-model';
@@ -7,7 +12,8 @@ import { activeSkills, describeOp, getStats, nameOf, number, spentPoints } from 
 const effects: Record<string, string> = {
   'knight.cleave': 'Широкий взмах наносит раны и вызывает кровотечение.',
   'knight.verdict': 'Тяжёлый удар перед собой отбрасывает врагов и сбивает их стойку.',
-  'knight.whirl': 'Тратит 18 решимости, чтобы ударить всех врагов вокруг. Базовое попадание даёт 6 решимости.',
+  'knight.whirl':
+    'Тратит 18 решимости, чтобы ударить всех врагов вокруг. Базовое попадание даёт 6 решимости.',
   'witch.blood_sigil': 'Ставит кровавую печать на земле и отмечает врагов в области.',
   'witch.abyss_detonation': 'Бьёт по области. Поглощает кровавую метку для дополнительного урона.',
   'witch.summon_wisp': 'Призывает огонька, который атакует противников.',
@@ -20,7 +26,12 @@ const effects: Record<string, string> = {
 };
 const supports = Object.values(CATALOG.modifiers).filter((mod) => mod.kind === 'skill');
 const indices = [0, 1, 2] as const;
-const resourceNames = { essence: 'Эссенция', focus: 'Фокус', resolve: 'Решимость', primalCharge: 'Первобытный заряд' };
+const resourceNames = {
+  essence: 'Эссенция',
+  focus: 'Фокус',
+  resolve: 'Решимость',
+  primalCharge: 'Первобытный заряд',
+};
 
 export function HeroSkills({
   build,
@@ -43,6 +54,9 @@ export function HeroSkills({
   const resolvedSkill = getStats(candidate)?.skills[slot] ?? skill;
   const issue = validateBuild(CATALOG, candidate).find((d) => d.path === `/skillIds/${slot}`);
   const available = build.level * 2 - spentPoints(build);
+  const manaGain = stats?.basicSkill.effects.find(
+    (e) => e.kind === 'grantResource' && e.resource === 'mana',
+  );
   const isCurrent = occupied === slot;
 
   return (
@@ -73,17 +87,27 @@ export function HeroSkills({
         {stats && (
           <p className="hero-basic hero-muted">
             Базовая атака <strong>{nameOf(stats.basicSkillId, stats.basicSkill.title)}</strong>
+            {manaGain?.kind === 'grantResource' && (
+              <>
+                <br />
+                Бесплатная атака. Мана за попадание +{manaGain.amount}.
+              </>
+            )}
           </p>
         )}
         <details className="hero-supports">
           <summary>
             Модификаторы <span>{build.modifierIds.length} / 3</span>
           </summary>
-          <p className="hero-muted">Действуют на набор навыков. Свободно очков: {available}.</p>
+          <p className="hero-muted">
+            Свободно очков {available}. Под каждым эффектом указаны подходящие навыки.
+          </p>
           {supports.map((mod) => {
+            const targets = modifierTargets(CATALOG, build, mod.id);
             const enabled = build.modifierIds.includes(mod.id);
             const blocked =
-              !enabled && (build.modifierIds.length >= 3 || mod.budgetCost > available);
+              !enabled &&
+              (!targets.length || build.modifierIds.length >= 3 || mod.budgetCost > available);
             return (
               <button
                 key={mod.id}
@@ -104,6 +128,11 @@ export function HeroSkills({
                     {mod.ops.length
                       ? mod.ops.map(describeOp).join(' · ')
                       : 'Преобразует классовый ресурс'}
+                  </small>
+                  <small>
+                    {targets.length
+                      ? targets.map((s) => nameOf(s.id, s.title)).join(' · ')
+                      : 'Нет подходящих навыков в наборе'}
                   </small>
                 </span>
                 <span>{mod.budgetCost} очк.</span>

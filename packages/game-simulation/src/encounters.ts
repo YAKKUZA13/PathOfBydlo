@@ -194,6 +194,7 @@ export function updateEncounters(world: SimWorld): void {
   }
 
   if (!exploration) finishClearedGroups(world);
+  if (world.setup.finishAfterEncounters && requiredGroupsCleared(world)) completeRun(world);
 }
 
 function startNextWave(world: SimWorld, player: EntityState): void {

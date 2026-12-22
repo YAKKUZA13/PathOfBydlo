@@ -22,3 +22,4 @@ export { CAMPAIGN_DUNGEONS } from './campaign-dungeons';
 export * from './catalog';
 export * from './items';
 export { CHARACTER_RECIPES } from './character-recipes';
+export * from './training';

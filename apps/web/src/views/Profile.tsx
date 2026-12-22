@@ -133,7 +133,7 @@ function HeroPage({ session }: { session: Session }) {
         previous[build.classId] === build ? { ...previous, [build.classId]: undefined } : previous,
       );
       setNotice(
-        `Набор «${classes[build.classId] ?? build.classId}» сохранён для следующего рейтингового забега.`,
+        `Набор «${classes[build.classId] ?? build.classId}» сохранён для забегов и тренировки.`,
       );
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));

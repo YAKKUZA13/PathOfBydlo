@@ -1,4 +1,5 @@
 import { collectFeedback, type Feedback } from '../combatFeedback';
+import { isTrainingTarget, trainingDungeon } from '@arpg/game-content';
 import { CombatTrace } from '../combat-trace';
 import { useEffect, useRef, useState } from 'react';
 import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/game-dungeon';
@@ -33,7 +34,7 @@ import { TouchControls } from '../components/TouchControls';
 import { ExpeditionMap } from '../components/ExpeditionMap';
 import { playCombatAudio } from '../combatAudio';
 import { readPreferences } from './Settings';
-import { atlasLink, loginLink } from '../dungeonLinks';
+import { atlasLink, dungeonLink, loginLink } from '../dungeonLinks';
 import { createLocalSimulation } from '../local-simulation';
 import './Play.css';
 export type PlayMode = 'sandbox' | 'ranked' | 'playtest';
@@ -74,6 +75,11 @@ export function PlayView({
   expeditionSeed?: number;
   expeditionTheme?: ExpeditionTheme;
 }) {
+  const [query] = useState(() => new URLSearchParams(location.hash.split('?')[1]));
+  const practice = mode === 'sandbox' && expeditionSeed === undefined;
+  const savedTraining = practice && query.get('build') === 'saved';
+  const target = practice ? query.get('target') : null;
+  const training = isTrainingTarget(target) ? target : null;
   const debugEnabled = useRef(false);
   const [bindings] = useState(readBindings);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -123,10 +129,11 @@ export function PlayView({
       lastHud = 0,
       latest: Readonly<FrameSnapshot> | null = null,
       lastBanner = 0;
-    const playQuery = new URLSearchParams(location.hash.split('?')[1]);
-    const trace = import.meta.env.DEV && playQuery.get('combatTrace') === '1'
-      ? new CombatTrace(undefined, playQuery.get('traceHz') === '30' ? 30 : 60)
-      : undefined;
+    const playQuery = query;
+    const trace =
+      import.meta.env.DEV && playQuery.get('combatTrace') === '1'
+        ? new CombatTrace(undefined, playQuery.get('traceHz') === '30' ? 30 : 60)
+        : undefined;
     let payload: PlaytestPayload | undefined;
     const prefs = readPreferences();
     feedback.current = [];
@@ -182,7 +189,8 @@ export function PlayView({
       latest = s;
       renderer?.pushSnapshot(s);
       renderer?.applyEvents(events);
-      if (events.length || feedback.current.length) feedback.current = collectFeedback(feedback.current, events, s.tick);
+      if (events.length || feedback.current.length)
+        feedback.current = collectFeedback(feedback.current, events, s.tick);
       observe(events);
       if (performance.now() - lastHud > 80) {
         setSnapshot(s as FrameSnapshot);
@@ -232,7 +240,7 @@ export function PlayView({
     window.addEventListener('keydown', enableSound);
     void (async () => {
       try {
-        if (mode !== 'sandbox' && !session) {
+        if ((mode !== 'sandbox' || savedTraining) && !session) {
           location.hash = loginLink(location.hash);
           return;
         }
@@ -244,6 +252,8 @@ export function PlayView({
           const generated = generateExpedition(expeditionSeed, catalog, expeditionTheme);
           catalog = generated.catalog;
           compiled = generated.dungeon;
+        } else if (training) {
+          definition = trainingDungeon(training);
         } else if (mode === 'playtest') {
           const raw = sessionStorage.getItem('arpg.playtest');
           if (!raw) throw new Error('Сначала откройте проверку карты из редактора.');
@@ -268,7 +278,9 @@ export function PlayView({
         activeSkills = catalog.skills;
         setDungeon(compiled);
         const saved = session ? await api.hero() : null;
-        const candidate = mode === 'ranked' ? saved?.builds[classId] : null;
+        const candidate = mode === 'ranked' || savedTraining ? saved?.builds[classId] : null;
+        if (savedTraining && !candidate)
+          throw new Error('Сохранённый набор этого класса не найден.');
         const resolved = resolveBuild(
           catalog,
           started?.build ?? candidate ?? defaultBuildFor(catalog, classId),
@@ -280,7 +292,9 @@ export function PlayView({
         }
         if (!canvas.current) throw new Error('Не удалось открыть игровой экран.');
         const simMode = playQuery.get('sim');
-        const sandboxWorker = mode === 'sandbox' && typeof Worker === 'function' &&
+        const sandboxWorker =
+          mode === 'sandbox' &&
+          typeof Worker === 'function' &&
           (simMode === 'worker' || (!import.meta.env.DEV && simMode !== 'main'));
         const typedGeometry = sandboxWorker && playQuery.get('architectureGeometry') === 'typed';
         renderer = GameRenderer.create({
@@ -293,22 +307,26 @@ export function PlayView({
           reducedMotion: prefs.reducedMotion,
           cosmeticId: saved?.equippedCosmetic,
           basicSkillId: resolved.basicSkillId,
-          characterBounds: sandboxWorker && playQuery.get('bounds') === 'affine' ? 'affine' : undefined,
+          characterBounds:
+            sandboxWorker && playQuery.get('bounds') === 'affine' ? 'affine' : undefined,
           reuseAnimationPose: sandboxWorker && playQuery.get('animationPose') === 'borrowed',
           reuseShaderDefines: sandboxWorker && playQuery.get('shaderDefines') === 'reuse',
           architectureGeometry: typedGeometry ? 'typed' : undefined,
-          pavingResidency: typedGeometry && playQuery.get('pavingResidency') === 'paged'
-            ? DEFAULT_PAVING_RESIDENCY : undefined,
-          assetPreparation: playQuery.get('asset-policy') === 'hybrid'
-            ? { playerCharacterId: catalog.classes[resolved.classId]?.characterId ?? 'witch' }
-            : undefined,
+          pavingResidency:
+            typedGeometry && playQuery.get('pavingResidency') === 'paged'
+              ? DEFAULT_PAVING_RESIDENCY
+              : undefined,
+          assetPreparation:
+            playQuery.get('asset-policy') === 'hybrid'
+              ? { playerCharacterId: catalog.classes[resolved.classId]?.characterId ?? 'witch' }
+              : undefined,
         });
         rendererRef.current = renderer;
         const keyboard = new KeyboardMouseInput({
           canvas: canvas.current,
           toWorld: (x, y) => renderer?.screenToWorld(x, y) ?? null,
           bindings,
-          onPress: trace ? key => trace.press(key) : undefined,
+          onPress: trace ? (key) => trace.press(key) : undefined,
           isBlocked: () => pause.current,
           onPause: togglePause,
           onDebug: () => {
@@ -322,17 +340,20 @@ export function PlayView({
         const pad = new GamepadInput({ onPause: togglePause });
         touch.current = new TouchInput();
         input = new CompositeInput([keyboard, pad, touch.current]);
-        const skillIds = resolved.skills.map(skill => skill.id);
+        const skillIds = resolved.skills.map((skill) => skill.id);
         const sampleCommands = (tick: number) => {
           const raw = input!.sample(tick, 'player');
           // A gamepad pause can fire synchronously during sample().
           if (pause.current) return [];
           const commands = resolveSkillSlots(raw, skillIds);
           trace?.sample(commands, raw);
-          if (tutorialStep.current === 0 && commands.some(c => c.kind === 'move' && Math.hypot(c.dir.x, c.dir.z) > .2)) {
+          if (
+            tutorialStep.current === 0 &&
+            commands.some((c) => c.kind === 'move' && Math.hypot(c.dir.x, c.dir.z) > 0.2)
+          ) {
             tutorialStep.current = 1;
             setTutorial(1);
-          } else if (tutorialStep.current === 1 && commands.some(c => c.kind === 'aim')) {
+          } else if (tutorialStep.current === 1 && commands.some((c) => c.kind === 'aim')) {
             tutorialStep.current = 2;
             setTutorial(2);
           }
@@ -353,6 +374,7 @@ export function PlayView({
           const setup: SimulationSetup = {
             runId: `sandbox-${Date.now()}`,
             seed: expeditionSeed ?? 42,
+            finishAfterEncounters: !!training,
             catalog:
               catalog.dodgeTravelProfile === 'roll'
                 ? catalog
@@ -363,18 +385,28 @@ export function PlayView({
           };
           if (sandboxWorker) {
             try {
-              const session = createLocalSimulation(setup, frame => {
-                if (cancelled || done.current) return;
-                if (frame.snapshot.tick !== latest?.tick || frame.events.length) update(frame.snapshot, frame.events);
-                if (frame.snapshot.outcome) {
-                  done.current = true;
-                  if (frame.result) setResult({ ...frame.result, rewards: [] });
-                  setSnapshot(frame.snapshot);
-                }
-              }, error => {
-                if (!cancelled) { done.current = true; setError(error.message); }
-              }, undefined, playQuery.get('snapshotTransport') === 'transfer' ? 'transfer' : 'clone',
-              playQuery.get('snapshotDecode') === 'share-unchanged' ? 'share-unchanged' : 'fresh');
+              const session = createLocalSimulation(
+                setup,
+                (frame) => {
+                  if (cancelled || done.current) return;
+                  if (frame.snapshot.tick !== latest?.tick || frame.events.length)
+                    update(frame.snapshot, frame.events);
+                  if (frame.snapshot.outcome) {
+                    done.current = true;
+                    if (frame.result) setResult({ ...frame.result, rewards: [] });
+                    setSnapshot(frame.snapshot);
+                  }
+                },
+                (error) => {
+                  if (!cancelled) {
+                    done.current = true;
+                    setError(error.message);
+                  }
+                },
+                undefined,
+                playQuery.get('snapshotTransport') === 'transfer' ? 'transfer' : 'clone',
+                playQuery.get('snapshotDecode') === 'share-unchanged' ? 'share-unchanged' : 'fresh',
+              );
               local = session;
               latest = (await session.initial).snapshot;
               session.setPaused(pause.current);
@@ -386,7 +418,10 @@ export function PlayView({
               local?.dispose();
               local = null;
               if (cancelled) return;
-              console.warn('Using main-thread simulation after worker initialization failed', error);
+              console.warn(
+                'Using main-thread simulation after worker initialization failed',
+                error,
+              );
             }
           }
           if (!local) {
@@ -405,9 +440,9 @@ export function PlayView({
           latest = started.snapshot;
           remote = new RemoteInput(serverTick, {
             trace,
-            step: batch => api.stepRun(runId!, batch),
+            step: (batch) => api.stepRun(runId!, batch),
             status: () => api.runStatus(runId!),
-            apply: r => {
+            apply: (r) => {
               serverTick = r.serverTick;
               update(r.snapshot, r.events);
               if (r.finished) {
@@ -417,7 +452,7 @@ export function PlayView({
                 setResult(r.result ?? null);
               }
             },
-            fail: e => setError(e instanceof Error ? e.message : String(e)),
+            fail: (e) => setError(e instanceof Error ? e.message : String(e)),
           });
         }
         if (cancelled) {
@@ -548,6 +583,9 @@ export function PlayView({
     retry,
     expeditionSeed,
     expeditionTheme,
+    training,
+    savedTraining,
+    query,
     bindings,
   ]);
   const leave =
@@ -564,7 +602,9 @@ export function PlayView({
               return '#/editor';
             }
           })()
-        : atlasLink(dungeonId);
+        : training || savedTraining
+          ? dungeonLink(dungeonId, revision)
+          : atlasLink(dungeonId);
   if (error)
     return (
       <section className="empty-state">
@@ -603,7 +643,9 @@ export function PlayView({
               ? 'Экспедиции'
               : mode === 'playtest'
                 ? 'Редактор'
-                : 'Атлас'}
+                : training || savedTraining
+                  ? 'Карта'
+                  : 'Атлас'}
           </a>
         )}
         {!snapshot && <div className="play-loading">Загрузка подземелья…</div>}
@@ -658,11 +700,30 @@ export function PlayView({
         )}
         {result && (
           <div className="game-dialog">
-            <h1>{result.outcome === 'victory' ? 'Подземелье пройдено' : 'Попытки закончились'}</h1>
+            <h1>
+              {result.outcome === 'victory'
+                ? training
+                  ? 'Цель побеждена'
+                  : 'Подземелье пройдено'
+                : 'Попытки закончились'}
+            </h1>
+            {practice && (
+              <p>
+                {savedTraining ? 'Мой герой' : 'Тестовый набор'} ·{' '}
+                {(result.durationTicks / SIM_HZ).toFixed(2)} с · начато базовых атак{' '}
+                {result.telemetry.basicUsage} · применений навыков{' '}
+                {build?.skills.reduce((n, s) => n + (result.telemetry.skillUsage[s.id] ?? 0), 0)} ·
+                без наград
+              </p>
+            )}
             <p>
-              {Math.floor(result.durationTicks / 3600)} мин{' '}
-              {Math.floor(result.durationTicks / 60) % 60} с · потеряно попыток:{' '}
-              {result.attemptsUsed}
+              {!practice && (
+                <>
+                  {Math.floor(result.durationTicks / 3600)} мин{' '}
+                  {Math.floor(result.durationTicks / 60) % 60} с ·{' '}
+                </>
+              )}
+              Потеряно попыток {result.attemptsUsed}
             </p>
             {result.rewards.map((r) => (
               <p key={r.rewardId}>Награда: {r.title}</p>
@@ -677,7 +738,9 @@ export function PlayView({
                 ? 'Новая экспедиция'
                 : mode === 'playtest'
                   ? 'Вернуться в редактор'
-                  : 'Вернуться в атлас'}
+                  : training || savedTraining
+                    ? 'Вернуться к карте'
+                    : 'Вернуться в атлас'}
             </a>
             <button onClick={() => setRetry((v) => v + 1)}>Пройти ещё раз</button>
           </div>

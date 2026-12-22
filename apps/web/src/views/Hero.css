@@ -631,7 +631,15 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
   font-size: 11px;
 }
 
+.hero-supports button:disabled {
+  opacity: 1;
+  background: transparent;
+  border-style: dashed;
+  color: var(--hero-muted);
+}
 .hero-supports button small {
+  font-size: 12px;
+  line-height: 1.4;
   display: block;
   color: var(--hero-muted);
 }

@@ -6,6 +6,7 @@ import {
   applyOpsToStats,
   emptyAccumulator,
   resolveSkill,
+  supportsSkill,
   statTotal,
   type SkillModifier,
 } from './modifiers';
@@ -260,6 +261,36 @@ export function validateBuild(catalog: ContentCatalog, build: PlayerBuildV1): Bu
   return diagnostics;
 }
 
+/** Preview on the actual weapon and three equipped slots, even before spending points. */
+export function modifierTargets(catalog: ContentCatalog, build: PlayerBuildV1, id: string) {
+  const mod = catalog.modifiers[id],
+    cls = catalog.classes[build.classId];
+  if (!mod || !cls) return [];
+  const basic = basicIdFor(catalog, build);
+  return [basic, ...build.skillIds].flatMap((skillId) => {
+    const skill = catalog.skills[skillId];
+    if (!skill) return [];
+    if (id === 'mod.resource.confluence') {
+      const converts =
+        build.passiveIds.includes('w.cross1') || build.equipmentIds?.includes('charm.focus');
+      return !converts &&
+        (skill.cost.secondary ?? 0) > 0 &&
+        skill.secondaryResource &&
+        skill.secondaryResource !== cls.secondaryResource
+        ? [skill]
+        : [];
+    }
+    return supportsSkill(skill, mod) ? [skill] : [];
+  });
+}
+
+function basicIdFor(catalog: ContentCatalog, build: PlayerBuildV1) {
+  return (
+    build.equipmentIds?.map((id) => catalog.items?.[id]?.basicSkillId).find(Boolean) ??
+    catalog.classes[build.classId]!.basicSkillId
+  );
+}
+
 export function resolveBuild(catalog: ContentCatalog, build: PlayerBuildV1): ResolvedBuild {
   const errors = validateBuild(catalog, build).filter((d) => d.severity === 'error');
   if (errors.length) throw new Error(errors.map((d) => d.code + ': ' + d.message).join('; '));
@@ -322,9 +353,7 @@ export function resolveBuild(catalog: ContentCatalog, build: PlayerBuildV1): Res
     skills.push(resolved.skill);
     skillDamageMultipliers[id] = resolved.damageMultiplier;
   }
-  const basicId =
-    (build.equipmentIds ?? []).map((id) => catalog.items?.[id]?.basicSkillId).find(Boolean) ??
-    cls.basicSkillId;
+  const basicId = basicIdFor(catalog, build);
   const basicBase = catalog.skills[basicId];
   if (!basicBase) throw new Error(`Unknown basic skill '${cls.basicSkillId}'`);
   const basicResolved = resolveSkill(basicBase, skillModifiers);

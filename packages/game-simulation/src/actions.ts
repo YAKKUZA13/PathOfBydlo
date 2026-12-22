@@ -296,7 +296,7 @@ export function startAction(
     increasedPct: entity.kind === 'player' ? world.setup.build.damagePct : 0,
   });
   if (entity.kind === 'player') {
-    if (skill.id === world.setup.build.basicSkillId) world.telemetry.basicUsage += 1;
+    if (skill.slot === 'basic') world.telemetry.basicUsage += 1;
     else world.telemetry.skillUsage[skill.id] = (world.telemetry.skillUsage[skill.id] ?? 0) + 1;
   }
 

@@ -36,6 +36,18 @@ export interface SkillModifier {
   readonly ops: readonly ModifierOp[];
 }
 
+/** A support is atomic: its trade-off only applies with its benefit. */
+export function supportsSkill(base: SkillDefinitionV1, modifier: SkillModifier) {
+  if (modifier.id === 'mod.skill.split_bolt')
+    return (
+      base.hit?.hitShape.kind === 'projectileSphere' &&
+      (base.hit.volley?.count ?? 1) < MAX_EXTRA_PROJECTILES
+    );
+  if (modifier.id === 'mod.skill.focused_cast')
+    return base.slot === 'active' && !!base.hit?.damage.length;
+  return true;
+}
+
 /**
  * Bounded, deterministic skill resolution (COMBAT_SYSTEM §9.4/§9.5):
  * validate → base skill → modifiers in stable id order → immutable snapshot + hash.
@@ -45,7 +57,9 @@ export function resolveSkill(
   base: SkillDefinitionV1,
   modifiers: readonly SkillModifier[],
 ): ResolvedSkill {
-  const sorted = [...modifiers].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const sorted = modifiers
+    .filter((mod) => supportsSkill(base, mod))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   let cooldownTicks = base.cooldownTicks;
   let extraProjectiles = base.hit?.volley?.count ?? 1;
   let damageMultiplier = 1;

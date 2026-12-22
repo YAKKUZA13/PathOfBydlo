@@ -3,6 +3,7 @@ import type { DungeonDetailResponse } from '@arpg/game-protocol';
 import type { AuthorChain, HeroProgression } from '@arpg/game-domain';
 import { api } from '../api';
 import type { Session } from '../App';
+import { trainingTargets } from '@arpg/game-content';
 import { CATALOG } from '../content';
 import { classes } from '../components/hero/hero-model';
 import { difficultyLabel } from './Atlas';
@@ -20,6 +21,7 @@ export function DungeonView({
   const [detail, setDetail] = useState<DungeonDetailResponse | null>(null),
     [hero, setHero] = useState<HeroProgression | null>(null),
     [chains, setChains] = useState<AuthorChain[]>([]),
+    [practice, setPractice] = useState(''),
     [classId, setClass] = useState('witch'),
     [roster, setRoster] = useState(CATALOG.classes),
     [error, setError] = useState(''),
@@ -73,6 +75,9 @@ export function DungeonView({
         location.hash = `/editor/${draft.id}`;
       })
       .catch((e) => setError(String(e)));
+  const practiceLink =
+    playLink(dungeonId, 'sandbox', summary.revision, classId) +
+    (practice ? '&target=' + practice : '');
   const rankedLink = playLink(dungeonId, 'ranked', summary.revision, classId);
   return (
     <section className="dungeon-page">
@@ -133,14 +138,35 @@ export function DungeonView({
             <a className="button primary" href={session ? rankedLink : loginLink(rankedLink)}>
               {session ? 'Начать забег' : 'Войти для прохождения'}
             </a>
-            <a className="button" href={playLink(dungeonId, 'sandbox', summary.revision, classId)}>
-              Тренировка
-            </a>
           </div>
-          <p className="muted">
-            Забег использует сохранённый набор героя. Тренировка — тестовый набор без постоянных
-            наград.
-          </p>
+          <div className="dungeon-training">
+            <h3>Тренировка</h3>
+            <label>
+              Место боя
+              <select value={practice} onChange={(e) => setPractice(e.currentTarget.value)}>
+                <option value="">Эта карта целиком</option>
+                {Object.entries(trainingTargets).map(([id, entry]) => (
+                  <option key={id} value={id}>
+                    Полигон · {entry.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="button-row">
+              {hero?.builds[classId] && (
+                <a className="button" href={practiceLink + '&build=saved'}>
+                  Мой герой · ур. {hero.builds[classId]!.level}
+                </a>
+              )}
+              <a className="button" href={practiceLink}>
+                Тестовый набор · ур. 10
+              </a>
+            </div>
+            <p className="muted">
+              Тренировка не даёт опыта, ключей и наград. На полигоне сравните время зачистки базовой
+              атакой и со всеми навыками.
+            </p>
+          </div>
           <h3>Награды</h3>
           {summary.firstClearReward && <p>{firstClearName(summary)}</p>}
           <p>За прохождение начисляется опыт и выдаётся ключ к следующему шагу цепочки автора.</p>

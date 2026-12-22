@@ -74,6 +74,7 @@ function parseRoute(hash: string): Route {
     return {
       name: 'play',
       id: decodeURIComponent(segments[1]),
+      revision,
       mode: mode as PlayMode,
       classId: params.get('class') ?? 'witch',
     };
@@ -167,6 +168,7 @@ export function App() {
         )}
         {route.name === 'play' && (
           <PlayView
+            key={location.hash}
             session={session}
             dungeonId={route.id}
             mode={route.mode}
