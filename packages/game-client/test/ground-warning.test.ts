@@ -71,3 +71,29 @@ it('keeps edge countdowns readable without moving offscreen labels into view', (
   expect(clockOffset(2, 1, -5, 5)).toBe(0);
   expect(clockOffset(6.5, 1, -5, 5)).toBe(0);
 });
+
+it('brightens the miasma teeth before a pulse without shifting the damage rim', () => {
+  const engine = new NullEngine(),
+    scene = new Scene(engine);
+  try {
+    const ink = new StandardMaterial('ink', scene);
+    const pool = new GroundWarning('miasma', ink, Color3.Green(), true, () => 0, 'active');
+    const ordinary = new GroundWarning('ordinary', ink, Color3.Green(), true, () => 0);
+    const center = { x: 0, z: 0 };
+    pool.update(1, center, 3.15, 0.79);
+    ordinary.update(1, center, 3.15, 0.79);
+    expect(pool.mesh.getTotalVertices()).toBeGreaterThan(ordinary.mesh.getTotalVertices());
+    const before = Float32Array.from(pool.mesh.getVerticesData('position')!);
+    const orange = () =>
+      Array.from(pool.mesh.getVerticesData('color')!).filter(
+        (v, i) => i % 4 === 1 && Math.abs(v - 0.42) < 0.001,
+      ).length;
+    expect(orange()).toBe(24 * 4);
+    pool.update(2, center, 3.15, 0.8);
+    expect(orange()).toBe(0);
+    expect(Float32Array.from(pool.mesh.getVerticesData('position')!)).toEqual(before);
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});

@@ -937,7 +937,8 @@ export class GameRenderer {
         if (!this.zones.has(entity.id)) {
           const radius = entity.zone.radius;
           if (entity.faction === 'enemy' && entity.zone.danger) {
-            const warning = this.groundWarning('hazard:' + entity.id, entity.zone.damageType ?? 'chaos', true);
+            const warning = this.groundWarning('hazard:' + entity.id, entity.zone.damageType ?? 'chaos', true,
+              entity.archetypeId === 'bone-tyrant.skill.miasma' ? 'active' : false);
             this.hazards.set(entity.id, warning);
             this.zones.set(entity.id, warning.mesh);
             continue;
@@ -961,6 +962,7 @@ export class GameRenderer {
           if (!blood) disc.material = this.material(color, rooted ? 0.14 : 0.42, false);
           disc.isPickable = false;
           if (rooted) {
+            disc.alphaIndex = 0;
             this.roots.set(entity.id, { mesh: growRoots(disc, radius), start: snapshot.tick });
           }
           this.zones.set(entity.id, disc);
@@ -1307,17 +1309,19 @@ export class GameRenderer {
     return this.currentById.get(id);
   }
 
-  private groundWarning(name: string, type: DamageType, hostile: boolean): GroundWarning {
+  private groundWarning(name: string, type: DamageType, hostile: boolean,
+    miasma: false | 'windup' | 'active' = false): GroundWarning {
     const ink = this.material(Color3.White(), 0.999, true);
     ink.needDepthPrePass = false;
     return new GroundWarning(name, ink, DAMAGE_COLORS[type] ?? DAMAGE_COLORS.physical, hostile,
-      (x, z) => this.ground(x, z));
+      (x, z) => this.ground(x, z), miasma);
   }
 
   private spawnTelegraph(event: Extract<CombatEvent, { kind: 'TelegraphStarted' }>): void {
     this.removeTelegraph(event.actionInstanceId);
     const hostile = this.entityAt(event.sourceId)?.faction !== 'player' && event.sourceId !== 'player';
-    const warning = this.groundWarning('tele:' + event.actionInstanceId, event.colorKey, hostile);
+    const warning = this.groundWarning('tele:' + event.actionInstanceId, event.colorKey, hostile,
+      event.telegraphId === 'telegraph-miasma' && this.entityAt(event.sourceId)?.archetypeId === 'bone-tyrant' ? 'windup' : false);
     this.telegraphs.set(event.actionInstanceId, {
       event, warning, mesh: warning.mesh, endTick: event.endTick,
     });

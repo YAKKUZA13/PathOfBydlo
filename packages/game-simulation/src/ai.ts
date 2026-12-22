@@ -7,6 +7,7 @@
 import { getBoss, getPlayer, isAlive, type EntityState, type SimWorld } from './state';
 import { baseSpeedOf } from './movement';
 import { summarizeStatuses } from './status';
+import { MIASMA, SLAM, RUPTURE, tyrantPlacement } from './tyrant';
 import { startAction } from './actions';
 import { chooseSteeringDirection } from './world';
 import {
@@ -397,6 +398,11 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
   if (world.tick < boss.nextDecisionTick) return;
   boss.nextDecisionTick = world.tick + world.dungeon.boss.ai.decisionIntervalTicks;
 
+  const tyrantTrio =
+    entity.archetypeId === 'bone-tyrant' &&
+    [MIASMA, SLAM, RUPTURE].every((id) =>
+      world.dungeon.boss.abilities.some((a) => a.abilityId === id),
+    );
   // The first release of each move must finish as a solo demonstration,
   // even when a burst of player damage has skipped the first phase.
   const frostPair =
@@ -405,6 +411,7 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
   const introducing = frostPair && (!boss.shown.has(BEAM) || !boss.shown.has(FROST_FAN));
   const phaseKey = boss.phase === 1 ? 'phase1' : boss.phase === 2 ? 'phase2' : 'phase3';
   const weightTable = world.dungeon.boss.ai.phaseWeights[phaseKey];
+  let miasmaCenter: Vec2 | undefined;
   let shardExit: Vec2 | undefined;
   const candidates: { abilityId: string; skillId: string; weight: number; cooldown: number }[] = [];
   for (const ability of world.dungeon.boss.abilities) {
@@ -418,6 +425,11 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
       (ability.abilityId === BEAM || ability.abilityId === FROST_FAN)
     )
       continue;
+    if (ability.abilityId === MIASMA) {
+      if (tyrantTrio && boss.sequence.length) continue;
+      miasmaCenter = tyrantPlacement(world, entity, player)?.center;
+      if (!miasmaCenter) continue;
+    }
     if (ability.abilityId === BEAM) {
       const shape = world.catalog.skills[ability.skillId]?.hit?.hitShape;
       if (
@@ -482,6 +494,16 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
       break;
     }
   }
+  if (tyrantTrio) {
+    const pool = candidates.find((c) => c.abilityId === MIASMA);
+    const slam = candidates.find((c) => c.abilityId === SLAM);
+    const rupture = candidates.find((c) => c.abilityId === RUPTURE);
+    if (pool && boss.phase >= 2) selected = pool;
+    else if (boss.sequence[0] === MIASMA && boss.sequence.length === 1)
+      selected = (boss.phase === 3 ? rupture : slam) ?? selected;
+    else if (boss.phase === 1 && slam && !boss.shown.has(SLAM)) selected = slam;
+  }
+  if (selected.abilityId === MIASMA && miasmaCenter) setAimAt(entity, miasmaCenter);
   if (frostPair) {
     const beam = candidates.find((c) => c.abilityId === BEAM);
     const fan = candidates.find((c) => c.abilityId === FROST_FAN);

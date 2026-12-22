@@ -185,6 +185,14 @@ export function startAction(
   if (status.actionLocked) return rejected(diagnostic, 'status-lock');
   if (entity.hitReactionUntil > world.tick) return rejected(diagnostic, 'hit-reaction');
   let skill = resolveSkillForCommand(world, entity, actionId);
+  // The opening is chosen against the first warning, never against a moving pool.
+  if (skill?.id === 'bone-tyrant.skill.miasma' || skill?.id === 'bone-tyrant.skill.arc_slam')
+    skill = { ...skill, movement: { ...skill.movement, allowRetarget: false } };
+  if (skill?.id === 'bone-tyrant.skill.rupture' && skill.hit)
+    skill = {
+      ...skill,
+      hit: { ...skill.hit, avoidance: 'groundHazard', blockable: false, parryable: false },
+    };
   // Preserve the published skill and its recovery endpoint. This sector
   // locks on the first warning tick and resolves once at activation.
   if (entity.boss && skill?.id === 'frost-warden.skill.beam_sweep') {

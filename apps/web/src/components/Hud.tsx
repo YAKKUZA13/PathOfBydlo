@@ -317,6 +317,10 @@ export function Hud({
               snapshot.tick < boss.action.activeStartTick
                 ? 'Луч ×1 · '
                 : ''}
+              {boss.action?.actionId === 'bone-tyrant.skill.arc_slam' &&
+              snapshot.tick < boss.action.activeStartTick
+                ? 'Замах · '
+                : ''}
               Фаза {boss.boss?.phase ?? 1}
             </span>
           </header>

@@ -1,4 +1,5 @@
 import type { ProjectileWarning, Vec2 } from '@arpg/game-domain';
+import { Constants } from '@babylonjs/core/Engines/constants.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { SIM_HZ } from '@arpg/game-domain';
@@ -39,6 +40,7 @@ export class GroundWarning {
     color: Color3,
     private hostile: boolean,
     private ground: (x: number, z: number) => number,
+    private miasma: false | 'windup' | 'active' = false,
   ) {
     this.mesh = new Mesh(name, material.getScene());
     this.mesh.material = material;
@@ -60,8 +62,10 @@ export class GroundWarning {
     }
     const scene = this.mesh.getScene();
     const tenths = Math.ceil((remaining * 10) / SIM_HZ);
-    const key = walkOut ? -tenths : tenths;
-    const width = walkOut ? 356 : 144;
+    const pulse = this.miasma === 'active';
+    // Reserve half-integer keys for pulse labels in the shared clock cache.
+    const key = pulse ? -tenths - 0.5 : walkOut ? -tenths : tenths;
+    const width = pulse || walkOut ? 356 : 144;
     let label = labels.get(key);
     if (!label) {
       const texture = new DynamicTexture('warning-seconds', { width, height: 64 }, scene, true);
@@ -75,7 +79,9 @@ export class GroundWarning {
       ctx.fillStyle = '#fff9e6';
       ctx.font = 'bold 46px sans-serif';
       ctx.fillText(
-        (walkOut ? 'Выйти  ' : '') + (tenths / 10).toFixed(1).replace('.', ',') + ' с',
+        (pulse ? 'Импульс  ' : walkOut ? 'Выйти  ' : '') +
+          (tenths / 10).toFixed(1).replace('.', ',') +
+          ' с',
         width / 2,
         48,
         width - 22,
@@ -84,6 +90,12 @@ export class GroundWarning {
       label = new StandardMaterial('countdown-' + tenths, scene);
       label.diffuseTexture = texture;
       label.disableLighting = true;
+      if (pulse) {
+        // A raised weapon can cross the digits, especially in portrait view.
+        label.alpha = 0.999;
+        label.disableDepthWrite = true;
+        label.depthFunction = Constants.ALWAYS;
+      }
       label.emissiveColor.set(1, 1, 1);
       label.backFaceCulling = false;
       labels.set(key, label);
@@ -99,7 +111,7 @@ export class GroundWarning {
     this.clock.scaling.setAll(narrow ? 1.35 : 1);
     this.clock.scaling.x *= width / 144;
     const camera = scene.activeCamera!;
-    this.clock.position.set(0, height + (narrow ? 0.25 : 0), 0);
+    this.clock.position.set(0, height + (narrow ? 0.25 : 0) - (pulse ? 0.35 : 0), 0);
     if (camera.orthoLeft != null && camera.orthoRight != null) {
       const view = camera.getViewMatrix().m;
       const origin = this.mesh.position;
@@ -214,7 +226,12 @@ export class GroundWarning {
       band(radius - 0.32, radius + 0.055, shadow);
       band(radius - 0.09, radius, light);
       band(radius - 0.255, radius - 0.16, (i + 0.5) / count <= progress ? light : this.accent);
-      if (i % 4 === 1) {
+      if (this.miasma && i % 3 === 1) {
+        const m = (a + b) / 2;
+        const inward = { x: -Math.sin(m), z: -Math.cos(m) };
+        this.arrow(inward, -(radius - 0.76), 0.6, shadow);
+        this.arrow(inward, -(radius - 0.68), 0.43, progress >= 0.8 ? light : [1, 0.42, 0.13, 1]);
+      } else if (!this.miasma && i % 4 === 1) {
         const m = (a + b) / 2;
         this.arrow({ x: -Math.sin(m), z: -Math.cos(m) }, -(radius - 0.6), 0.36, shadow);
         this.arrow({ x: -Math.sin(m), z: -Math.cos(m) }, -(radius - 0.54), 0.25, light);
