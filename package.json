@@ -29,6 +29,7 @@
     "test:replay": "tsx scripts/verify-replay.ts",
     "test:renderer": "node scripts/engine-browser-smoke.mjs --require-isolated",
     "benchmark:scalability": "node scripts/benchmark-scalability.mjs",
+    "benchmark:transport": "node scripts/benchmark-snapshot-transport.mjs",
     "test:clear": "tsx scripts/acceptance-run.ts",
     "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"packages/*/{src,test}/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\"",
     "format:check": "prettier --check \"apps/*/src/**/*.{ts,tsx,css}\" \"packages/*/{src,test}/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\"",
