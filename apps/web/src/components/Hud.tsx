@@ -98,6 +98,7 @@ export function Hud({
   )
     .filter((id) => boss?.statusStacks[id])
     .slice(0, 3);
+  const verdict = build.skills.find((s) => s.id === 'knight.verdict');
   const burst = build.skills.find((s) => s.id === 'witch.abyss_detonation');
   const casting = burst && p.action?.actionId === burst.id ? p.action : undefined;
   const showBurst =
@@ -160,6 +161,21 @@ export function Hud({
             </span>
             <kbd>{keycap(bindings.heal)}</kbd>
           </button>
+        )}
+        {verdict && (p.counterUntilTick !== undefined || p.action?.counter) && (
+          <div className="hud-counter">
+            <strong>{p.action?.counter ? 'Контрудар' : 'Парирование'}</strong>
+            <span>
+              {p.action?.counter
+                ? 'Приговор +25%'
+                : skillReadiness(verdict, p).reason ||
+                  'Приговор · ' +
+                    (((p.counterUntilTick ?? snapshot.tick) - snapshot.tick) / SIM_HZ)
+                      .toFixed(2)
+                      .replace('.', ',') +
+                    ' с'}
+            </span>
+          </div>
         )}
         {showBurst && burst && (
           <div className="hud-detonation">

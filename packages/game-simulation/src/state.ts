@@ -59,6 +59,7 @@ export interface SimulationSetup {
 }
 
 export interface ActiveActionState {
+  readonly counter?: boolean;
   instanceId: string;
   skill: SkillDefinitionV1;
   skillId: string;
@@ -1044,6 +1045,7 @@ export function respawnEntity(world: SimWorld, entity: EntityState, x: number, z
   entity.parryActiveUntilTick = -1;
   entity.parryRecoveryUntilTick = -1;
   entity.parryReadyAtTick = -1;
+  entity.parryCounterUntilTick = -1;
   entity.immuneUntilTick = world.tick + 90;
   entity.moveIntent = { x: 0, z: 0 };
   entity.healCharges =

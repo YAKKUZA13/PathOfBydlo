@@ -45,6 +45,7 @@ export interface EntitySnapshot {
   readonly energyShield: number;
   readonly energyShieldMax: number;
   readonly locomotion: LocomotionState;
+  readonly counterUntilTick?: Tick;
   readonly dodgeStartTick?: Tick;
   readonly action?: Readonly<ActionInstance>;
   readonly statusIds: readonly string[];

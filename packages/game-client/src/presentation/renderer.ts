@@ -1098,31 +1098,47 @@ export class GameRenderer {
       ? source.action.direction ?? source.pose.facing
       : source.pose.facing;
     const aimAngle = Math.atan2(direction.x, direction.z);
-    const width = Math.min(0.23, shape.radius * 0.07);
+    const verdict = id === 'knight.verdict';
+    const whirl = id === 'knight.whirl';
+    const cleave = id === 'knight.cleave';
+    const width = cleave ? 0.42 : Math.min(0.23, shape.radius * 0.07);
     const height = this.ground(x, z) + (source.kind === 'boss' ? 0.34 : source.form ? 0.53 : 0.87);
     const path = [[], []] as [Vector3[], Vector3[]];
     const angle = (shape.angleDeg * Math.PI) / 180;
     for (let i = 0; i <= 16; i++) {
       const progress = i / 16;
       const a = aimAngle + angle * (progress - 0.5);
-      const inner = shape.radius - width * Math.sin(progress * Math.PI);
+      if (verdict) {
+        // A descending blade in the vertical plane of the manual aim.
+        const sweep = progress * Math.PI * 0.5;
+        for (const edge of [0, 1] as const) {
+          const reach = shape.radius - (1 - edge) * 0.52 * Math.sin(progress * Math.PI);
+          const distance = reach * Math.sin(sweep);
+          const y = height - 0.68 + reach * 0.84 * Math.cos(sweep);
+          path[edge].push(new Vector3(x + direction.x * distance, y, z + direction.z * distance));
+        }
+        continue;
+      }
+      const inner = shape.radius - width * (whirl ? 1 : Math.sin(progress * Math.PI));
       path[0].push(new Vector3(x + Math.sin(a) * inner, height, z + Math.cos(a) * inner));
       path[1].push(
         new Vector3(x + Math.sin(a) * shape.radius, height + 0.025, z + Math.cos(a) * shape.radius),
       );
     }
     const mesh = MeshBuilder.CreateRibbon(
-      'weapon-trace',
+      verdict || whirl || cleave ? 'trace-' + id : 'weapon-trace',
       { pathArray: path, sideOrientation: Mesh.DOUBLESIDE },
       this.scene,
     );
     mesh.material = this.material(
-      skill.id.startsWith('knight.') ? Color3.FromHexString('#ffbc4c') : DAMAGE_COLORS[skill.hit?.damage[0]?.type ?? 'physical'],
-      0.63,
+      skill.id.startsWith('knight.')
+        ? Color3.FromHexString(verdict ? '#fff5ca' : whirl ? '#ff983a' : '#ffbc4c')
+        : DAMAGE_COLORS[skill.hit?.damage[0]?.type ?? 'physical'],
+      verdict || whirl || cleave ? 0.88 : 0.63,
       true,
     );
     mesh.isPickable = false;
-    this.attackTraces.push({ mesh, remaining: 0.14 });
+    this.attackTraces.push({ mesh, remaining: verdict || whirl || cleave ? 0.23 : 0.14 });
   }
 
   private releaseRig(entry: RigEntry): void {

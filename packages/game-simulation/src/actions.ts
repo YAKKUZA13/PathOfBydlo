@@ -1,4 +1,5 @@
 ﻿import {
+  KNIGHT_TECHNIQUES,
   ACTIVE_DEFENSE,
   computeActionTiming,
   DODGE_RULES,
@@ -234,7 +235,16 @@ export function startAction(
   if (entity.action) cancelAction(world, entity, 'replaced');
   entity.actionSeq += 1;
   const instanceId = `${entity.id}:${entity.actionSeq}`;
-  const timing = computeActionTiming(skill, world.tick);
+  // Commands precede damage. A parry on tick T grants the next 30 input
+  // ticks through T+30 inclusive. Only a committed Verdict spends it.
+  const counter = skill.id === 'knight.verdict' && world.tick <= entity.parryCounterUntilTick;
+  if (counter) entity.parryCounterUntilTick = -1;
+  const timing = computeActionTiming(
+    counter
+      ? { ...skill, phases: { ...skill.phases, windupTicks: KNIGHT_TECHNIQUES.counterWindup } }
+      : skill,
+    world.tick,
+  );
   const aimPoint =
     skill.targeting === 'self' ? { x: entity.x, z: entity.z } : resolveAimPoint(world, entity);
   const direction = aimDirectionFor(entity, aimPoint);
@@ -252,6 +262,7 @@ export function startAction(
     instanceId,
     skill,
     skillId: skill.id,
+    counter,
     startTick: timing.startTick,
     activeStartTick: timing.activeStartTick,
     activeEndTick: timing.activeEndTick,
@@ -281,6 +292,7 @@ export function startAction(
     sourceId: entity.id,
     skillId: skill.id,
     damageMultiplier:
+      (counter ? KNIGHT_TECHNIQUES.counterDamage : 1) *
       (getSkillFor(world, entity, skill.id)?.damageMultiplier ?? 1) *
       (entity.kind === 'player' ? 1 + Math.min(3, world.runBonuses.length) * 0.05 : 1),
     grantsApplied: new Set(),

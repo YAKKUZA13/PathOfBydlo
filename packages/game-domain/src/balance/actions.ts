@@ -74,3 +74,11 @@ export function isDefaultStage(skill: SkillDefinitionV1, phase: ActionPhase): bo
     rules.dodgeCancel === DEFAULT_STAGE_RULES.dodgeCancel
   );
 }
+
+export const KNIGHT_TECHNIQUES = {
+  cleaveStep: 1.04,
+  stepTicks: 8,
+  counterTicks: 30,
+  counterWindup: 12,
+  counterDamage: 1.25,
+} as const;

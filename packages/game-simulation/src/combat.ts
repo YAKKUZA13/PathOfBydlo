@@ -1,4 +1,5 @@
 ﻿import {
+  KNIGHT_TECHNIQUES,
   clamp,
   computeDamage,
   EMPTY_SCALING,
@@ -248,6 +249,7 @@ export function spawnAttackForAction(
     } else if (shape.kind === 'arcSector') {
       const candidates = validTargets(world, source)
         .filter((t) => withinArc(source, t, action.direction, shape.radius, shape.angleDeg))
+        .filter((t) => skill.id !== 'knight.cleave' || visibleFromArea(world, source, t))
         .sort((a, b) => {
           const da = Math.hypot(a.x - source.x, a.z - source.z);
           const db = Math.hypot(b.x - source.x, b.z - source.z);
@@ -559,13 +561,13 @@ export function resolveHitAttempt(world: SimWorld, attempt: HitAttempt): void {
   const parryActive = target.canParry && world.tick < target.parryActiveUntilTick;
   if (attempt.parryable && parryActive && facingAngle <= Math.PI / 2) {
     world.telemetry.parrySuccess += 1;
-    target.parryCounterUntilTick = world.tick + 30;
+    target.parryCounterUntilTick = world.tick + KNIGHT_TECHNIQUES.counterTicks;
     emit(world, {
       kind: 'ParrySucceeded',
       tick: world.tick,
       actorId: target.id,
       sourceId: source.id,
-      counterWindowTicks: 30,
+      counterWindowTicks: KNIGHT_TECHNIQUES.counterTicks,
     });
     emitHit(
       world,

@@ -737,6 +737,7 @@ img.hero-portrait {
   .hud-boss-marks { font-size: 10px; }
 }
 
+.hud-counter,
 .hud-detonation {
   grid-column: 1 / -1;
   display: grid;
@@ -749,4 +750,6 @@ img.hero-portrait {
 }
 .hud-detonation strong,
 .hud-feedback [data-cue=combo] { color: #ff99ac; }
+.hud-counter { color: #fff0a8; border-color: #b29549; }
+.touch-hud .hud-counter,
 .touch-hud .hud-detonation { font-size: 10px; }

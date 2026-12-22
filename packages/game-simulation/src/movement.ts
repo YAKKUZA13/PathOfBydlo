@@ -1,4 +1,5 @@
 import {
+  KNIGHT_TECHNIQUES,
   ACTIVE_DEFENSE,
   approach,
   clampMoveIntent,
@@ -76,7 +77,7 @@ export function updateMovement(world: SimWorld): void {
     if (entity.dead || entity.removed) continue;
     if (entity.kind === 'projectile' || entity.kind === 'effect' || entity.kind === 'destructible')
       continue;
-    updateFacing(entity);
+    updateFacing(entity, world.tick);
   }
 }
 
@@ -127,6 +128,26 @@ function updateEntityMovement(world: SimWorld, entity: EntityState): void {
       entity.vx = ((nx * limit) / next - x) / DT_SECONDS;
       entity.vz = ((nz * limit) / next - z) / DT_SECONDS;
     }
+  }
+  // The step follows manual aim. Keep it out of velocity so it cannot coast
+  // into recovery or survive cancellation. Use the same swept collision as walking.
+  const action = entity.action;
+  if (
+    !locked &&
+    action?.skillId === 'knight.cleave' &&
+    phase === 'windup' &&
+    world.tick - action.startTick < KNIGHT_TECHNIQUES.stepTicks
+  ) {
+    const maxStep = KNIGHT_TECHNIQUES.cleaveStep / KNIGHT_TECHNIQUES.stepTicks;
+    const aim = entity.aim;
+    const distance =
+      aim.kind === 'worldPoint'
+        ? Math.hypot(aim.value.x - entity.x, aim.value.z - entity.z)
+        : Infinity;
+    const step =
+      Math.min(maxStep, Math.max(0, distance - entity.radius)) * status.movementMultiplier;
+    const dir = manualDirection(entity);
+    moveWithCollision(world, entity, dir.x * step, dir.z * step);
   }
   const move = moveWithCollision(world, entity, entity.vx * DT_SECONDS, entity.vz * DT_SECONDS);
   if (move.blocked) {
@@ -217,18 +238,22 @@ export function separateActors(world: SimWorld, input: readonly EntityState[]): 
   }
 }
 
-function updateFacing(entity: EntityState): void {
+function manualDirection(entity: EntityState): Vec2 {
+  const aim =
+    entity.aim.kind === 'worldPoint'
+      ? { x: entity.aim.value.x - entity.x, z: entity.aim.value.z - entity.z }
+      : entity.aim.value;
+  const len = Math.hypot(aim.x, aim.z);
+  return len > 1e-6 ? { x: aim.x / len, z: aim.z / len } : entity.facing;
+}
+
+function updateFacing(entity: EntityState, tick: number): void {
   if (entity.action) {
     entity.facing = entity.action.direction;
     return;
   }
-  if (entity.guard) {
-    const aim =
-      entity.aim.kind === 'worldPoint'
-        ? { x: entity.aim.value.x - entity.x, z: entity.aim.value.z - entity.z }
-        : entity.aim.value;
-    const len = Math.hypot(aim.x, aim.z);
-    if (len > 1e-6) entity.facing = { x: aim.x / len, z: aim.z / len };
+  if (entity.guard || tick < entity.parryActiveUntilTick) {
+    entity.facing = manualDirection(entity);
     return;
   }
   const moving = Math.hypot(entity.vx, entity.vz);

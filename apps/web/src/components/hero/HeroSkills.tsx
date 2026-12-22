@@ -10,8 +10,9 @@ import { SkillArt, SigilArt } from './HeroArt';
 import { activeSkills, describeOp, getStats, nameOf, number, spentPoints } from './hero-model';
 
 const effects: Record<string, string> = {
-  'knight.cleave': 'Широкий взмах наносит раны и вызывает кровотечение.',
-  'knight.verdict': 'Тяжёлый удар перед собой отбрасывает врагов и сбивает их стойку.',
+  'knight.cleave': 'Шаг в сторону прицела и широкий взмах с кровотечением.',
+  'knight.verdict':
+    'Отбрасывает врагов и сбивает стойку. Начните Приговор в течение 0,5 с после парирования. Первый ответ быстрее и наносит на 25% больше урона.',
   'knight.whirl':
     'Тратит 18 решимости, чтобы ударить всех врагов вокруг. Базовое попадание даёт 6 решимости.',
   'witch.blood_sigil':

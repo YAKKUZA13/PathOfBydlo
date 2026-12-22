@@ -77,6 +77,7 @@ export interface ProjectileWarning {
 }
 
 export interface ActionInstance {
+  readonly counter?: boolean;
   readonly trajectories?: readonly ProjectileWarning[];
   readonly instanceId: string;
   readonly actorId: EntityId;

@@ -50,9 +50,13 @@ function entitySnapshot(world: SimWorld, entity: EntityState, tick: number): Ent
     energyShield: quantize(entity.energyShield),
     energyShieldMax: quantize(entity.energyShieldMax),
     locomotion: entity.locomotion,
+    ...(entity.parryCounterUntilTick > tick && !entity.dead
+      ? { counterUntilTick: entity.parryCounterUntilTick }
+      : {}),
     dodgeStartTick: entity.dodge?.startTick,
     action: entity.action
       ? {
+          ...(entity.action.counter ? { counter: true } : {}),
           instanceId: entity.action.instanceId,
           actorId: entity.id,
           actionId: entity.action.skillId,
