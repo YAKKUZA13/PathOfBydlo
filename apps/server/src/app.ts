@@ -1,6 +1,11 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { Accounts, ensureHero, publicUser, saveHeroBuild } from './accounts';
-import { hashData, type ContentCatalog, type DungeonDefinitionV1 } from '@arpg/game-domain';
+import {
+  SIMULATION_VERSION,
+  hashData,
+  type ContentCatalog,
+  type DungeonDefinitionV1,
+} from '@arpg/game-domain';
 import { CONTENT_CATALOG, REWARD_TIER_DEFAULT } from '@arpg/game-content';
 import type {
   AtlasNodeDto,
@@ -319,6 +324,7 @@ export function createApp(options: AppOptions = {}): App {
     catalogHash: catalog.catalogHash,
     version: catalog.version,
     combatRulesetVersion: catalog.combatRulesetVersion,
+    simulationVersion: SIMULATION_VERSION,
   }));
   route('GET', /^\/api\/users$/, () =>
     Object.values(store.data().users).map(({ id, displayName }) => ({ id, displayName })),
@@ -336,7 +342,10 @@ export function createApp(options: AppOptions = {}): App {
   );
   route('GET', /^\/api\/catalogs\/([a-f0-9]+)$/, (_c, p) => {
     const content = store.data().catalogs[p[0]!];
-    if (!content) throw notFound('Catalog unavailable');
+    if (!content)
+      throw notFound(
+        'Каталог ревизии отсутствует. Выберите новую ревизию или восстановите исходный каталог из резервной копии.',
+      );
     return content;
   });
   route('GET', /^\/api\/hero$/, (c) => ensureHero(store, c.user!, catalog), true);
@@ -371,6 +380,7 @@ export function createApp(options: AppOptions = {}): App {
       ),
       definition: revision.definition,
       catalogHash: revision.catalogHash,
+      simulationVersion: revision.simulationVersion,
       diagnostics: [],
       publishedRevisions: [...dungeon.revisions].sort((a, b) => b - a),
     };
@@ -384,6 +394,7 @@ export function createApp(options: AppOptions = {}): App {
       revision: record.revision,
       revisionHash: record.revisionHash,
       catalogHash: record.catalogHash,
+      simulationVersion: record.simulationVersion,
       publishedAt: record.publishedAt,
       definition: record.definition,
     };

@@ -1,5 +1,6 @@
 ﻿import {
   hashData,
+  SIMULATION_VERSION,
   type ContentCatalog,
   type DungeonDefinitionV1,
   type ValidationResult,
@@ -75,6 +76,12 @@ export function createDraft(
   } else {
     definition = createStarterDraft(catalog, user.id, id, title);
   }
+  // Copies are new drafts. The source revision remains pinned to its own catalog.
+  if (definition.combat)
+    definition = {
+      ...definition,
+      combat: { ...definition.combat, combatRulesetVersion: catalog.combatRulesetVersion },
+    };
   const draft: DraftRecord = {
     id,
     authorId: user.id,
@@ -209,15 +216,23 @@ export function registerPlaytest(
     Number.parseInt(hashData({ seedBase, index }).slice(0, 8), 16),
   );
   store.transaction((db) => {
-    db.playtests[`${draftId}:${user.id}:${draftHash}`] ??= {
+    const key = `${draftId}:${user.id}:${draftHash}`;
+    const previous = db.playtests[key];
+    if (
+      previous?.simulationVersion === SIMULATION_VERSION &&
+      previous.compiledRevisionHash === compiled.dungeonRevisionHash
+    )
+      return;
+    db.playtests[key] = {
+      simulationVersion: SIMULATION_VERSION,
       draftId,
       userId: user.id,
       draftHash,
       compiledRevisionHash: compiled.dungeonRevisionHash,
       at: now(),
     };
-    const current = db.drafts[draftId];
-    // Completion is recorded only by the authoritative run manager.
+    // Only the authoritative run can attest this new compiled revision.
+    db.drafts[draftId]!.lastPlaytestHash = null;
   });
   return {
     draftHash,
@@ -261,9 +276,15 @@ export function publishDraft(
   }
   const compiled = compileDungeon(draft.definition, catalog);
 
-  if (playtest.compiledRevisionHash !== compiled.dungeonRevisionHash)
-    throw unprocessable('PLAYTEST_STALE', 'Test again after a combat catalog change.');
-  const assessment = db.assessments[`${draftHash}:${catalog.catalogHash}`];
+  if (
+    playtest.simulationVersion !== SIMULATION_VERSION ||
+    playtest.compiledRevisionHash !== compiled.dungeonRevisionHash
+  )
+    throw unprocessable(
+      'PLAYTEST_STALE',
+      'Каталог или правила изменились. Повторите проверку боя и пройдите карту в редакторе перед публикацией.',
+    );
+  const assessment = db.assessments[`${draftHash}:${catalog.catalogHash}:${SIMULATION_VERSION}`];
   if (!assessment?.valid)
     throw unprocessable(
       'COMBAT_VALIDATION_REQUIRED',
@@ -314,6 +335,7 @@ export function publishDraft(
       dungeonId: draft.id,
       revision: nextRevision,
       revisionHash: compiledLocked.dungeonRevisionHash,
+      simulationVersion: SIMULATION_VERSION,
       contentHash: compiledLocked.contentHash,
       catalogHash: catalog.catalogHash,
       definition: immutable,

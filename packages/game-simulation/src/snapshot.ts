@@ -232,6 +232,8 @@ function serializable(value: unknown): unknown {
 export function stateHashOf(world: SimWorld): string {
   const {
     profile: _profile,
+    playerDotOrigins: _playerDotOrigins,
+    defeatSource: _defeatSource,
     setup,
     catalog,
     dungeon,

@@ -26,3 +26,4 @@ export * from './geometry/nav';
 export * from './geometry/spatial';
 
 export * as COMBAT_TUNING from './balance/tuning';
+export * from './balance/compatibility';

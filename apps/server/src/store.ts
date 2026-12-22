@@ -2,6 +2,7 @@
 import { dirname } from 'node:path';
 import {
   hashData,
+  SIMULATION_VERSION,
   type ContentCatalog,
   type DungeonDefinitionV1,
   type PlayerBuildV1,
@@ -31,6 +32,7 @@ export interface RatingRecord {
 }
 
 export interface PublishedRevisionRecord {
+  simulationVersion?: string;
   dungeonId: string;
   revision: number;
   revisionHash: string;
@@ -80,6 +82,7 @@ export interface RewardRecord {
 }
 
 export interface PlaytestRecord {
+  simulationVersion?: string;
   completed?: boolean;
   runId?: string;
   draftId: string;
@@ -90,6 +93,11 @@ export interface PlaytestRecord {
 }
 
 export interface RunMetaRecord {
+  simulationVersion?: string;
+  catalogHash?: string;
+  rulesetVersion?: string;
+  rulesetHash?: string;
+  inputBatches?: { tick: number; end: number }[];
   progression?: import('@arpg/game-domain').ProgressionGrant;
   playtest?: { draftId: string; draftHash: string };
   commandTrace?: import('@arpg/game-domain').CombatCommand[];
@@ -227,6 +235,7 @@ function addPublishedRevision(
     revisionHash: compiled.dungeonRevisionHash,
     contentHash: compiled.contentHash,
     catalogHash: catalog.catalogHash,
+    simulationVersion: SIMULATION_VERSION,
     definition: JSON.parse(JSON.stringify(definition)) as DungeonDefinitionV1,
     publishedAt: now(),
     difficultyTier: compiled.difficulty.tier,
@@ -320,7 +329,8 @@ export class JsonStore {
         const pinned = current && this.db.catalogs[current.catalogHash];
         if (
           !current ||
-          (pinned?.combatRulesetVersion === catalog.combatRulesetVersion &&
+          (current.simulationVersion === SIMULATION_VERSION &&
+            pinned?.combatRulesetVersion === catalog.combatRulesetVersion &&
             pinned.rulesetHash === catalog.rulesetHash &&
             Object.keys(catalog.classes).every((id) => pinned.classes[id])) ||
           hashData({ ...current.definition, revision: 1 }) !==
@@ -337,6 +347,7 @@ export class JsonStore {
           revisionHash: compiled.dungeonRevisionHash,
           contentHash: compiled.contentHash,
           catalogHash: catalog.catalogHash,
+          simulationVersion: SIMULATION_VERSION,
           playCount: 0,
           uniqueClearUserIds: [],
           ratings: {},

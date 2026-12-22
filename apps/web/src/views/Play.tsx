@@ -4,10 +4,17 @@ import { collectFeedback, type Feedback } from '../combatFeedback';
 import { isTrainingTarget, trainingDungeon } from '@arpg/game-content';
 import { CombatTrace } from '../combat-trace';
 import { useEffect, useRef, useState } from 'react';
-import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/game-dungeon';
+import {
+  compileDungeon,
+  dungeonRevisionHash,
+  generateExpedition,
+  type ExpeditionTheme,
+} from '@arpg/game-dungeon';
 import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
 import {
   ATTEMPTS_PER_RUN,
+  catalogIssue,
+  validateBuild,
   SIM_HZ,
   detourXpFor,
   defaultBuildFor,
@@ -257,6 +264,17 @@ export function PlayView({
           definition = detail.definition;
           if (detail.catalogHash && detail.catalogHash !== CATALOG.catalogHash)
             catalog = await api.catalog(detail.catalogHash);
+          const issue = catalogIssue(
+            detail.catalogHash ?? '',
+            detail.catalogHash ? catalog : undefined,
+            CATALOG,
+            detail.simulationVersion,
+          );
+          if (issue) throw new Error(issue.message);
+          if (dungeonRevisionHash(definition, catalog) !== detail.summary.revisionHash)
+            throw new Error(
+              'Карта не совпадает с опубликованной ревизией. Выберите актуальную версию карты.',
+            );
         }
         if (started) runId = started.runId;
         if (cancelled) {
@@ -274,10 +292,12 @@ export function PlayView({
         const candidate = mode === 'ranked' || savedTraining ? saved?.builds[classId] : null;
         if (savedTraining && !candidate)
           throw new Error('Сохранённый набор этого класса не найден.');
-        const resolved = resolveBuild(
-          catalog,
-          started?.build ?? candidate ?? defaultBuildFor(catalog, classId),
-        );
+        const selectedBuild = started?.build ?? candidate ?? defaultBuildFor(catalog, classId);
+        if (validateBuild(catalog, selectedBuild).some((d) => d.severity === 'error'))
+          throw new Error(
+            'Сборка несовместима с картой. Проверьте навыки и снаряжение в профиле или выберите другого героя.',
+          );
+        const resolved = resolveBuild(catalog, selectedBuild);
         if (
           prefs.tutorial &&
           mode !== 'playtest' &&
@@ -606,6 +626,11 @@ export function PlayView({
       <section className="empty-state">
         <h1>Не удалось продолжить забег</h1>
         <p role="alert">{error}</p>
+        {revision !== undefined && mode !== 'playtest' && (
+          <a className="button primary" href={dungeonLink(dungeonId)}>
+            Открыть актуальную версию карты
+          </a>
+        )}
         <button onClick={() => setRetry((v) => v + 1)}>Повторить</button>
         <a className="button" href={leave}>
           Вернуться

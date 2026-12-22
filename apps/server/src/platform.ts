@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { validateCombat } from './dynamic-validation';
-import { hashData, type ContentCatalog, type AuthorChain } from '@arpg/game-domain';
+import {
+  SIMULATION_VERSION,
+  hashData,
+  type ContentCatalog,
+  type AuthorChain,
+} from '@arpg/game-domain';
 import { validateDungeon } from '@arpg/game-dungeon';
 import { ensureHero } from './accounts';
 import { badRequest, forbidden, notFound, conflict } from './errors';
@@ -160,7 +165,7 @@ export function installPlatform(
       if (!staticResult.valid)
         throw badRequest('DRAFT_INVALID', 'Fix static errors first.', staticResult.diagnostics);
       const hash = hashData(draft.definition),
-        key = `${hash}:${catalog.catalogHash}`;
+        key = `${hash}:${catalog.catalogHash}:${SIMULATION_VERSION}`;
       if (store.data().assessments[key]) return store.data().assessments[key];
       if (validating.has(c.user!.id))
         throw conflict('VALIDATION_BUSY', 'A combat check is already running.');

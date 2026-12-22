@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { hashData, resolveBuild } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
 import { Simulation, ValidationPlayer } from '@arpg/game-simulation';
-import { validateCombat } from '../../apps/server/src/dynamic-validation';
 import { createApp, type App } from '../../apps/server/src/app';
 
 let app: App;
@@ -83,17 +82,12 @@ async function completePlaytest(id: string, token: string, definition: unknown) 
   });
   expect(test.status).toBe(200);
   await playCommands(test.body.run.runId);
-  const trials = await validateCombat(definition as never, app.context.catalog);
-  app.context.store.transaction((db) => {
-    db.assessments[`${hash}:${app.context.catalog.catalogHash}`] = {
-      valid: true,
-      confidence: 'simulated',
-      trials,
-      draftHash: hash,
-      catalogHash: app.context.catalog.catalogHash,
-      at: '2026-11-09T12:00:00.000Z',
-    };
+  const assessment = await api<{ valid: boolean }>('POST', `/api/drafts/${id}/combat-validation`, {
+    token,
+    body: {},
   });
+  expect(assessment.status).toBe(200);
+  expect(assessment.body.valid).toBe(true);
   return hash;
 }
 

@@ -72,6 +72,7 @@ export interface AtlasResponse {
 }
 
 export interface DungeonDetailResponse {
+  readonly simulationVersion?: string;
   readonly catalogHash?: string;
   readonly summary: DungeonSummaryDto;
   readonly definition: DungeonDefinitionV1;
@@ -80,6 +81,7 @@ export interface DungeonDetailResponse {
 }
 
 export interface RevisionResponse {
+  readonly simulationVersion?: string;
   readonly dungeonId: string;
   readonly revision: number;
   readonly revisionHash: string;

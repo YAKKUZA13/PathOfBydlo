@@ -1,6 +1,8 @@
 import { parseCommands } from './commands';
 import {
   hashData,
+  catalogIssue,
+  SIMULATION_VERSION,
   encounterCount,
   resolveBuild,
   defaultBuildFor,
@@ -11,7 +13,7 @@ import {
   type PlayerBuildV1,
   type RunResult,
 } from '@arpg/game-domain';
-import { compileDungeon } from '@arpg/game-dungeon';
+import { compileDungeon, contentHashOf, dungeonRevisionHash } from '@arpg/game-dungeon';
 import { Simulation } from '@arpg/game-simulation';
 import type {
   RewardGrantDto,
@@ -126,6 +128,7 @@ export class RunManager {
       revisionHash: compiled.dungeonRevisionHash,
       contentHash: compiled.contentHash,
       catalogHash: this.catalog.catalogHash,
+      simulationVersion: SIMULATION_VERSION,
       publishedAt: this.now(),
       difficultyTier: compiled.difficulty.tier,
       difficultyBudget: compiled.difficulty.budget,
@@ -149,18 +152,23 @@ export class RunManager {
     const dungeonId = published.dungeonId,
       revision = published.revision;
     const catalog = this.store.data().catalogs[published.catalogHash];
-    if (!catalog)
-      throw conflict(
-        'CATALOG_UNAVAILABLE',
-        'This legacy revision has no pinned catalog. Ask the author to publish a new revision.',
-      );
+    const issue = catalogIssue(
+      published.catalogHash,
+      catalog,
+      this.catalog,
+      published.simulationVersion,
+    );
+    if (issue) throw conflict(issue.code, issue.message);
+    if (!catalog) throw notFound('Каталог карты не найден.');
     if (
-      catalog.combatRulesetVersion !== this.catalog.combatRulesetVersion ||
-      catalog.rulesetHash !== this.catalog.rulesetHash
+      published.definition.id !== dungeonId ||
+      published.definition.revision !== revision ||
+      contentHashOf(published.definition) !== published.contentHash ||
+      dungeonRevisionHash(published.definition, catalog) !== published.revisionHash
     )
       throw conflict(
-        'RULESET_UNAVAILABLE',
-        'This historical ruleset needs its matching server version or an explicitly republished revision.',
+        'REVISION_HASH_MISMATCH',
+        'Сохранённая карта не совпадает с опубликованной ревизией. Восстановите оригинал из резервной копии или опубликуйте проверенную копию.',
       );
     const hero = ensureHero(this.store, user, catalog);
     const build = buildInput ??
@@ -168,7 +176,11 @@ export class RunManager {
     const diagnostics = validateBuild(catalog, build);
     const errors = diagnostics.filter((d) => d.severity === 'error');
     if (errors.length > 0) {
-      throw badRequest('BUILD_INVALID', 'Player build is not valid for this catalog', errors);
+      throw badRequest(
+        'BUILD_INVALID',
+        `Сборка несовместима с каталогом карты (${errors[0]!.code}). Выберите стандартную сборку или исправьте навыки и снаряжение в профиле.`,
+        errors,
+      );
     }
     if (
       !playtest &&
@@ -179,13 +191,6 @@ export class RunManager {
       throw forbidden('This build exceeds the saved hero level or owned equipment.');
     const resolved = resolveBuild(catalog, build);
     const compiled = compileDungeon(published.definition, catalog);
-    if (compiled.dungeonRevisionHash !== published.revisionHash) {
-      throw conflict(
-        'REVISION_HASH_MISMATCH',
-        'Stored revision no longer matches the compiled content; refusing to start a run.',
-      );
-    }
-
     const runId = this.runIdFactory();
     const seed = this.seedFactory();
     const simulation = new Simulation({
@@ -204,6 +209,12 @@ export class RunManager {
       revision,
       revisionHash: published.revisionHash,
       contentHash: published.contentHash,
+      catalogHash: catalog.catalogHash,
+      simulationVersion: SIMULATION_VERSION,
+      rulesetVersion: catalog.combatRulesetVersion,
+      rulesetHash: catalog.rulesetHash,
+      commandTrace: [],
+      inputBatches: [],
       buildHash: resolved.hash,
       build,
       seed,
@@ -300,7 +311,10 @@ export class RunManager {
       session.simulation.enqueue(command);
       trace.push(structuredClone(command));
     }
-    session.meta.commandTrace = trace;
+    // Commands are enqueued before the first tick of a batch. A death can
+    // clear future inputs, so replay must preserve the admission boundary.
+    if (commands.length)
+      session.meta.inputBatches!.push({ tick: request.expectedTick, end: trace.length });
 
     const events = [];
     for (let i = 0; i < request.steps; i++) {
@@ -426,6 +440,7 @@ export class RunManager {
         if (
           test &&
           result.outcome === 'victory' &&
+          test.simulationVersion === SIMULATION_VERSION &&
           test.compiledRevisionHash === result.dungeonRevisionHash
         ) {
           test.completed = true;
