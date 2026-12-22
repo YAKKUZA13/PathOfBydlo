@@ -246,8 +246,9 @@ export class GameRenderer {
     return f ? (f.index === 0 ? f.name : '−' + f.index + ' · ' + f.name) : undefined;
   }
 
-  floorHint(snapshot: FrameSnapshot) {
-    if (snapshot.nextWaveId) return this.waveHint(snapshot, this.camera.alpha, this.camera.beta);
+  floorHint(snapshot: FrameSnapshot, guideCourtyard = false) {
+    if (snapshot.nextWaveId || (guideCourtyard && snapshot.exploration))
+      return this.waveHint(snapshot, this.camera.alpha, this.camera.beta);
     const floor = this.activeFloor?.floor;
     if (
       !floor ||

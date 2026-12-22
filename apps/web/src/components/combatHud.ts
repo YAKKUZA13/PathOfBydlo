@@ -34,6 +34,7 @@ const shortSkillNames: Record<string, string> = {
   'knight.whirl': 'Вихрь',
   'witch.basic_void_bolt': 'Снаряд',
   'witch.blood_sigil': 'Печать',
+  'witch.abyss_detonation': 'Взрыв',
   'witch.summon_wisp': 'Огонёк',
   'druid.basic_primal_swipe': 'Удар',
   'druid.entangling_roots': 'Корни',
@@ -99,3 +100,16 @@ export function keycap(code: string): string {
   };
   return common[code] ?? code.replace(/^(Key|Digit|Numpad)/, '');
 }
+
+export const heroNames: Record<string, string> = {
+  witch: 'Ведьма',
+  druid: 'Друид',
+  ranger: 'Следопыт',
+  knight: 'Рыцарь',
+};
+export const resourceNames: Record<string, string> = {
+  essence: 'Эссенция',
+  primalCharge: 'Заряд',
+  focus: 'Фокус',
+  resolve: 'Решимость',
+};

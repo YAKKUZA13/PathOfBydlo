@@ -455,11 +455,44 @@ img.hero-portrait {
   max-width: calc(100vw - 24px);
   width: max-content;
   padding: 3px 4px 3px 8px;
-  color: var(--hud-muted);
-  font-size: 11px;
+  color: var(--hud-porcelain);
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.tutorial b {
+  color: #f4c279;
 }
 .tutorial button {
-  padding: 0 7px;
+  padding: 0 8px;
+  min-height: 34px;
+  pointer-events: auto;
+}
+.has-touch:has(.ground-target-surface) .tutorial { visibility: hidden; }
+.tutorial-slot {
+  display: none;
+}
+.has-touch:has(.tutorial) .tutorial-slot {
+  display: block;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  border-radius: 50%;
+  background: #151311;
+  color: #f4c279;
+  font: bold 13px/18px sans-serif;
+  width: 18px;
+}
+.has-touch .tutorial {
+  bottom: calc(var(--touch-bottom) + max(3 * var(--touch-key) + 3 * var(--touch-gap), var(--touch-stick) + var(--touch-key) + 2 * var(--touch-gap)));
+  font-size: 12px;
+}
+@media (orientation: landscape) {
+  .has-touch .tutorial {
+    bottom: auto;
+    top: var(--touch-top);
+    max-width: 42vw;
+  }
 }
 .play-view .touch-toggle {
   position: absolute;
@@ -530,18 +563,6 @@ img.hero-portrait {
   display: grid;
   gap: 3px;
   font-size: 10px;
-}
-.touch-hint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.touch-hint button {
-  min-width: 25px;
-  padding: 1px;
-  min-height: 25px;
-  border: 0;
-  background: #352e25;
 }
 .touch-hud .hud-run {
   inset: var(--touch-top) var(--touch-right) auto auto;

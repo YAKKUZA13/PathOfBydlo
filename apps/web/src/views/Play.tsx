@@ -1,3 +1,4 @@
+import { CourtyardTutorial, finished } from '../courtyardTutorial';
 import { collectFeedback, type Feedback } from '../combatFeedback';
 import { isTrainingTarget, trainingDungeon } from '@arpg/game-content';
 import { CombatTrace } from '../combat-trace';
@@ -23,6 +24,7 @@ import {
   TouchInput,
   resolveSkillSlots,
   readBindings,
+  readPadBindings,
 } from '@arpg/game-client';
 import type { RunResultDto, StartRunResponse } from '@arpg/game-protocol';
 import { api } from '../api';
@@ -44,20 +46,6 @@ interface PlaytestPayload {
   draftHash: string;
   run?: StartRunResponse;
 }
-const hints = [
-  'WASD или левый стик — движение',
-  'Мышь или правый стик — прицеливание',
-  'Попадите базовой атакой, чтобы восстановить ресурс',
-  'Space — бесплатный перекат',
-  '1, 2, 3 — активные навыки. Кровавая печать усиливает взрыв Бездны',
-];
-const touchHints = [
-  'Левый стик — движение',
-  'Потяните кнопку атаки, чтобы прицелиться',
-  'Попадите атакой, чтобы восстановить ресурс',
-  'Двойная стрелка — перекат',
-  'Круглые кнопки слева от атаки — навыки',
-];
 export function PlayView({
   session,
   dungeonId,
@@ -82,6 +70,8 @@ export function PlayView({
   const training = isTrainingTarget(target) ? target : null;
   const debugEnabled = useRef(false);
   const [bindings] = useState(readBindings);
+  const [padBindings] = useState(readPadBindings);
+  const usingPad = useRef(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     host = useRef<HTMLDivElement>(null),
     touch = useRef<TouchInput | null>(null),
@@ -89,7 +79,7 @@ export function PlayView({
     pause = useRef(false),
     reset = useRef(() => {}),
     done = useRef(false),
-    tutorialStep = useRef(0);
+    guide = useRef<CourtyardTutorial | null>(null);
   const feedback = useRef<Feedback[]>([]);
   const [snapshot, setSnapshot] = useState<FrameSnapshot | null>(null),
     [dungeon, setDungeon] = useState<CompiledDungeon | null>(null),
@@ -102,7 +92,7 @@ export function PlayView({
     [banner, setBanner] = useState(''),
     [debug, setDebug] = useState(false),
     [diagnostics, setDiagnostics] = useState(''),
-    [tutorial, setTutorial] = useState(0);
+    [tutorial, setTutorial] = useState(finished);
   const togglePause = () => {
     if (done.current) return;
     pause.current = !pause.current;
@@ -160,24 +150,6 @@ export function PlayView({
           setBanner(`Потеряна попытка. Осталось: ${e.attemptsRemaining}`);
           lastBanner = performance.now();
         }
-        if (e.kind === 'HitResolved' && e.sourceId === 'player' && tutorialStep.current === 2) {
-          tutorialStep.current = 3;
-          setTutorial(3);
-        }
-        if (e.kind === 'DodgeStarted' && e.actorId === 'player' && tutorialStep.current === 3) {
-          tutorialStep.current = 4;
-          setTutorial(4);
-        }
-        if (
-          e.kind === 'ActionStarted' &&
-          e.actorId === 'player' &&
-          !e.actionId.includes('basic') &&
-          tutorialStep.current === 4
-        ) {
-          tutorialStep.current = 5;
-          setTutorial(5);
-          localStorage.setItem('arpg.tutorial.done', '1');
-        }
       }
     };
     const update = (s: Readonly<FrameSnapshot>, events: readonly CombatEvent[]) => {
@@ -188,6 +160,12 @@ export function PlayView({
       if (events.length || feedback.current.length)
         feedback.current = collectFeedback(feedback.current, events, s.tick);
       observe(events);
+      const lesson = guide.current;
+      if (lesson && lesson.step !== finished) {
+        const before = lesson.step;
+        lesson.observe(s, events);
+        if (before !== lesson.step) setTutorial(lesson.step);
+      }
       if (performance.now() - lastHud > 80) {
         setSnapshot(s as FrameSnapshot);
         lastHud = performance.now();
@@ -202,8 +180,9 @@ export function PlayView({
     setBanner('');
     setDebug(false);
     debugEnabled.current = false;
-    tutorialStep.current = !prefs.tutorial || localStorage.getItem('arpg.tutorial.done') ? 5 : 0;
-    setTutorial(tutorialStep.current);
+    guide.current = null;
+    usingPad.current = false;
+    setTutorial(finished);
     reset.current = () => {
       accumulator = 0;
       remote?.reset();
@@ -281,6 +260,18 @@ export function PlayView({
           catalog,
           started?.build ?? candidate ?? defaultBuildFor(catalog, classId),
         );
+        if (
+          prefs.tutorial &&
+          mode !== 'playtest' &&
+          !training &&
+          !savedTraining &&
+          compiled.id === 'crypt-of-ashes' &&
+          compiled.exploration &&
+          !compiled.expedition
+        ) {
+          guide.current = new CourtyardTutorial(resolved, localStorage);
+          setTutorial(guide.current.step);
+        }
         setBuild(resolved);
         if (cancelled) {
           if (runId) void api.abandonRun(runId).catch(() => {});
@@ -333,7 +324,7 @@ export function PlayView({
               });
           },
         });
-        const pad = new GamepadInput({ onPause: togglePause });
+        const pad = new GamepadInput({ onPause: togglePause, bindings: padBindings });
         touch.current = new TouchInput();
         input = new CompositeInput([keyboard, pad, touch.current]);
         const skillIds = resolved.skills.map((skill) => skill.id);
@@ -343,16 +334,7 @@ export function PlayView({
           if (pause.current) return [];
           const commands = resolveSkillSlots(raw, skillIds);
           trace?.sample(commands, raw);
-          if (
-            tutorialStep.current === 0 &&
-            commands.some((c) => c.kind === 'move' && Math.hypot(c.dir.x, c.dir.z) > 0.2)
-          ) {
-            tutorialStep.current = 1;
-            setTutorial(1);
-          } else if (tutorialStep.current === 1 && commands.some((c) => c.kind === 'aim')) {
-            tutorialStep.current = 2;
-            setTutorial(2);
-          }
+          usingPad.current = input!.activeSource === pad;
           return commands;
         };
         observer = new ResizeObserver(() => {
@@ -613,21 +595,38 @@ export function PlayView({
       </section>
     );
   const player = snapshot?.entities.find((entity) => entity.kind === 'player');
-  const activeHint = tutorial < 5 && snapshot && !paused && !result && (
-    <div className={showTouch ? 'touch-hint' : 'tutorial'}>
-      <span>{(showTouch ? touchHints : hints)[tutorial]}</span>
-      <button
-        aria-label="Скрыть подсказки"
-        onClick={() => {
-          tutorialStep.current = 5;
-          setTutorial(5);
-          localStorage.setItem('arpg.tutorial.done', '1');
-        }}
-      >
-        ×
-      </button>
-    </div>
-  );
+  const lesson = guide.current;
+  const activeHint = lesson &&
+    tutorial < finished &&
+    player &&
+    snapshot?.exploration &&
+    !paused &&
+    !result && (
+      <div className="tutorial">
+        <b>
+          {tutorial + 1}/{finished}
+        </b>
+        <span>
+          {lesson.hint(
+            player,
+            bindings,
+            padBindings,
+            showTouch ? 'touch' : usingPad.current ? 'pad' : 'keys',
+            snapshot.exploration.requiredGroupsRemaining,
+          )}
+        </span>
+        <button onClick={() => setTutorial(lesson.next())}>
+          {tutorial === finished - 1 ? 'Понятно' : 'Дальше'}
+        </button>
+        <button
+          aria-label="Скрыть подсказки"
+          title="Пропустить обучение"
+          onClick={() => setTutorial(lesson.next(true))}
+        >
+          ×
+        </button>
+      </div>
+    );
   return (
     <section className={`play-view ${showTouch ? 'has-touch' : ''}`}>
       <div className="play-stage" ref={host}>
@@ -652,7 +651,7 @@ export function PlayView({
             build={build}
             mode={mode}
             location={rendererRef.current?.floorName ?? dungeon?.title}
-            floorHint={rendererRef.current?.floorHint(snapshot)}
+            floorHint={rendererRef.current?.floorHint(snapshot, tutorial < finished)}
             paused={paused}
             bindings={bindings}
             banner={banner}
@@ -665,7 +664,6 @@ export function PlayView({
             onHeal={() => touch.current?.press('heal')}
             onAction={(action) => touch.current?.press(action)}
             touch={showTouch}
-            hint={showTouch ? activeHint : undefined}
           />
         )}
         {snapshot && rendererRef.current?.floorName && !paused && !result && (
@@ -673,7 +671,7 @@ export function PlayView({
             <span>{rendererRef.current.floorName}</span>
           </div>
         )}
-        {!showTouch && activeHint}
+        {activeHint}
         {dungeon?.expedition && snapshot?.expedition && player && !paused && !result && (
           <ExpeditionMap
             dungeon={dungeon}

@@ -10,6 +10,9 @@ export * from './touch';
 export class CompositeInput implements InputSource {
   private readonly states = new Map<number, Map<string, CombatCommand>>();
   private active = 0;
+  get activeSource() {
+    return this.sources[this.active];
+  }
   constructor(private readonly sources: readonly InputSource[]) {}
 
   sample(tick: number, actorId: string): CombatCommand[] {

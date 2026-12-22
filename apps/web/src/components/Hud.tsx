@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { KeyBindings } from '@arpg/game-client';
 import { feedbackKey, type Feedback } from '../combatFeedback';
 import {
@@ -13,18 +12,7 @@ import { HeroPortrait, TouchIcon } from './TouchArtwork';
 import { SigilArt, SkillArt } from './hero/HeroArt';
 import { combatSkillName, keycap, shortSkillName, skillReadiness } from './combatHud';
 
-const heroNames: Record<string, string> = {
-  witch: 'Ведьма',
-  druid: 'Друид',
-  ranger: 'Следопыт',
-  knight: 'Рыцарь',
-};
-const resourceNames: Record<string, string> = {
-  essence: 'Эссенция',
-  primalCharge: 'Заряд',
-  focus: 'Фокус',
-  resolve: 'Решимость',
-};
+import { heroNames, resourceNames } from './combatHud';
 const bossNames: Record<string, string> = {
   'chaos-construct': 'Конструкт Хаоса',
   'bone-tyrant': 'Костяной тиран',
@@ -61,7 +49,6 @@ export function Hud({
   onHeal,
   onAction,
   touch = false,
-  hint,
 }: {
   feedback?: readonly Feedback[];
   snapshot: FrameSnapshot;
@@ -77,7 +64,6 @@ export function Hud({
   onHeal: () => void;
   onAction: (action: 'basic' | (typeof skillSlots)[number] | 'dodge') => void;
   touch?: boolean;
-  hint?: ReactNode;
 }) {
   const p = snapshot.entities.find((e) => e.kind === 'player');
   if (!p) return null;
@@ -247,10 +233,9 @@ export function Hud({
             })}
           </div>
         )}
-        {touch && (banner || hint) && (
-          <div className="touch-notices">
-            {banner && <div role="status">{banner}</div>}
-            {hint}
+        {touch && banner && (
+          <div className="touch-notices" role="status">
+            {banner}
           </div>
         )}
       </div>

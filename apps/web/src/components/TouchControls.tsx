@@ -231,6 +231,9 @@ export function TouchControls({
                 }}
               >
                 <SkillArt id={skill.id} />
+                <b className="tutorial-slot" aria-hidden>
+                  {i + 1}
+                </b>
                 {state.countdown && <span className="touch-cooldown">{state.countdown}</span>}
               </button>
             );
