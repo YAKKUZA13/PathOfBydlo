@@ -32,6 +32,7 @@
     "benchmark:combat": "node scripts/benchmark-combat.mjs",
     "benchmark:transport": "node scripts/benchmark-snapshot-transport.mjs",
     "audit:gameplay": "tsx scripts/gameplay-baseline.ts",
+    "audit:acceptance": "tsx scripts/gameplay-acceptance.ts",
     "audit:tactics": "tsx scripts/gameplay-tactics.ts",
     "audit:input": "tsx scripts/gameplay-input.ts",
     "audit:network": "tsx scripts/gameplay-network.ts",

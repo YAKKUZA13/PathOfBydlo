@@ -5,8 +5,10 @@ import {
   CONTENT_CATALOG as catalog,
   CRYPT_OF_ASHES_COURTYARD,
   SEED_DUNGEONS,
+  WAVE_REVISIONS,
+  TERRACE_REVISIONS,
 } from '@arpg/game-content';
-import { defaultBuildFor, resolveBuild } from '@arpg/game-domain';
+import { defaultBuildFor, resolveBuild, SIMULATION_VERSION, SIM_HZ } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
 import { Simulation, ValidationPlayer } from '@arpg/game-simulation';
 
@@ -25,12 +27,15 @@ const ids = [
   'drowned-cloister',
   'magma-spillway',
 ];
-export function* baselineCases() {
+export function* baselineCases(revisions: 'original' | 'current' = 'original') {
+  const published = [CRYPT_OF_ASHES_COURTYARD, ...WAVE_REVISIONS, ...TERRACE_REVISIONS];
   for (const id of ids) {
     const def =
-      id === CRYPT_OF_ASHES_COURTYARD.id
-        ? CRYPT_OF_ASHES_COURTYARD
-        : SEED_DUNGEONS.find((d) => d.id === id);
+      revisions === 'current'
+        ? published.find((d) => d.id === id)
+        : id === CRYPT_OF_ASHES_COURTYARD.id
+          ? CRYPT_OF_ASHES_COURTYARD
+          : SEED_DUNGEONS.find((d) => d.id === id);
     if (!def) throw new Error('Missing baseline map ' + id);
     const dungeon = compileDungeon(def, catalog);
     for (const classId of classes) {
@@ -46,6 +51,7 @@ type Scenario = ReturnType<typeof baselineCases> extends Generator<infer T> ? T 
 export function runScenario(
   { runId, classId, seed, dungeon, build, dungeonId, revision }: Scenario,
   limit = tickLimit,
+  audit?: 'control' | 'standard',
 ) {
   const inputs = createHash('sha256');
   const sim = new Simulation({
@@ -57,7 +63,12 @@ export function runScenario(
     rulesetVersion: catalog.combatRulesetVersion,
   });
   try {
-    const bot = new ValidationPlayer(dungeon, build, 'control');
+    const bot = new ValidationPlayer(dungeon, build, audit ?? 'control');
+    let firstBossContact: number | null = null;
+    let quietTicks = 0,
+      lastContact = -Infinity,
+      firstContact: number | null = null;
+    const deaths: number[] = [];
     let snapshot = sim.getSnapshot();
     let firstBossTick: number | null = null;
     for (let tick = 0; tick < limit && !snapshot.outcome; tick++) {
@@ -68,11 +79,33 @@ export function runScenario(
       snapshot = step.snapshot;
       bot.observe(step.events);
       for (const event of step.events) {
+        if (
+          audit &&
+          (event.kind === 'HitResolved' || event.kind === 'DamageDealt') &&
+          (event.sourceId === 'player' || event.targetId === 'player')
+        ) {
+          firstContact ??= tick;
+          if (event.sourceId === 'boss' || event.targetId === 'boss') firstBossContact ??= tick;
+          lastContact = tick;
+        }
+        if (audit && event.kind === 'PlayerDied') deaths.push(tick);
         if (event.kind === 'EncounterStarted' && event.encounterId === 'boss')
           firstBossTick ??= tick;
       }
+      // Opening travel plus ticks beyond a two-second grace period between contacts.
+      if (audit && tick - lastContact > 2 * SIM_HZ) quietTicks++;
     }
     return {
+      ...(audit && {
+        audit,
+        simulationVersion: SIMULATION_VERSION,
+        firstBossContact,
+        defeatSource: sim.getResult()?.defeatSource ?? null,
+        boss: dungeon.boss.archetypeId,
+        firstContact,
+        quietTicks,
+        deaths,
+      }),
       runId,
       classId,
       seed,
