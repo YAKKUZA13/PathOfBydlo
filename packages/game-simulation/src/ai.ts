@@ -291,6 +291,9 @@ function updateMobAi(
   return rangedStep(world, entity, { x: -away.z * ai.strafeSign, z: away.x * ai.strafeSign }, 0.6);
 }
 
+const FAN = 'ember-widow.aimed_volley';
+const CRUSH = 'ember-widow.crush';
+
 // Start the response window only after recovery and the last lingering threat.
 function finishSequence(world: SimWorld, entity: EntityState) {
   const boss = entity.boss!;
@@ -307,8 +310,10 @@ function finishSequence(world: SimWorld, entity: EntityState) {
       return;
   }
   boss.finishing = false;
+  const combo =
+    boss.widowSide !== undefined && boss.sequence.includes(FAN) && boss.sequence.includes(CRUSH);
   boss.sequence.length = 0;
-  boss.nextDecisionTick = world.tick + 30;
+  boss.nextDecisionTick = world.tick + (combo ? 75 : 30);
 }
 
 function updateBossAi(world: SimWorld, entity: EntityState): void {
@@ -323,13 +328,17 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     entity.moveIntent = { x: 0, z: 0 };
     return;
   }
-  setAimAt(entity, { x: player.x, z: player.z });
+  const widow = boss.widowSide;
+  // Preserve the five displayed lanes through release, including the offset in phase three.
+  if (!widow || entity.action?.skillId !== 'ember-widow.skill.aimed_volley')
+    setAimAt(entity, { x: player.x, z: player.z });
   const distance = Math.hypot(player.x - entity.x, player.z - entity.z);
 
   if (entity.action) {
     entity.moveIntent = { x: 0, z: 0 };
     return;
   }
+  if (widow && boss.sequence.includes(CRUSH)) return finishSequence(world, entity);
   if (boss.finishing || boss.sequence.length >= boss.phase) return finishSequence(world, entity);
   if (world.tick < boss.nextDecisionTick) return;
   boss.nextDecisionTick = world.tick + world.dungeon.boss.ai.decisionIntervalTicks;
@@ -342,6 +351,13 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     if (world.tick < readyAt) continue;
     if (distance < ability.entry.minRange - 0.5 || distance > ability.entry.maxRange + 1) continue;
     if (boss.sequence.includes(ability.abilityId)) continue;
+    if (widow && boss.phase === 1 && ability.abilityId === CRUSH) continue;
+    if (widow && boss.phase > 1) {
+      // Reserve the collapse for the follow-up. A close-range slam stands alone.
+      if (boss.sequence.length && (boss.sequence[0] !== FAN || ability.abilityId !== CRUSH))
+        continue;
+      if (!boss.sequence.length && ability.abilityId === CRUSH) continue;
+    }
     if (
       world.catalog.skills[ability.skillId]?.targeting === 'worldPoint' &&
       groundCastFailure(world, entity, player)
@@ -383,6 +399,21 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     if (roll <= 0) {
       selected = candidate;
       break;
+    }
+  }
+  if (widow) {
+    const fan = candidates.find((c) => c.abilityId === FAN);
+    if (fan && (boss.phase > 1 || !boss.shown.has(FAN))) selected = fan;
+    if (boss.phase === 3 && (selected.abilityId === FAN || selected.abilityId === CRUSH)) {
+      const side = widow;
+      const shift =
+        side * (selected.abilityId === FAN ? distance * Math.tan((10 * Math.PI) / 180) : 1.25);
+      const point = {
+        x: player.x - ((player.z - entity.z) * shift) / distance,
+        z: player.z + ((player.x - entity.x) * shift) / distance,
+      };
+      if (selected.abilityId === FAN || !groundCastFailure(world, entity, point))
+        setAimAt(entity, point);
     }
   }
   const skillInfo = getSkillFor(world, entity, selected.skillId);

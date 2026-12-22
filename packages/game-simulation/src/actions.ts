@@ -448,6 +448,12 @@ export function advanceActions(world: SimWorld): void {
           entity.boss.lastAbilityId = move.abilityId;
           entity.boss.sequence.push(move.abilityId);
           entity.boss.shown.add(move.abilityId);
+          if (
+            entity.boss.widowSide &&
+            entity.boss.phase === 3 &&
+            move.abilityId === 'ember-widow.crush'
+          )
+            entity.boss.widowSide = entity.boss.widowSide === -1 ? 1 : -1;
         }
       }
       if (entity.ai?.post && world.setup.volleyGapTicks !== 0) world.lastVolleyTick = world.tick;

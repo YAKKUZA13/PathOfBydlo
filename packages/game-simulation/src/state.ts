@@ -127,6 +127,7 @@ export interface BossState {
   sequence: string[];
   shown: Set<string>;
   finishing: boolean;
+  widowSide?: 1 | -1;
   lastAbilityId: string | null;
   nextDecisionTick: Tick;
   phase: 1 | 2 | 3;
@@ -763,6 +764,14 @@ export function spawnBossEntity(world: SimWorld): EntityState {
   }
   entity.boss = {
     abilityCooldowns: cooldowns,
+    // Only the authored pair of arenas with the original loadout uses this choreography.
+    widowSide:
+      (world.dungeon.id === 'ember-vault' || world.dungeon.id === 'cinder-foundry') &&
+      ['ember-widow.aimed_volley', 'ember-widow.crush', 'ember-widow.arc_slam'].every((id) =>
+        compiled.abilities.some((a) => a.abilityId === id),
+      )
+        ? 1
+        : undefined,
     sequence: [],
     shown: new Set(),
     finishing: false,
