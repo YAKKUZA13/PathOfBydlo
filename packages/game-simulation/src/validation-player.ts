@@ -196,37 +196,6 @@ export class ValidationPlayer {
     return commands;
   }
   private navigate(from: Vec2, to: Vec2, obstacles: Parameters<typeof NavGrid.build>[2]): Vec2[] {
-    const nav = NavGrid.build(this.dungeon.bounds, 0.75, obstacles, 0.5),
-      start = nav.nearestWalkable(from.x, from.z),
-      goal = nav.nearestWalkable(to.x, to.z);
-    if (!start || !goal) return [];
-    const s = start.row * nav.cols + start.col,
-      g = goal.row * nav.cols + goal.col,
-      previous = new Int32Array(nav.cols * nav.rows).fill(-1),
-      queue = [s];
-    previous[s] = s;
-    for (let head = 0; head < queue.length && previous[g] === -1; head++) {
-      const id = queue[head]!,
-        c = id % nav.cols,
-        r = Math.floor(id / nav.cols);
-      for (const [dc, dr] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
-        const nc = c + dc,
-          nr = r + dr,
-          n = nr * nav.cols + nc;
-        if (!nav.inBounds(nc, nr) || nav.isBlockedCell(nc, nr) || previous[n] !== -1) continue;
-        previous[n] = id;
-        queue.push(n);
-      }
-    }
-    if (previous[g] === -1) return [];
-    const path: Vec2[] = [];
-    for (let id = g; id !== s; id = previous[id]!)
-      path.push(nav.cellCenter(id % nav.cols, Math.floor(id / nav.cols)));
-    return path.reverse();
+    return NavGrid.build(this.dungeon.bounds, 0.75, obstacles, 0.5).pathBetween(from, to);
   }
 }

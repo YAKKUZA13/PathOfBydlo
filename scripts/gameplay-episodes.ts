@@ -6,7 +6,7 @@ import { baselineCases } from './gameplay-baseline';
 const episodes = [
   { dungeonId: 'crypt-of-ashes', classId: 'witch', ticks: 360 },
   { dungeonId: 'ember-vault', classId: 'knight', ticks: 200 },
-  { dungeonId: 'rime-causeway', classId: 'ranger', ticks: 2216 },
+  { dungeonId: 'rime-causeway', classId: 'ranger', ticks: 1970 },
 ] as const;
 
 // Paired scripts share the same seed and inputs up to the defensive decision.
@@ -40,8 +40,9 @@ export function* playEpisodes() {
           const input: CombatCommand[] = [];
           if (classId === 'ranger') {
             // Let the standard player clear both encounters and break the shield.
-            if (!defend || tick < 2195) input.push(...bot.commands(snapshot, tick));
-            else if (tick === 2198) input.push({ ...base, kind: 'dodge', dir: { x: 0, z: 1 } });
+            if (!defend || tick < 1925) input.push(...bot.commands(snapshot, tick));
+            else if (tick === 1945)
+              input.push({ ...base, kind: 'dodge', dir: { x: -0.83, z: -0.56 } });
           } else {
             if (tick === 0)
               input.push(

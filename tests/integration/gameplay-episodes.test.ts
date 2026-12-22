@@ -12,7 +12,7 @@ describe('three combat checkpoints from normal spawn', () => {
     for (const [map, counts, tick] of [
       ['crypt-of-ashes', [2, 2, 2], 306],
       ['ember-vault', [4, 4], 140],
-      ['rime-causeway', [2, 2], 2195],
+      ['rime-causeway', [2, 2], 1925],
     ] as const) {
       const [a, b] = pair(map);
       expect(a.enemies).toEqual(counts);
@@ -56,17 +56,20 @@ describe('three combat checkpoints from normal spawn', () => {
       }),
     );
   });
-  it('distinguishes the two successive bolts from periodic damage on entry', () => {
+  it('distinguishes four incoming bolts from periodic damage on entry', () => {
     const [a, b] = pair('ember-vault');
     expect(a.lastLoss?.skill).toBe('mob.crypt_channeler_bolt');
-    expect(a.losses.slice(-2).map((e) => e.tick)).toEqual([182, 188]);
+    const hits = a.events.filter((e) => e.kind === 'HitResolved' && e.targetId === 'player');
+    expect(hits.map((e) => e.tick)).toEqual([107, 122, 133, 183]);
+    expect(a.lastLoss!.tick).toBe(183);
+    expect(a.losses.length).toBeGreaterThan(hits.length);
     expect(b.lastLoss!.toHp).toBeLessThan(a.lastLoss!.toHp);
     expect(b.hp).toBeGreaterThan(a.hp);
     expect(
       b.events.filter((e) => e.kind === 'HitResolved' && e.resolution.result === 'blocked'),
     ).toHaveLength(4);
   });
-  it('breaks the shield and avoids the same fan by rolling instead of shooting', () => {
+  it('breaks the shield and avoids the same fan by timing the roll after launch', () => {
     const [a, b] = pair('rime-causeway');
     expect(a.shields[1]!.shield).toBeLessThan(a.shields[0]!.shield);
     expect(a.shields[1]!.hp).toBe(a.shields[0]!.hp);

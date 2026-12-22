@@ -8,6 +8,7 @@ import {
   spawnBossEntity,
   spawnMobEntity,
   spawnZoneEntity,
+  type EncounterRuntime,
   type EntityState,
   type SimWorld,
 } from './state';
@@ -24,25 +25,51 @@ function livingMobs(world: SimWorld): EntityState[] {
   return [...world.entities.values()].filter((e) => e.kind === 'mob' && !e.dead && !e.removed);
 }
 
-function spawnPositionFor(
-  world: SimWorld,
-  zone: { x: number; z: number; radius: number },
-  encounterId: string,
-  index: number,
-  total: number,
-  radius: number,
-): { x: number; z: number } {
+function clearGround(world: SimWorld, x: number, z: number, radius: number) {
+  const b = world.bounds;
+  return (
+    x >= b.minX + radius &&
+    x <= b.maxX - radius &&
+    z >= b.minZ + radius &&
+    z <= b.maxZ - radius &&
+    !positionBlocked(world, x, z, radius)
+  );
+}
+
+// Try the centre first, then progressively wider rings in stable order.
+function* zonePoints(zone: EncounterRuntime) {
+  yield { x: zone.zoneX, z: zone.zoneZ };
+  for (let radius = 0.5; radius <= zone.zoneRadius; radius += 0.5) {
+    const count = Math.ceil(4 * Math.PI * radius);
+    for (let n = 0; n < count; n++) {
+      const angle = (n * 2 * Math.PI) / count;
+      yield { x: zone.zoneX + radius * Math.cos(angle), z: zone.zoneZ + radius * Math.sin(angle) };
+    }
+  }
+}
+
+function spawnPositionFor(world: SimWorld, zone: EncounterRuntime, index: number, radius: number) {
+  const { encounterId, total } = zone;
+  const free = (x: number, z: number) => {
+    if (!clearGround(world, x, z, radius + 0.1)) return false;
+    for (const e of world.entities.values()) {
+      if (e.kind !== 'mob' && e.kind !== 'player' && e.kind !== 'boss' && e.kind !== 'summon')
+        continue;
+      if (isAlive(e) && Math.hypot(e.x - x, e.z - z) < e.radius + radius + 0.1) return false;
+    }
+    return true;
+  };
   const baseAngle = (index / Math.max(1, total)) * Math.PI * 2;
   const jitter = (parseInt(hashData(`${encounterId}:${index}`).slice(0, 4), 16) % 100) / 100;
   const angle = baseAngle + jitter * 0.6;
   for (let attempt = 0; attempt < 8; attempt++) {
     const ring = 0.3 + ((index * 7 + attempt * 3) % 10) / 14;
-    const dist = zone.radius * Math.min(0.92, ring);
-    const x = zone.x + Math.cos(angle + attempt * 0.4) * dist;
-    const z = zone.z + Math.sin(angle + attempt * 0.4) * dist;
-    if (!positionBlocked(world, x, z, radius + 0.1)) return { x, z };
+    const dist = zone.zoneRadius * Math.min(0.92, ring);
+    const x = zone.zoneX + Math.cos(angle + attempt * 0.4) * dist;
+    const z = zone.zoneZ + Math.sin(angle + attempt * 0.4) * dist;
+    if (free(x, z)) return { x, z };
   }
-  return { x: zone.x, z: zone.z };
+  for (const point of zonePoints(zone)) if (free(point.x, point.z)) return point;
 }
 
 export function spawnEncounter(world: SimWorld, encounterId: string): void {
@@ -56,16 +83,11 @@ export function spawnEncounter(world: SimWorld, encounterId: string): void {
   const aliveCount = livingMobs(world).length;
   const room = Math.max(0, cap - aliveCount);
   const toSpawn = Math.min(runtime.toSpawn, room);
+  const firstIndex = runtime.total - runtime.toSpawn;
   for (let i = 0; i < toSpawn; i++) {
-    const index = runtime.total - runtime.toSpawn + i;
-    const position = spawnPositionFor(
-      world,
-      { x: runtime.zoneX, z: runtime.zoneZ, radius: runtime.zoneRadius },
-      runtime.encounterId,
-      index,
-      runtime.total,
-      mob.radius,
-    );
+    const position = spawnPositionFor(world, runtime, firstIndex + i, mob.radius);
+    // Keep a crowded slot pending. Retry it when the active wave has space.
+    if (!position) break;
     spawnMobEntity(world, runtime.mobId, runtime.encounterId, position.x, position.z);
     runtime.toSpawn -= 1;
     runtime.alive += 1;
@@ -187,10 +209,29 @@ function finishClearedGroups(world: SimWorld): void {
     hero.mana = Math.min(hero.maxMana, hero.mana + hero.maxMana * 0.1);
     runtime.clearedAtTick = world.tick;
     if (!world.dungeon.exploration) {
-      world.checkpointX = world.dungeon.expedition
-        ? runtime.zoneX
-        : world.arena.x - world.arena.radius + 0.8;
-      world.checkpointZ = world.dungeon.expedition ? runtime.zoneZ : world.arena.z;
+      if (world.dungeon.expedition) {
+        world.checkpointX = runtime.zoneX;
+        world.checkpointZ = runtime.zoneZ;
+      } else {
+        // The boss checkpoint is set only on arena entry. Keep the previous
+        // safe checkpoint if the cleared zone has no suitable ground.
+        for (const { x, z } of zonePoints(runtime)) {
+          if (!clearGround(world, x, z, hero.radius + 0.1)) continue;
+          if (Math.hypot(x - world.arena.x, z - world.arena.z) <= world.arena.radius + hero.radius)
+            continue;
+          if (
+            world.dungeon.encounters.some(
+              ({ encounterId, spawnZone: zone }) =>
+                world.encounterRuntimes.get(encounterId)?.status === 'pending' &&
+                Math.hypot(x - zone.x, z - zone.z) <= zone.radius + 1,
+            )
+          )
+            continue;
+          world.checkpointX = x;
+          world.checkpointZ = z;
+          break;
+        }
+      }
     }
     emit(world, {
       kind: 'EncounterCleared',

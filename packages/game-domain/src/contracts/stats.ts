@@ -79,6 +79,7 @@ export interface EntitySnapshot {
 }
 
 export interface FrameSnapshot {
+  readonly nextWaveId?: string;
   readonly arenaGateClosed?: boolean;
   readonly exploration?: {
     readonly arenaGateClosed: boolean;

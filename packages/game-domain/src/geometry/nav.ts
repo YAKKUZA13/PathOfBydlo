@@ -1,4 +1,4 @@
-import { clamp } from '../contracts/core';
+import { clamp, type Vec2 } from '../contracts/core';
 import { circleOverlapsObstacle, type Obstacle } from './primitives';
 import { DynamicNavigationGrid } from '@voxkera/engine-terrain';
 
@@ -10,7 +10,7 @@ export interface NavBounds {
 }
 
 /**
- * Deterministic 8-neighbour navigation grid used only for authoring checks
+ * Deterministic navigation grid for route hints, validation and authoring checks
  * (reachability of exit/arena/spawn zones, post-destruction passability).
  * Runtime movement uses analytic circle collision, never this grid.
  */
@@ -116,6 +116,41 @@ export class NavGrid {
       }
     }
     return null;
+  }
+
+  /** Stable cardinal path for route hints and offline validation. */
+  pathBetween(from: Vec2, to: Vec2): Vec2[] {
+    const start = this.nearestWalkable(from.x, from.z),
+      goal = this.nearestWalkable(to.x, to.z);
+    if (!start || !goal) return [];
+    const s = start.row * this.cols + start.col,
+      g = goal.row * this.cols + goal.col,
+      previous = new Int32Array(this.cols * this.rows).fill(-1),
+      queue = [s];
+    previous[s] = s;
+    for (let head = 0; head < queue.length && previous[g] === -1; head++) {
+      const id = queue[head]!,
+        c = id % this.cols,
+        r = Math.floor(id / this.cols);
+      for (const [dc, dr] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const nc = c + dc,
+          nr = r + dr,
+          n = nr * this.cols + nc;
+        if (!this.inBounds(nc, nr) || this.isBlockedCell(nc, nr) || previous[n] !== -1) continue;
+        previous[n] = id;
+        queue.push(n);
+      }
+    }
+    if (previous[g] === -1) return [];
+    const path: Vec2[] = [];
+    for (let id = g; id !== s; id = previous[id]!)
+      path.push(this.cellCenter(id % this.cols, Math.floor(id / this.cols)));
+    return path.reverse();
   }
 
   /** BFS reachable mask from a world point. */

@@ -151,6 +151,12 @@ export function createSnapshot(world: SimWorld, lastTick: number): FrameSnapshot
   const boss = world.bossEntityId ? world.entities.get(world.bossEntityId) : undefined;
   return {
     tick: lastTick,
+    ...(!world.dungeon.exploration &&
+      !world.dungeon.expedition && {
+        nextWaveId: world.dungeon.encounters.find(
+          (e) => world.encounterRuntimes.get(e.encounterId)?.status !== 'cleared',
+        )?.encounterId,
+      }),
     arenaGateClosed: world.gateObstacle !== null,
     runId: world.setup.runId,
     rngStateHash: hashData(world.rng.getState()),

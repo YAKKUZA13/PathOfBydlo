@@ -1,3 +1,4 @@
+import { waveGuide } from './wave-hint';
 import { GroundWarning, warningProgress } from './ground-warning';
 import { growRoots } from './entangling-roots';
 import { BloodSigils } from './blood-sigil';
@@ -207,6 +208,7 @@ export class GameRenderer {
   private readonly materialCache = new Map<string, StandardMaterial>();
   private readonly shaderDefineReuse?: ReturnType<typeof createShaderDefineReuse>;
   private readonly options: GameRendererOptions;
+  private readonly waveHint: ReturnType<typeof waveGuide>;
   private instrumentation: EngineInstrumentation | null = null;
   private renderCpuMs: number | null = null;
   private renderPhases: RenderPhases | null = null;
@@ -242,6 +244,7 @@ export class GameRenderer {
   }
 
   floorHint(snapshot: FrameSnapshot) {
+    if (snapshot.nextWaveId) return this.waveHint(snapshot, this.camera.alpha, this.camera.beta);
     const floor = this.activeFloor?.floor;
     if (
       !floor ||
@@ -375,6 +378,7 @@ export class GameRenderer {
 
   private constructor(options: GameRendererOptions) {
     this.options = options;
+    this.waveHint = waveGuide(options.dungeon);
     if (options.reuseShaderDefines) this.shaderDefineReuse = createShaderDefineReuse();
     this.terraces = TERRACES.find((l) => l.template.id === options.dungeon.templateId);
     this.location = this.terraces ? undefined : locationStyle(options.dungeon);
