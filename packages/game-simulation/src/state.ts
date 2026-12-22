@@ -980,6 +980,7 @@ export function actionInstance(
     committedMana: action.committedMana,
     committedSecondary: action.committedSecondary,
     aimPoint: action.aimPoint,
+    direction: action.direction,
   };
 }
 

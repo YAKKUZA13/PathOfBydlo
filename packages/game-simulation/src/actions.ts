@@ -244,7 +244,7 @@ export function startAction(
     activeStartTick: timing.activeStartTick,
     activeEndTick: timing.activeEndTick,
     endTick: timing.endTick,
-    aimPoint,
+    aimPoint: isCasterCentered(skill) ? { x: entity.x, z: entity.z } : aimPoint,
     direction,
     committedMana,
     committedSecondary,
@@ -308,11 +308,23 @@ export function startAction(
   return true;
 }
 
+// Directional slams can face a target while their disk stays on the caster.
+function isCasterCentered(skill: SkillDefinitionV1): boolean {
+  return (
+    skill.targeting === 'self' ||
+    (skill.hit?.hitShape.kind === 'disk' && skill.telegraph?.followCaster === true)
+  );
+}
+
 function emitTelegraph(world: SimWorld, entity: EntityState, action: ActiveActionState): void {
   const telegraph = action.skill.telegraph;
   if (!telegraph) return;
-  const arc = action.skill.hit?.hitShape.kind === 'arcSector' ? action.skill.hit.hitShape : null;
-  const followCaster = Boolean(arc) || telegraph.followCaster;
+  const hit = action.skill.hit?.hitShape;
+  const arc = hit?.kind === 'arcSector' ? hit : null;
+  const area = hit?.kind === 'disk' || hit?.kind === 'groundZone';
+  const followCaster = area
+    ? isCasterCentered(action.skill)
+    : Boolean(arc) || telegraph.followCaster;
   const center = followCaster ? { x: entity.x, z: entity.z } : action.aimPoint;
   action.telegraphEmitted = true;
   world.telegraphsActive.set(action.instanceId, {
@@ -327,9 +339,9 @@ function emitTelegraph(world: SimWorld, entity: EntityState, action: ActiveActio
     telegraphId: action.skill.visual.telegraphPresetId ?? `${action.skill.id}:telegraph`,
     followCaster,
     direction: action.direction,
-    shape: arc ? 'sector' : telegraph.kind,
+    shape: arc ? 'sector' : area && telegraph.kind !== 'ring' ? 'circle' : telegraph.kind,
     center,
-    radius: arc?.radius ?? telegraph.radius,
+    radius: area ? hit.radius : (arc?.radius ?? telegraph.radius),
     angleDeg: arc?.angleDeg ?? telegraph.angleDeg ?? 360,
     endTick: action.activeStartTick,
     colorKey:
@@ -347,11 +359,14 @@ export function advanceActions(world: SimWorld): void {
     if (entity.dead || entity.removed) continue;
     const action = entity.action;
     if (!action) continue;
-    if (!action.activated && stageRulesFor(action.skill, 'windup').allowRetarget) {
+    // Enemy aim locks on the last displayed windup tick. Self areas still follow
+    // movement through contact. Manual aim can change on the activation tick.
+    const tracking = entity.kind === 'player' || world.tick < action.activeStartTick;
+    if (!action.activated && tracking && stageRulesFor(action.skill, 'windup').allowRetarget) {
       action.aimPoint = resolveAimPoint(world, entity);
       action.direction = aimDirectionFor(entity, action.aimPoint);
     }
-    if (!action.activated && action.skill.targeting === 'self')
+    if (!action.activated && isCasterCentered(action.skill))
       action.aimPoint = { x: entity.x, z: entity.z };
 
     if (summarizeStatuses(world, entity).actionLocked) {

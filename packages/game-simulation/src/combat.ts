@@ -156,15 +156,20 @@ function withinArc(
   const dx = target.x - source.x;
   const dz = target.z - source.z;
   const dist = Math.hypot(dx, dz);
-  if (dist > radius + target.radius) return false;
+  if (!touchesRadius(dist, radius, target.radius)) return false;
   if (dist <= Math.max(0.3, target.radius)) return true;
   const dot = (dx / dist) * direction.x + (dz / dist) * direction.z;
   const angle = Math.acos(clamp(dot, -1, 1));
   return angle <= (angleDeg * Math.PI) / 360;
 }
 
+function touchesRadius(distance: number, radius: number, targetRadius: number): boolean {
+  // Tangency counts. Allow for floating-point subtraction at translated origins.
+  return distance <= radius + targetRadius + 1e-9;
+}
+
 function withinDisk(target: EntityState, center: Vec2, radius: number): boolean {
-  return Math.hypot(target.x - center.x, target.z - center.z) <= radius + target.radius;
+  return touchesRadius(Math.hypot(target.x - center.x, target.z - center.z), radius, target.radius);
 }
 
 export interface HitAttempt {
@@ -740,8 +745,10 @@ function resolveCombo(
     baseAmount: d.baseAmount * scale,
     tags: [],
   }));
+  const center = { x: target.x, z: target.z };
   emit(world, {
     kind: 'ComboTriggered',
+    center,
     tick: world.tick,
     sourceId: source.id,
     comboId: combo.id,
@@ -749,7 +756,7 @@ function resolveCombo(
     targetId: target.id,
   });
   const before = world.events.length;
-  applyAreaDamage(world, source, null, combo.radius, components, 6, { x: target.x, z: target.z });
+  applyAreaDamage(world, source, null, combo.radius, components, 6, center);
   for (const event of world.events.slice(before))
     if (event.kind === 'DamageDealt') world.telemetry.comboDamageContribution += event.amount;
 }
@@ -775,7 +782,7 @@ export function applyAreaDamage(
     });
   }
   const candidates = validTargets(world, source)
-    .filter((t) => Math.hypot(t.x - center.x, t.z - center.z) <= radius + t.radius)
+    .filter((t) => withinDisk(t, center, radius))
     .sort((a, b) => {
       const da = Math.hypot(a.x - center.x, a.z - center.z);
       const db = Math.hypot(b.x - center.x, b.z - center.z);
@@ -991,9 +998,7 @@ export function updateZones(world: SimWorld): void {
       const owner = world.entities.get(zone.ownerId) ?? record?.sourceSnapshot;
       if (owner) {
         const candidates = validTargets(world, owner)
-          .filter(
-            (t) => Math.hypot(t.x - zoneEntity.x, t.z - zoneEntity.z) <= zone.radius + t.radius,
-          )
+          .filter((t) => withinDisk(t, zoneEntity, zone.radius))
           .filter((t) => (zone.hitsPerTarget.get(t.id) ?? 0) < zone.maxHitsPerTarget)
           .sort((a, b) => {
             const da = Math.hypot(a.x - zoneEntity.x, a.z - zoneEntity.z);

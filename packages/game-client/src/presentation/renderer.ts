@@ -1074,7 +1074,10 @@ export class GameRenderer {
     if (shape?.kind !== 'arcSector') return;
 
     const { x, z } = source.pose.position;
-    const aimAngle = Math.atan2(source.pose.facing.x, source.pose.facing.z);
+    const direction = source.action?.instanceId === event.actionInstanceId
+      ? source.action.direction ?? source.pose.facing
+      : source.pose.facing;
+    const aimAngle = Math.atan2(direction.x, direction.z);
     const width = Math.min(0.23, shape.radius * 0.07);
     const height = this.ground(x, z) + (source.kind === 'boss' ? 0.34 : source.form ? 0.53 : 0.87);
     const path = [[], []] as [Vector3[], Vector3[]];
@@ -1225,7 +1228,7 @@ export class GameRenderer {
           break;
         }
         case 'ComboTriggered':
-          this.spawnRing(event.tick, DAMAGE_COLORS.abyss);
+          this.spawnRing(event.tick, DAMAGE_COLORS.abyss, event.center);
           break;
         case 'BossStaggered':
           this.shake = Math.min(0.4, this.shake + 0.22);
@@ -1275,10 +1278,10 @@ export class GameRenderer {
         this.scene,
       );
       mesh.position.set(event.center.x, y, event.center.z);
-      const source = this.entityAt(event.sourceId);
-      if (source) {
-        mesh.rotation.y = Math.atan2(source.pose.facing.x, source.pose.facing.z) - Math.PI / 2;
-      }
+      const direction = event.direction ??
+        this.entityAt(event.sourceId)?.pose.facing ?? { x: 0, z: 1 };
+      mesh.rotation.y =
+        Math.atan2(direction.x, direction.z) - Math.PI / 2 - (event.angleDeg * Math.PI) / 360;
     } else if (event.shape === 'line') {
       mesh = MeshBuilder.CreateBox(
         `tele:${event.actionInstanceId}`,
@@ -1286,7 +1289,7 @@ export class GameRenderer {
         this.scene,
       );
       const source = this.entityAt(event.sourceId);
-      const facing = source ? source.pose.facing : { x: 0, z: 1 };
+      const facing = event.direction ?? source?.pose.facing ?? { x: 0, z: 1 };
       mesh.rotation.y = Math.atan2(facing.x, facing.z);
       mesh.position.set(
         event.center.x + (facing.x * event.radius) / 2,
@@ -1754,13 +1757,9 @@ export class GameRenderer {
           : action?.instanceId === id
             ? action.aimPoint
             : entry.event.center;
-      let direction = entry.event.direction ?? source?.pose.facing ?? { x: 0, z: 1 };
-      if (source && action?.instanceId === id) {
-        const dx = action.aimPoint.x - source.pose.position.x,
-          dz = action.aimPoint.z - source.pose.position.z,
-          l = Math.hypot(dx, dz);
-        if (l > 0.001) direction = { x: dx / l, z: dz / l };
-      }
+      const direction = (action?.instanceId === id ? action.direction : undefined) ??
+        entry.event.direction ??
+        source?.pose.facing ?? { x: 0, z: 1 };
       entry.mesh.position.x = center.x;
       entry.mesh.position.z = center.z;
       if (this.terraces) entry.mesh.position.y = this.ground(center.x, center.z) + 0.05;

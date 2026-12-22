@@ -57,6 +57,7 @@ function entitySnapshot(entity: EntityState, tick: number): EntitySnapshot {
           snapshotHash: 'skill:' + entity.action.skillId,
           committedMana: entity.action.committedMana,
           committedSecondary: entity.action.committedSecondary,
+          direction: { ...entity.action.direction },
           aimPoint: {
             x: quantize(entity.action.aimPoint.x),
             z: quantize(entity.action.aimPoint.z),

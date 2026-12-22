@@ -82,6 +82,8 @@ export interface ActionInstance {
   readonly committedSecondary: number;
   /** Aim captured at activation (skills are retargetable until activeStart). */
   readonly aimPoint: Vec2;
+  /** Actual cast direction, independent of later caster movement. Optional for older snapshots. */
+  readonly direction?: Vec2;
 }
 
 export type ActionPhase = 'windup' | 'active' | 'recovery';
