@@ -19,7 +19,7 @@ import {
   deactivateArenaGate,
   positionBlocked,
 } from './world';
-import { cancelAction, validTargets } from './combat';
+import { cancelAction, interruptBoss, validTargets } from './combat';
 
 function livingMobs(world: SimWorld): EntityState[] {
   return [...world.entities.values()].filter((e) => e.kind === 'mob' && !e.dead && !e.removed);
@@ -288,7 +288,8 @@ export function updateBossPhases(world: SimWorld): void {
   if (hpPct <= archetype.phaseThresholds[1]) targetPhase = 3;
   else if (hpPct <= archetype.phaseThresholds[0]) targetPhase = 2;
   if (targetPhase > bossState.phase) {
-    bossState.phase = (bossState.phase + 1) as 1 | 2 | 3;
+    interruptBoss(world, boss, 'phaseChange');
+    bossState.phase = targetPhase;
     bossState.phaseChangedAtTick = world.tick;
     emit(world, {
       kind: 'BossPhaseChanged',
@@ -396,7 +397,8 @@ export function processDeaths(world: SimWorld): void {
   for (const id of deadIds) {
     const entity = world.entities.get(id);
     if (!entity) continue;
-    cancelAction(world, entity, 'death');
+    if (entity.boss) interruptBoss(world, entity, 'death');
+    else cancelAction(world, entity, 'death');
 
     if (entity.kind === 'destructible') {
       if (entity.destructible && !entity.destructible.broken) {
@@ -485,6 +487,7 @@ function handlePlayerDeath(world: SimWorld, player: EntityState): void {
   // A boss killed on this tick wins a simultaneous trade, but both deaths count.
   if (world.outcome === 'victory') return;
   if (world.attemptsRemaining <= 0) {
+    stopEncounterActions(world);
     world.outcome = 'defeat';
     emit(world, {
       kind: 'RunCompleted',
@@ -497,7 +500,16 @@ function handlePlayerDeath(world: SimWorld, player: EntityState): void {
   resetAfterDeath(world);
 }
 
+function stopEncounterActions(world: SimWorld) {
+  for (const actor of world.entities.values()) {
+    if (actor.boss) interruptBoss(world, actor, 'encounterReset');
+    else if (actor.kind === 'mob' || actor.kind === 'summon')
+      cancelAction(world, actor, 'encounterReset');
+  }
+}
+
 export function resetAfterDeath(world: SimWorld): void {
+  stopEncounterActions(world);
   for (const record of world.actionRecords.values()) delete record.awaitingContact;
   delete world.pendingSkill;
   despawnWhere(

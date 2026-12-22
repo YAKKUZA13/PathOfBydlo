@@ -39,7 +39,7 @@ import {
   effectiveResistances,
   summarizeStatuses,
 } from './status';
-import { removeEntity } from './despawn';
+import { despawnWhere, removeEntity } from './despawn';
 
 export interface ResolvedSkillInfo {
   readonly skill: SkillDefinitionV1;
@@ -750,13 +750,43 @@ export function applyStagger(world: SimWorld, bossEntity: EntityState, staggerPo
     boss.staggerThreshold * archetype.stagger.thresholdGrowth,
   );
   world.telemetry.bossStaggerCount += 1;
-  cancelAction(world, bossEntity, 'stagger');
+  interruptBoss(world, bossEntity, 'stagger');
   emit(world, {
     kind: 'BossStaggered',
     tick: world.tick,
     bossId: bossEntity.id,
     durationTicks: duration,
   });
+}
+
+export function interruptBoss(
+  world: SimWorld,
+  entity: EntityState,
+  reason: 'phaseChange' | 'stagger' | 'death' | 'encounterReset',
+) {
+  const boss = entity.boss!;
+  const recovery = entity.action?.activated ? entity.action.endTick + 1 : 0;
+  cancelAction(world, entity, reason);
+  boss.sequence.length = 0;
+  boss.finishing = false;
+  entity.moveIntent = { x: 0, z: 0 };
+  entity.vx = entity.vz = 0;
+  boss.nextDecisionTick = Math.max(
+    boss.nextDecisionTick,
+    recovery,
+    boss.staggerUntilTick + 1,
+    world.tick + 45,
+  );
+  despawnWhere(
+    world,
+    (e) => e.projectile?.ownerId === entity.id || e.zone?.ownerId === entity.id,
+    'expired',
+  );
+  for (const victim of world.entities.values()) {
+    victim.statuses = victim.statuses.filter(
+      (s) => s.sourceId !== entity.id || !world.catalog.statuses[s.statusId]?.dot,
+    );
+  }
 }
 
 export function cancelAction(world: SimWorld, entity: EntityState, reason: string): void {

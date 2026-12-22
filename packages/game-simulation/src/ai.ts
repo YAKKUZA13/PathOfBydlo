@@ -291,6 +291,26 @@ function updateMobAi(
   return rangedStep(world, entity, { x: -away.z * ai.strafeSign, z: away.x * ai.strafeSign }, 0.6);
 }
 
+// Start the response window only after recovery and the last lingering threat.
+function finishSequence(world: SimWorld, entity: EntityState) {
+  const boss = entity.boss!;
+  entity.moveIntent = { x: 0, z: 0 };
+  boss.finishing = true;
+  for (const other of world.entities.values()) {
+    if (
+      other.zone?.ownerId === entity.id ||
+      other.projectile?.ownerId === entity.id ||
+      other.statuses.some(
+        (s) => s.sourceId === entity.id && world.catalog.statuses[s.statusId]?.dot,
+      )
+    )
+      return;
+  }
+  boss.finishing = false;
+  boss.sequence.length = 0;
+  boss.nextDecisionTick = world.tick + 30;
+}
+
 function updateBossAi(world: SimWorld, entity: EntityState): void {
   if (!entity.boss) return;
   const boss = entity.boss;
@@ -310,6 +330,7 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     entity.moveIntent = { x: 0, z: 0 };
     return;
   }
+  if (boss.finishing || boss.sequence.length >= boss.phase) return finishSequence(world, entity);
   if (world.tick < boss.nextDecisionTick) return;
   boss.nextDecisionTick = world.tick + world.dungeon.boss.ai.decisionIntervalTicks;
 
@@ -320,7 +341,7 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     const readyAt = entity.cooldowns.get(ability.skillId) ?? 0;
     if (world.tick < readyAt) continue;
     if (distance < ability.entry.minRange - 0.5 || distance > ability.entry.maxRange + 1) continue;
-    if (ability.abilityId === boss.lastAbilityId) continue;
+    if (boss.sequence.includes(ability.abilityId)) continue;
     if (
       world.catalog.skills[ability.skillId]?.targeting === 'worldPoint' &&
       groundCastFailure(world, entity, player)
@@ -335,6 +356,7 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     });
   }
   if (candidates.length === 0) {
+    if (boss.sequence.length) return finishSequence(world, entity);
     const toward =
       distance > 3
         ? { x: player.x - entity.x, z: player.z - entity.z }
@@ -349,10 +371,14 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     return;
   }
 
-  const totalWeight = candidates.reduce((sum, c) => sum + c.weight, 0);
+  const unseen = candidates.filter((c) => !boss.shown.has(c.abilityId));
+  const alternatives = candidates.filter((c) => c.abilityId !== boss.lastAbilityId);
+  const pool =
+    boss.phase === 1 && unseen.length ? unseen : alternatives.length ? alternatives : candidates;
+  const totalWeight = pool.reduce((sum, c) => sum + c.weight, 0);
   let roll = world.rng.float() * totalWeight;
-  let selected = candidates[0]!;
-  for (const candidate of candidates) {
+  let selected = pool[0]!;
+  for (const candidate of pool) {
     roll -= candidate.weight;
     if (roll <= 0) {
       selected = candidate;
@@ -369,8 +395,6 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
   ).action;
   if (started && startedAction) {
     startedAction.cooldownTicksOverride = cooldown;
-    boss.lastAbilityId = selected.abilityId;
-    entity.cooldowns.set(selected.skillId, world.tick + cooldown);
   }
   entity.moveIntent = { x: 0, z: 0 };
 }

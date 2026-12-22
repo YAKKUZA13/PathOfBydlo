@@ -234,7 +234,9 @@ export function startAction(
   // remain spent on cancellation. Deferred costs are charged at activation.
   if (entity.action) cancelAction(world, entity, 'replaced');
   entity.actionSeq += 1;
-  const instanceId = `${entity.id}:${entity.actionSeq}`;
+  const attempt =
+    entity.boss && world.telemetry.attemptsUsed ? `:retry${world.telemetry.attemptsUsed}` : '';
+  const instanceId = `${entity.id}${attempt}:${entity.actionSeq}`;
   // Commands precede damage. A parry on tick T grants the next 30 input
   // ticks through T+30 inclusive. Only a committed Verdict spends it.
   const counter = skill.id === 'knight.verdict' && world.tick <= entity.parryCounterUntilTick;
@@ -439,6 +441,15 @@ export function advanceActions(world: SimWorld): void {
       // A same-tick dodge may cancel the tonic before its effect is applied.
       if (action.skill.native === 'heal') entity.healCharges -= 1;
       action.activated = true;
+      // A cancelled windup neither teaches a move nor spends its cooldown.
+      if (entity.boss) {
+        const move = world.dungeon.boss.abilities.find((a) => a.skillId === action.skillId);
+        if (move) {
+          entity.boss.lastAbilityId = move.abilityId;
+          entity.boss.sequence.push(move.abilityId);
+          entity.boss.shown.add(move.abilityId);
+        }
+      }
       if (entity.ai?.post && world.setup.volleyGapTicks !== 0) world.lastVolleyTick = world.tick;
       entity.cooldowns.set(
         action.skillId,

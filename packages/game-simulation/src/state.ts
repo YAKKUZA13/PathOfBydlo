@@ -124,6 +124,9 @@ export interface MobAiState {
 
 export interface BossState {
   abilityCooldowns: Map<string, Tick>;
+  sequence: string[];
+  shown: Set<string>;
+  finishing: boolean;
   lastAbilityId: string | null;
   nextDecisionTick: Tick;
   phase: 1 | 2 | 3;
@@ -760,6 +763,9 @@ export function spawnBossEntity(world: SimWorld): EntityState {
   }
   entity.boss = {
     abilityCooldowns: cooldowns,
+    sequence: [],
+    shown: new Set(),
+    finishing: false,
     lastAbilityId: null,
     nextDecisionTick: world.tick + 60,
     phase: 1,
