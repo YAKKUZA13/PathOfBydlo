@@ -361,7 +361,7 @@ export interface SimWorld {
   comboCooldowns: Map<string, Tick>;
   actionRecords: Map<string, ActionRecord>;
   commands: QueuedCommand[];
-  pendingSkill?: Extract<QueuedCommand['command'], {kind:'action-start'}>;
+  pendingSkill?: Extract<QueuedCommand['command'], { kind: 'action-start' }>;
   commandSequence: number;
   resolvedCommandsThroughTick: Tick;
   pendingDeaths: Set<EntityId>;
@@ -776,6 +776,10 @@ export function spawnSummonEntity(
   return entity;
 }
 
+export function projectileOffset(owner: EntityState): number {
+  return owner.radius + 0.15;
+}
+
 export function spawnProjectileEntity(
   world: SimWorld,
   owner: EntityState,
@@ -812,8 +816,8 @@ export function spawnProjectileEntity(
     owner.faction === 'player' ? 'player' : 'enemy',
   );
   entity.archetypeId = params.skillId;
-  entity.x = owner.x + params.direction.x * (owner.radius + 0.15 + (params.startOffset ?? 0));
-  entity.z = owner.z + params.direction.z * (owner.radius + 0.15 + (params.startOffset ?? 0));
+  entity.x = owner.x + params.direction.x * (projectileOffset(owner) + (params.startOffset ?? 0));
+  entity.z = owner.z + params.direction.z * (projectileOffset(owner) + (params.startOffset ?? 0));
   entity.y = world.dungeon.floorY + 0.9;
   entity.radius = params.radius;
   entity.facing = params.direction;

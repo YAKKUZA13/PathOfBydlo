@@ -69,7 +69,15 @@ export interface CommandValidation {
   readonly reason?: string;
 }
 
+export interface ProjectileWarning {
+  readonly direction: Vec2;
+  readonly offset: number;
+  readonly length: number;
+  readonly radius: number;
+}
+
 export interface ActionInstance {
+  readonly trajectories?: readonly ProjectileWarning[];
   readonly instanceId: string;
   readonly actorId: EntityId;
   readonly actionId: string;

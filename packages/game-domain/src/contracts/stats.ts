@@ -62,6 +62,7 @@ export interface EntitySnapshot {
     readonly radius: number;
     readonly remainingTicks: Tick;
     readonly intervalTicks: Tick;
+    readonly nextPulseTick?: Tick;
     readonly danger: boolean;
     readonly avoidance: AvoidanceClass;
   };
@@ -78,6 +79,7 @@ export interface EntitySnapshot {
 }
 
 export interface FrameSnapshot {
+  readonly arenaGateClosed?: boolean;
   readonly exploration?: {
     readonly arenaGateClosed: boolean;
     readonly requiredGroupsRemaining: number;

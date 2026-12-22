@@ -14,6 +14,7 @@
   type DamageType,
   type DamageTargetState,
   type HitResolution,
+  type ProjectileWarning,
   type SkillDefinitionV1,
   type Tick,
   type Vec2,
@@ -21,6 +22,7 @@
 import {
   emit,
   isAlive,
+  projectileOffset,
   spawnProjectileEntity,
   spawnSummonEntity,
   spawnZoneEntity,
@@ -242,15 +244,7 @@ export function spawnAttackForAction(
   if (hit) {
     const shape = hit.hitShape;
     if (shape.kind === 'projectileSphere') {
-      spawnVolley(
-        world,
-        source,
-        action,
-        shape,
-        hit.volley?.count ?? 1,
-        hit.volley?.spreadDeg ?? 0,
-        hit.volley?.pattern ?? 'arc',
-      );
+      spawnVolley(world, source, action, shape);
     } else if (shape.kind === 'arcSector') {
       const candidates = validTargets(world, source)
         .filter((t) => withinArc(source, t, action.direction, shape.radius, shape.angleDeg))
@@ -420,35 +414,58 @@ export function spawnAttackForAction(
   }
 }
 
+function volleyDirections(action: ActiveActionState): Vec2[] {
+  const volley = action.skill.hit?.volley;
+  const count = clamp(Math.round(volley?.count ?? 1), 1, 24);
+  const base = Math.atan2(action.direction.x, action.direction.z);
+  const spread = ((volley?.spreadDeg ?? 0) * Math.PI) / 180;
+  return Array.from({ length: count }, (_, i) => {
+    const angle =
+      volley?.pattern === 'ring'
+        ? (i / count) * Math.PI * 2 + base
+        : count === 1
+          ? base
+          : base - spread / 2 + (spread * i) / (count - 1);
+    return { x: Math.sin(angle), z: Math.cos(angle) };
+  });
+}
+
+// Predict only fixed geometry. Actors may move out of the lane before launch.
+export function projectileWarnings(
+  world: SimWorld,
+  source: EntityState,
+  action: ActiveActionState,
+): ProjectileWarning[] | undefined {
+  const shape = action.skill.hit?.hitShape;
+  if (!action.telegraphEmitted || action.telegraphEnded || shape?.kind !== 'projectileSphere')
+    return;
+  const offset = projectileOffset(source);
+  const range = (shape.speed / 60) * shape.lifetimeTicks;
+  return volleyDirections(action).map((direction) => {
+    const from = { x: source.x + direction.x * offset, z: source.z + direction.z * offset };
+    const to = { x: from.x + direction.x * range, z: from.z + direction.z * range };
+    const wall = shape.stopOnWall
+      ? firstObstacleContact(from, to, shape.radius, world.obstacles)
+      : null;
+    return { direction, offset, length: range * (wall?.time ?? 1), radius: shape.radius };
+  });
+}
+
 function spawnVolley(
   world: SimWorld,
   source: EntityState,
   action: ActiveActionState,
   shape: ProjectileShape,
-  count: number,
-  spreadDeg: number,
-  pattern: 'arc' | 'ring',
 ): void {
   const hit = action.skill.hit!;
-  const baseAngle = Math.atan2(action.direction.x, action.direction.z);
-  const clampedCount = clamp(Math.round(count), 1, 24);
+  const directions = volleyDirections(action);
   // Snapshot the launch limit. The action record outlives recovery and is
   // retained while any projectile from this cast is still in flight.
   const record = world.actionRecords.get(action.instanceId);
-  if (record && clampedCount > 1) {
+  if (record && directions.length > 1) {
     record.projectileContacts ??= { limit: hit.maxHitsPerTargetPerAction, counts: new Map() };
   }
-  const totalSpread = (spreadDeg * Math.PI) / 180;
-  for (let i = 0; i < clampedCount; i++) {
-    let angle: number;
-    if (pattern === 'ring') {
-      angle = (i / clampedCount) * Math.PI * 2 + baseAngle;
-    } else if (clampedCount === 1) {
-      angle = baseAngle;
-    } else {
-      angle = baseAngle - totalSpread / 2 + (totalSpread * i) / (clampedCount - 1);
-    }
-    const direction = { x: Math.sin(angle), z: Math.cos(angle) };
+  for (const [i, direction] of directions.entries()) {
     const projectile = spawnProjectileEntity(world, source, {
       actionInstanceId: action.instanceId,
       skillId: action.skill.id,
@@ -475,7 +492,7 @@ function spawnVolley(
       actionInstanceId: action.instanceId,
     });
   }
-  action.hitSequence += clampedCount;
+  action.hitSequence += directions.length;
 }
 
 export function resolveHitAttempt(world: SimWorld, attempt: HitAttempt): void {

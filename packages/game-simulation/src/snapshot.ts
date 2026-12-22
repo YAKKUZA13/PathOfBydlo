@@ -8,7 +8,7 @@
   type FrameSnapshot,
   type StatusInstance,
 } from '@arpg/game-domain';
-import { groundCastFailure, resolveAimPoint } from './combat';
+import { groundCastFailure, projectileWarnings, resolveAimPoint } from './combat';
 import type { EntityState, SimWorld } from './state';
 
 function statusStacks(statuses: readonly StatusInstance[]): Record<string, number> {
@@ -64,6 +64,7 @@ function entitySnapshot(world: SimWorld, entity: EntityState, tick: number): Ent
           committedMana: entity.action.committedMana,
           committedSecondary: entity.action.committedSecondary,
           direction: { ...entity.action.direction },
+          trajectories: projectileWarnings(world, entity, entity.action),
           aimPoint: {
             x: quantize(entity.action.aimPoint.x),
             z: quantize(entity.action.aimPoint.z),
@@ -109,6 +110,7 @@ function entitySnapshot(world: SimWorld, entity: EntityState, tick: number): Ent
         radius: quantize(entity.zone.radius),
         remainingTicks: Math.max(0, entity.zone.remainingTicks),
         intervalTicks: entity.zone.intervalTicks,
+        nextPulseTick: entity.zone.nextPulseTick,
         danger: entity.zone.danger,
         avoidance: entity.zone.avoidance,
       },
@@ -149,6 +151,7 @@ export function createSnapshot(world: SimWorld, lastTick: number): FrameSnapshot
   const boss = world.bossEntityId ? world.entities.get(world.bossEntityId) : undefined;
   return {
     tick: lastTick,
+    arenaGateClosed: world.gateObstacle !== null,
     runId: world.setup.runId,
     rngStateHash: hashData(world.rng.getState()),
     contentHash: world.dungeon.contentHash,

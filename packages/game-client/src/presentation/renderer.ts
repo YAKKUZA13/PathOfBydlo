@@ -1,3 +1,4 @@
+import { GroundWarning, warningProgress } from './ground-warning';
 import { growRoots } from './entangling-roots';
 import { BloodSigils } from './blood-sigil';
 import {
@@ -168,7 +169,7 @@ interface TelegraphEntry {
   event: Extract<CombatEvent, { kind: 'TelegraphStarted' }>;
   mesh: Mesh;
   endTick: Tick;
-  kind: 'circle' | 'sector' | 'ring' | 'line';
+  warning: GroundWarning;
 }
 
 /**
@@ -194,6 +195,8 @@ export class GameRenderer {
   private readonly sigils: BloodSigils;
   private readonly roots = new Map<EntityId, { mesh: Mesh; start: Tick }>();
   private readonly bloodZones = new Map<EntityId, ReturnType<BloodSigils['create']>>();
+  private readonly warningLabels = new Map<number, StandardMaterial>();
+  private readonly hazards = new Map<EntityId, GroundWarning>();
   private readonly zones = new Map<EntityId, Mesh>();
   private readonly telegraphs = new Map<string, TelegraphEntry>();
   private readonly destructibleMeshes = new Map<string, Mesh[]>();
@@ -923,6 +926,12 @@ export class GameRenderer {
         present.add(entity.id);
         if (!this.zones.has(entity.id)) {
           const radius = entity.zone.radius;
+          if (entity.faction === 'enemy' && entity.zone.danger) {
+            const warning = this.groundWarning('hazard:' + entity.id, entity.zone.damageType ?? 'chaos', true);
+            this.hazards.set(entity.id, warning);
+            this.zones.set(entity.id, warning.mesh);
+            continue;
+          }
           const blood = entity.archetypeId === 'witch.blood_sigil'
             ? this.sigils.create(entity.id, radius)
             : undefined;
@@ -968,6 +977,7 @@ export class GameRenderer {
       if (present.has(id)) continue;
       mesh.dispose();
       this.zones.delete(id);
+      this.hazards.delete(id);
       this.bloodZones.delete(id);
       this.roots.delete(id);
     }
@@ -1259,60 +1269,19 @@ export class GameRenderer {
     return this.currentById.get(id);
   }
 
+  private groundWarning(name: string, type: DamageType, hostile: boolean): GroundWarning {
+    const ink = this.material(Color3.White(), 0.999, true);
+    ink.needDepthPrePass = false;
+    return new GroundWarning(name, ink, DAMAGE_COLORS[type] ?? DAMAGE_COLORS.physical, hostile,
+      (x, z) => this.ground(x, z));
+  }
+
   private spawnTelegraph(event: Extract<CombatEvent, { kind: 'TelegraphStarted' }>): void {
     this.removeTelegraph(event.actionInstanceId);
-    const color = DAMAGE_COLORS[event.colorKey] ?? DAMAGE_COLORS.physical;
-    let mesh: Mesh;
-    const y = this.ground(event.center.x, event.center.z) + 0.05;
-    if (event.shape === 'ring') {
-      mesh = MeshBuilder.CreateTorus(
-        `tele:${event.actionInstanceId}`,
-        { diameter: event.radius * 2, thickness: 0.18, tessellation: 64 },
-        this.scene,
-      );
-      mesh.position.set(event.center.x, y, event.center.z);
-    } else if (event.shape === 'sector') {
-      const arc = Math.max(0.02, (event.angleDeg ?? 90) / 360);
-      mesh = MeshBuilder.CreateCylinder(
-        `tele:${event.actionInstanceId}`,
-        { diameter: event.radius * 2, height: 0.04, tessellation: 48, arc },
-        this.scene,
-      );
-      mesh.position.set(event.center.x, y, event.center.z);
-      const direction = event.direction ??
-        this.entityAt(event.sourceId)?.pose.facing ?? { x: 0, z: 1 };
-      mesh.rotation.y =
-        Math.atan2(direction.x, direction.z) - Math.PI / 2 - (event.angleDeg * Math.PI) / 360;
-    } else if (event.shape === 'line') {
-      mesh = MeshBuilder.CreateBox(
-        `tele:${event.actionInstanceId}`,
-        { width: 0.55, height: 0.04, depth: event.radius },
-        this.scene,
-      );
-      const source = this.entityAt(event.sourceId);
-      const facing = event.direction ?? source?.pose.facing ?? { x: 0, z: 1 };
-      mesh.rotation.y = Math.atan2(facing.x, facing.z);
-      mesh.position.set(
-        event.center.x + (facing.x * event.radius) / 2,
-        y,
-        event.center.z + (facing.z * event.radius) / 2,
-      );
-    } else {
-      mesh = MeshBuilder.CreateDisc(
-        `tele:${event.actionInstanceId}`,
-        { radius: event.radius, tessellation: 64 },
-        this.scene,
-      );
-      mesh.rotation.x = Math.PI / 2;
-      mesh.position.set(event.center.x, y, event.center.z);
-    }
-    mesh.material = this.material(color, 0.24, true);
-    mesh.isPickable = false;
+    const hostile = this.entityAt(event.sourceId)?.faction !== 'player' && event.sourceId !== 'player';
+    const warning = this.groundWarning('tele:' + event.actionInstanceId, event.colorKey, hostile);
     this.telegraphs.set(event.actionInstanceId, {
-      event,
-      mesh,
-      endTick: event.endTick,
-      kind: event.shape,
+      event, warning, mesh: warning.mesh, endTick: event.endTick,
     });
   }
 
@@ -1624,6 +1593,16 @@ export class GameRenderer {
       const renderTick = previousTick + (this.current.tick - previousTick) * alpha;
       for (const entity of this.current.entities) {
         if (entity.zone) {
+          const hazard = this.hazards.get(entity.id);
+          if (hazard) {
+            const { nextPulseTick, intervalTicks, remainingTicks, radius } = entity.zone;
+            const tick = this.current.tick;
+            const progress = nextPulseTick !== undefined && nextPulseTick <= tick + remainingTicks
+              ? warningProgress(tick, nextPulseTick - intervalTicks, nextPulseTick) : 0;
+            hazard.update(tick, entity.pose.position, radius, progress);
+            const left = (nextPulseTick ?? tick) - tick;
+            hazard.countdown(left <= remainingTicks ? left : 0, 2.55, this.warningLabels);
+          }
           const root = this.roots.get(entity.id);
           if (root && !this.options.reducedMotion) {
             const age = Math.max(0, renderTick - root.start);
@@ -1703,7 +1682,7 @@ export class GameRenderer {
 
   private updateGate(): void {
     const boss = this.current?.entities.some((entity) => entity.kind === 'boss' && entity.hp > 0);
-    const closed = this.current?.exploration?.arenaGateClosed ?? Boolean(boss);
+    const closed = this.current?.arenaGateClosed ?? this.current?.exploration?.arenaGateClosed ?? Boolean(boss);
     const here = !this.activeFloor || this.activeFloor.floor.index === this.floors.length - 1;
     for (const mesh of this.gateMeshes) mesh.setEnabled(here && closed);
     this.exitBeacon?.setEnabled(Boolean(this.current?.expedition?.exitUnlocked));
@@ -1778,22 +1757,12 @@ export class GameRenderer {
       const direction = (action?.instanceId === id ? action.direction : undefined) ??
         entry.event.direction ??
         source?.pose.facing ?? { x: 0, z: 1 };
-      entry.mesh.position.x = center.x;
-      entry.mesh.position.z = center.z;
-      if (this.terraces) entry.mesh.position.y = this.ground(center.x, center.z) + 0.05;
-      if (entry.kind === 'line') {
-        entry.mesh.position.x += (direction.x * entry.event.radius) / 2;
-        entry.mesh.position.z += (direction.z * entry.event.radius) / 2;
-        entry.mesh.rotation.y = Math.atan2(direction.x, direction.z);
-      }
-      if (entry.kind === 'sector')
-        entry.mesh.rotation.y =
-          Math.atan2(direction.x, direction.z) -
-          Math.PI / 2 -
-          ((entry.event.angleDeg ?? 90) * Math.PI) / 360;
-      const pulse = 0.18 + 0.12 * (0.5 + 0.5 * Math.sin(this.renderTime * 9));
-      const material = entry.mesh.material as StandardMaterial;
-      material.alpha = pulse;
+      entry.warning.update(tick, center, entry.event.radius,
+        warningProgress(tick, entry.event.tick, entry.endTick),
+        entry.event.shape === 'sector' ? entry.event.angleDeg : 360, direction,
+        action?.instanceId === id ? action.trajectories : undefined);
+      const height = entry.event.followCaster && source?.kind === 'boss' ? 4.15 : 2.55;
+      entry.warning.countdown(entry.endTick - tick, height, this.warningLabels);
     }
   }
 
@@ -1879,6 +1848,9 @@ export class GameRenderer {
     this.projectiles.clear();
     for (const mesh of this.zones.values()) mesh.dispose();
     this.zones.clear();
+    this.hazards.clear();
+    for (const label of this.warningLabels.values()) label.dispose(false, true);
+    this.warningLabels.clear();
     this.bloodZones.clear();
     this.roots.clear();
     this.sigils.dispose();
