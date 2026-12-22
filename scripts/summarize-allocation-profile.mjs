@@ -24,7 +24,9 @@ function location(frame) {
   if (frameLocations.has(index)) return frameLocations.get(index);
   if (!maps.has(path)) {
     const map = resolve(dist, `${path}.map`);
-    maps.set(path, existsSync(map) ? new SourceMapConsumer(JSON.parse(readFileSync(map, 'utf8'))) : null);
+    const bytes = existsSync(map) ? readFileSync(map)
+      : existsSync(`${map}.gz`) ? gunzipSync(readFileSync(`${map}.gz`)) : null;
+    maps.set(path, bytes ? new SourceMapConsumer(JSON.parse(bytes)) : null);
   }
   const original = maps.get(path)?.originalPositionFor({ line: lineNumber + 1, column: columnNumber });
   const site = original?.source ? `${original.name ?? functionName} ${original.source}:${original.line}:${original.column + 1}`
