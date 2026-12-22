@@ -1822,7 +1822,8 @@ export class GameRenderer {
       entry.warning.update(tick, center, entry.event.radius,
         warningProgress(tick, entry.event.tick, entry.endTick),
         entry.event.shape === 'sector' ? entry.event.angleDeg : 360, direction,
-        action?.instanceId === id ? action.trajectories : undefined);
+        action?.instanceId === id ? action.trajectories : undefined,
+        action?.instanceId === id ? action.shardExit : undefined);
       const height = entry.event.followCaster && source?.kind === 'boss' ? 4.15 : 2.55;
       entry.warning.countdown(entry.endTick - tick, height, this.warningLabels, entry.event.walkOut);
     }

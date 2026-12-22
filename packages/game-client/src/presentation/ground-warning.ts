@@ -239,6 +239,7 @@ export class GroundWarning {
     angleDeg = 360,
     direction: Vec2 = { x: 0, z: 1 },
     lanes?: readonly ProjectileWarning[],
+    shardExit?: Vec2,
   ) {
     if (this.tick === tick) return;
     this.tick = tick;
@@ -246,6 +247,22 @@ export class GroundWarning {
     this.positions.length = this.colors.length = this.indices.length = 0;
     if (lanes) {
       for (const lane of lanes) this.lane(lane, progress);
+      // Paired brackets distinguish the crossing from outbound damage arrows.
+      // Draw in the hostile layer above allied ground textures.
+      if (shardExit && this.hostile) {
+        const at = Math.hypot(shardExit.x - center.x, shardExit.z - center.z);
+        const mint: Ink = [0.4, 1, 0.8, 1];
+        for (const side of [-1, 1]) {
+          for (const [w, ink] of [
+            [0.135, shadow],
+            [0.063, mint],
+          ] as const) {
+            this.strip(direction, at - 0.54, at + 0.54, w, ink, side * 0.55);
+            for (const end of [at - 0.54, at + 0.54])
+              this.strip(direction, end - w, end + w, 0.16 + w, ink, side * 0.39);
+          }
+        }
+      }
     } else
       this.area(radius, (angleDeg * Math.PI) / 180, Math.atan2(direction.x, direction.z), progress);
     if (this.mesh.getTotalVertices() !== this.positions.length / 3) {

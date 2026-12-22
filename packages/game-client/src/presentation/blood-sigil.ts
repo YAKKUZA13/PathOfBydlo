@@ -122,6 +122,8 @@ export class BloodSigils {
     mat.emissiveColor = Color3.White();
     mat.alpha = 0.99;
     stamp.material = mat;
+    // Draw allied ink before hostile ground warnings (alphaIndex 10).
+    stamp.alphaIndex = 0;
     stamp.isPickable = false;
     if (!this.waveMaterial) {
       const wave = (this.waveMaterial = new StandardMaterial('blood:pulse', this.scene));
@@ -135,6 +137,7 @@ export class BloodSigils {
       this.scene,
     );
     wave.material = this.waveMaterial;
+    wave.alphaIndex = 0;
     wave.isPickable = false;
     wave.parent = stamp;
     wave.position.y = 0.018;

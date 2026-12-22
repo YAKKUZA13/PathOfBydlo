@@ -59,6 +59,7 @@ export interface SimulationSetup {
 }
 
 export interface ActiveActionState {
+  readonly shardExit?: Vec2;
   readonly counter?: boolean;
   instanceId: string;
   skill: SkillDefinitionV1;
@@ -127,6 +128,7 @@ export interface BossState {
   sequence: string[];
   shown: Set<string>;
   finishing: boolean;
+  shardSide?: 1 | -1;
   widowSide?: 1 | -1;
   lastAbilityId: string | null;
   nextDecisionTick: Tick;
@@ -764,6 +766,15 @@ export function spawnBossEntity(world: SimWorld): EntityState {
   }
   entity.boss = {
     abilityCooldowns: cooldowns,
+    shardSide:
+      world.dungeon.id === 'crypt-of-ashes' &&
+      [
+        'chaos-construct.radial_shards',
+        'chaos-construct.void_burst',
+        'chaos-construct.arc_slam',
+      ].every((id) => compiled.abilities.some((a) => a.abilityId === id))
+        ? 1
+        : undefined,
     // Only the authored pair of arenas with the original loadout uses this choreography.
     widowSide:
       (world.dungeon.id === 'ember-vault' || world.dungeon.id === 'cinder-foundry') &&
@@ -1031,6 +1042,7 @@ export function actionInstance(
     committedSecondary: action.committedSecondary,
     aimPoint: action.aimPoint,
     direction: action.direction,
+    ...(action.shardExit ? { shardExit: action.shardExit } : {}),
   };
 }
 

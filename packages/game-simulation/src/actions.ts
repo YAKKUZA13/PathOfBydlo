@@ -177,13 +177,21 @@ export function startAction(
   entity: EntityState,
   actionId: string,
   diagnostic?: { reason?: string },
+  shardExit?: Vec2,
 ): boolean {
   if (!isAlive(entity)) return rejected(diagnostic, 'dead');
   if (entity.dodge) return rejected(diagnostic, 'dodging');
   const status = summarizeStatuses(world, entity);
   if (status.actionLocked) return rejected(diagnostic, 'status-lock');
   if (entity.hitReactionUntil > world.tick) return rejected(diagnostic, 'hit-reaction');
-  const skill = resolveSkillForCommand(world, entity, actionId);
+  let skill = resolveSkillForCommand(world, entity, actionId);
+  // Leave time to walk a full disk plus the hero radius after seeing the follow-up.
+  if (
+    entity.boss?.shardSide &&
+    skill?.id === 'chaos-construct.skill.void_burst' &&
+    entity.boss.sequence[0] === 'chaos-construct.radial_shards'
+  )
+    skill = { ...skill, phases: { ...skill.phases, windupTicks: 70 } };
   if (!skill) return rejected(diagnostic, 'unknown-skill');
   if (
     entity.kind === 'player' &&
@@ -249,7 +257,7 @@ export function startAction(
   );
   const aimPoint =
     skill.targeting === 'self' ? { x: entity.x, z: entity.z } : resolveAimPoint(world, entity);
-  const direction = aimDirectionFor(entity, aimPoint);
+  const direction = aimDirectionFor(entity, shardExit ?? aimPoint);
 
   let committedMana = 0;
   let committedSecondary = 0;
@@ -271,6 +279,7 @@ export function startAction(
     endTick: timing.endTick,
     aimPoint: isCasterCentered(skill) ? { x: entity.x, z: entity.z } : aimPoint,
     direction,
+    shardExit,
     committedMana,
     committedSecondary,
     cooldownTicksOverride: null,
@@ -448,6 +457,8 @@ export function advanceActions(world: SimWorld): void {
           entity.boss.lastAbilityId = move.abilityId;
           entity.boss.sequence.push(move.abilityId);
           entity.boss.shown.add(move.abilityId);
+          if (action.shardExit && entity.boss.phase === 3)
+            entity.boss.shardSide = entity.boss.shardSide === -1 ? 1 : -1;
           if (
             entity.boss.widowSide &&
             entity.boss.phase === 3 &&

@@ -438,6 +438,8 @@ export function spawnAttackForAction(
   }
 }
 
+export const SHARD_HALF_GAP = Math.PI / 6;
+
 function volleyDirections(action: ActiveActionState): Vec2[] {
   const volley = action.skill.hit?.volley;
   const count = clamp(Math.round(volley?.count ?? 1), 1, 24);
@@ -446,7 +448,9 @@ function volleyDirections(action: ActiveActionState): Vec2[] {
   return Array.from({ length: count }, (_, i) => {
     const angle =
       volley?.pattern === 'ring'
-        ? (i / count) * Math.PI * 2 + base
+        ? action.shardExit && count > 1
+          ? base + SHARD_HALF_GAP + (i / (count - 1)) * (2 * Math.PI - 2 * SHARD_HALF_GAP)
+          : (i / count) * Math.PI * 2 + base
         : count === 1
           ? base
           : base - spread / 2 + (spread * i) / (count - 1);

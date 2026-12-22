@@ -57,6 +57,7 @@ function entitySnapshot(world: SimWorld, entity: EntityState, tick: number): Ent
     dodgeStartTick: entity.dodge?.startTick,
     action: entity.action
       ? {
+          ...(entity.action.shardExit ? { shardExit: { ...entity.action.shardExit } } : {}),
           ...(entity.action.counter ? { counter: true } : {}),
           instanceId: entity.action.instanceId,
           actorId: entity.id,

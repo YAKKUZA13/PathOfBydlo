@@ -5,9 +5,17 @@
   type Vec2,
 } from '@arpg/game-domain';
 import { getBoss, getPlayer, isAlive, type EntityState, type SimWorld } from './state';
+import { baseSpeedOf } from './movement';
+import { summarizeStatuses } from './status';
 import { startAction } from './actions';
 import { chooseSteeringDirection } from './world';
-import { cancelAction, getSkillFor, groundCastFailure, validTargets } from './combat';
+import {
+  SHARD_HALF_GAP,
+  cancelAction,
+  getSkillFor,
+  groundCastFailure,
+  validTargets,
+} from './combat';
 
 const DECISION_JITTER = 3;
 export const VOLLEY_GAP_TICKS = 45;
@@ -291,6 +299,50 @@ function updateMobAi(
   return rangedStep(world, entity, { x: -away.z * ai.strafeSign, z: away.x * ai.strafeSign }, 0.6);
 }
 
+const SHARDS = 'chaos-construct.radial_shards';
+const BURST = 'chaos-construct.void_burst';
+
+// Pick a reachable point between the two edge shots. Keep a reaction and
+// acceleration allowance, and try the opposite side before narrowing the turn.
+function shardExitFor(
+  world: SimWorld,
+  boss: EntityState,
+  player: EntityState,
+  skillId: string,
+): Vec2 | undefined {
+  const skill = world.catalog.skills[skillId]!;
+  const shape = skill.hit?.hitShape;
+  if (shape?.kind !== 'projectileSphere') return;
+  const reach =
+    (baseSpeedOf(world, player) *
+      summarizeStatuses(world, player).movementMultiplier *
+      Math.max(0, skill.phases.windupTicks - 16)) /
+    60;
+  const dx = player.x - boss.x,
+    dz = player.z - boss.z;
+  const distance = Math.hypot(dx, dz);
+  const radius = Math.max(
+    distance,
+    boss.radius + player.radius + 0.2,
+    (player.radius + shape.radius + 0.15) / Math.sin(SHARD_HALF_GAP),
+  );
+  const heading = Math.atan2(dx, dz);
+  const sign = boss.boss!.shardSide!;
+  for (const degrees of [30, -30, 20, -20, 10, -10, 0]) {
+    const angle = heading + (sign * degrees * Math.PI) / 180;
+    const point = { x: boss.x + Math.sin(angle) * radius, z: boss.z + Math.cos(angle) * radius };
+    if (Math.hypot(point.x - player.x, point.z - player.z) > reach) continue;
+    if (
+      world.obstacles.some(
+        (o) => o.blocksNav && sweepObstacleContact(player, point, player.radius, o),
+      )
+    )
+      continue;
+    return point;
+  }
+  return undefined;
+}
+
 const FAN = 'ember-widow.aimed_volley';
 const CRUSH = 'ember-widow.crush';
 
@@ -345,12 +397,18 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
 
   const phaseKey = boss.phase === 1 ? 'phase1' : boss.phase === 2 ? 'phase2' : 'phase3';
   const weightTable = world.dungeon.boss.ai.phaseWeights[phaseKey];
+  let shardExit: Vec2 | undefined;
   const candidates: { abilityId: string; skillId: string; weight: number; cooldown: number }[] = [];
   for (const ability of world.dungeon.boss.abilities) {
     const readyAt = entity.cooldowns.get(ability.skillId) ?? 0;
     if (world.tick < readyAt) continue;
     if (distance < ability.entry.minRange - 0.5 || distance > ability.entry.maxRange + 1) continue;
     if (boss.sequence.includes(ability.abilityId)) continue;
+    if (boss.shardSide && ability.abilityId === SHARDS) {
+      if (boss.sequence.length) continue;
+      shardExit = shardExitFor(world, entity, player, ability.skillId);
+      if (!shardExit) continue;
+    }
     if (widow && boss.phase === 1 && ability.abilityId === CRUSH) continue;
     if (widow && boss.phase > 1) {
       // Reserve the collapse for the follow-up. A close-range slam stands alone.
@@ -401,6 +459,12 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
       break;
     }
   }
+  if (boss.shardSide) {
+    const ring = candidates.find((c) => c.abilityId === SHARDS);
+    const burst = candidates.find((c) => c.abilityId === BURST);
+    if (!boss.sequence.length && ring) selected = ring;
+    if (boss.sequence[0] === SHARDS && burst) selected = burst;
+  }
   if (widow) {
     const fan = candidates.find((c) => c.abilityId === FAN);
     if (fan && (boss.phase > 1 || !boss.shown.has(FAN))) selected = fan;
@@ -420,7 +484,13 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
   if (!skillInfo) return;
   const haste = boss.phase >= 2 ? world.ruleRuntime.bossHastePct : 0;
   const cooldown = Math.max(30, Math.round(selected.cooldown * (1 - haste)));
-  const started = startAction(world, entity, selected.skillId);
+  const started = startAction(
+    world,
+    entity,
+    selected.skillId,
+    undefined,
+    selected.abilityId === SHARDS ? shardExit : undefined,
+  );
   const startedAction = (
     entity as unknown as { action: import('./state').ActiveActionState | null }
   ).action;
