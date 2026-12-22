@@ -34,15 +34,23 @@ const DEFAULT_STAGE_RULES: StageRules = {
   allowRetarget: false,
   dodgeCancel: true,
   guardCancel: false,
+  parryCancel: false,
   canStartOtherAction: false,
 };
 
 export function stageRulesFor(skill: SkillDefinitionV1, phase: ActionPhase): StageRules {
+  // Commands run before activation. Protect the complete contact interval,
+  // including its first tick. A tonic can still be rolled out of before use.
+  // Windup: mobile attacks permit guard/parry, roll follows the skill flag.
+  // Recovery: attacks, guard and parry may replace the completed strike.
+  const canDefend =
+    phase === 'recovery' || (phase === 'windup' && skill.movement.speedMultiplier > 0.3);
   const base: StageRules = {
     moveMultiplier: skill.movement.speedMultiplier,
     allowRetarget: skill.movement.allowRetarget && phase === 'windup',
-    dodgeCancel: skill.movement.dodgeCancels,
-    guardCancel: false,
+    dodgeCancel: skill.movement.dodgeCancels && (phase !== 'active' || skill.native === 'heal'),
+    guardCancel: canDefend,
+    parryCancel: canDefend,
     canStartOtherAction: phase === 'recovery',
   };
   const override = skill.stageOverrides?.[phase];
@@ -51,6 +59,7 @@ export function stageRulesFor(skill: SkillDefinitionV1, phase: ActionPhase): Sta
     allowRetarget: override?.allowRetarget ?? base.allowRetarget,
     dodgeCancel: override?.dodgeCancel ?? base.dodgeCancel,
     guardCancel: override?.guardCancel ?? base.guardCancel,
+    parryCancel: override?.parryCancel ?? base.parryCancel,
     canStartOtherAction: override?.canStartOtherAction ?? base.canStartOtherAction,
   };
 }
@@ -60,6 +69,8 @@ export function isDefaultStage(skill: SkillDefinitionV1, phase: ActionPhase): bo
   return (
     rules.moveMultiplier === DEFAULT_STAGE_RULES.moveMultiplier &&
     rules.canStartOtherAction === DEFAULT_STAGE_RULES.canStartOtherAction &&
+    rules.guardCancel === DEFAULT_STAGE_RULES.guardCancel &&
+    rules.parryCancel === DEFAULT_STAGE_RULES.parryCancel &&
     rules.dodgeCancel === DEFAULT_STAGE_RULES.dodgeCancel
   );
 }

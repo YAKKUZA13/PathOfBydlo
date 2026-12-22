@@ -678,6 +678,11 @@ export function cancelAction(world: SimWorld, entity: EntityState, reason: strin
   }
   emit(world, {
     kind: 'ActionCancelled',
+    spent: {
+      mana: entity.action.committedMana,
+      secondary: entity.action.committedSecondary,
+      healCharges: entity.action.skill.native === 'heal' && entity.action.activated ? 1 : 0,
+    },
     tick: world.tick,
     actorId: entity.id,
     actionInstanceId: entity.action.instanceId,

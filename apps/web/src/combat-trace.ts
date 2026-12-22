@@ -25,7 +25,10 @@ type Damage = Extract<CombatEvent, { kind: 'DamageDealt' }> & { skill: string };
 type Action = {
   start: Extract<CombatEvent, { kind: 'ActionStarted' }>;
   activatedTick?: number;
-  cancellation?: { tick: number; reason: string };
+  cancellation?: Pick<
+    Extract<CombatEvent, { kind: 'ActionCancelled' }>,
+    'tick' | 'reason' | 'spent'
+  >;
   hits: Extract<CombatEvent, { kind: 'HitResolved' }>[];
   firstFrameMs?: number;
   firstFrameTick?: number;
@@ -189,7 +192,7 @@ export class CombatTrace {
       const action = this.actions.get(e.actionInstanceId);
       if (e.kind === 'ActionActivated' && action) action.activatedTick = e.tick;
       if (e.kind === 'ActionCancelled' && action)
-        action.cancellation = { tick: e.tick, reason: e.reason };
+        action.cancellation = { tick: e.tick, reason: e.reason, spent: e.spent };
       if (e.kind === 'HitResolved') action?.hits.push(e);
       if (e.kind === 'DamageDealt' && e.targetId === 'player' && e.amount > 0) {
         const skill = action?.start.actionId ?? e.actionInstanceId;

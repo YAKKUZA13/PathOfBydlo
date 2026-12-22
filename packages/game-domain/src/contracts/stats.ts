@@ -131,6 +131,11 @@ export type CombatEvent =
     }
   | {
       readonly kind: 'ActionCancelled';
+      readonly spent?: {
+        readonly mana: number;
+        readonly secondary: number;
+        readonly healCharges: number;
+      };
       readonly tick: Tick;
       readonly actorId: EntityId;
       readonly actionInstanceId: string;

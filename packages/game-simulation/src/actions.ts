@@ -1,4 +1,5 @@
 ﻿import {
+  ACTIVE_DEFENSE,
   computeActionTiming,
   DODGE_RULES,
   stageRulesFor,
@@ -36,10 +37,8 @@ export function tryStartDodge(world: SimWorld, entity: EntityState, requestedDir
   if (entity.action) {
     const phase = actionPhaseOf(entity.action, world.tick);
     if (!stageRulesFor(entity.action.skill, phase).dodgeCancel) return false;
-    const cancelledSkill = entity.action.skillId;
     cancelAction(world, entity, 'dodge');
     world.telemetry.skillCancelledByDodge += 1;
-    void cancelledSkill;
   }
   const moveLen = Math.hypot(requestedDir.x, requestedDir.z);
   const dir =
@@ -65,6 +64,7 @@ export function tryStartDodge(world: SimWorld, entity: EntityState, requestedDir
     distanceTravelled: 0,
   };
   entity.guard = false;
+  entity.parryActiveUntilTick = -1;
   entity.sprint = false;
   entity.vx = 0;
   entity.vz = 0;
@@ -86,12 +86,15 @@ export function tryStartParry(world: SimWorld, entity: EntityState): boolean {
   if (entity.dodge) return false;
   if (world.tick < entity.parryReadyAtTick) return false;
   if (summarizeStatuses(world, entity).actionLocked) return false;
+  if (entity.hitReactionUntil > world.tick) return false;
   if (entity.action) {
+    const phase = actionPhaseOf(entity.action, world.tick);
+    if (!stageRulesFor(entity.action.skill, phase).parryCancel) return false;
     cancelAction(world, entity, 'parry');
   }
-  entity.parryActiveUntilTick = world.tick + 7;
-  entity.parryRecoveryUntilTick = world.tick + 12;
-  entity.parryReadyAtTick = world.tick + 18;
+  entity.parryActiveUntilTick = world.tick + ACTIVE_DEFENSE.parryActiveTicks;
+  entity.parryRecoveryUntilTick = world.tick + ACTIVE_DEFENSE.parryRecoveryTicks;
+  entity.parryReadyAtTick = world.tick + ACTIVE_DEFENSE.parryLockoutTicks;
   entity.guard = false;
   return true;
 }
@@ -99,13 +102,12 @@ export function tryStartParry(world: SimWorld, entity: EntityState): boolean {
 export function setGuard(world: SimWorld, entity: EntityState, enabled: boolean): boolean {
   if (!isAlive(entity) || !entity.canGuard) return false;
   if (enabled) {
-    if (entity.dodge) return false;
+    if (entity.dodge || world.tick < entity.parryActiveUntilTick) return false;
+    if (entity.hitReactionUntil > world.tick || summarizeStatuses(world, entity).actionLocked)
+      return false;
     if (entity.action) {
       const phase = actionPhaseOf(entity.action, world.tick);
-      if (!stageRulesFor(entity.action.skill, phase).guardCancel) {
-        // Heavy commitment cannot be cancelled into guard.
-        if (entity.action.skill.movement.speedMultiplier <= 0.3) return false;
-      }
+      if (!stageRulesFor(entity.action.skill, phase).guardCancel) return false;
       cancelAction(world, entity, 'guard');
     }
     entity.guard = true;
@@ -198,10 +200,14 @@ export function startAction(
     const phase = actionPhaseOf(entity.action, world.tick);
     if (!stageRulesFor(entity.action.skill, phase).canStartOtherAction)
       return rejected(diagnostic, 'action-locked');
-    cancelAction(world, entity, 'replaced');
   }
 
-  if (entity.guard && skill.movement.speedMultiplier <= 0.3) return rejected(diagnostic, 'guard');
+  if (entity.guard && skill.native !== 'heal') return rejected(diagnostic, 'guard');
+  if (
+    world.tick < entity.parryActiveUntilTick ||
+    (skill.slot === 'basic' && world.tick < entity.parryRecoveryUntilTick)
+  )
+    return rejected(diagnostic, 'parrying');
   if (world.tick < (entity.cooldowns.get(skill.id) ?? 0)) return rejected(diagnostic, 'cooldown');
 
   const costMana = skill.cost.mana ?? 0;
@@ -211,6 +217,9 @@ export function startAction(
     return rejected(diagnostic, 'insufficient-resource');
   }
 
+  // Commit replacement only after every rejection path. Costs paid on start
+  // remain spent on cancellation. Deferred costs are charged at activation.
+  if (entity.action) cancelAction(world, entity, 'replaced');
   entity.actionSeq += 1;
   const instanceId = `${entity.id}:${entity.actionSeq}`;
   const timing = computeActionTiming(skill, world.tick);

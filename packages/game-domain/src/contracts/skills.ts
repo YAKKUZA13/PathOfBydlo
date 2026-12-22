@@ -143,6 +143,7 @@ export interface StageRules {
   readonly allowRetarget: boolean;
   readonly dodgeCancel: boolean;
   readonly guardCancel: boolean;
+  readonly parryCancel: boolean;
   readonly canStartOtherAction: boolean;
 }
 
