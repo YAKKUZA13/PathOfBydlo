@@ -186,6 +186,7 @@ export type CombatEvent =
     }
   | {
       readonly kind: 'StatusApplied';
+      readonly skillId?: string;
       readonly tick: Tick;
       readonly targetId: EntityId;
       readonly statusId: string;

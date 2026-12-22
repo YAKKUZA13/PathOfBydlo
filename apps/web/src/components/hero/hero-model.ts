@@ -168,3 +168,10 @@ export function itemChanges(current: ResolvedBuild | null, next: ResolvedBuild |
         ];
   });
 }
+
+export const weaponDetails: Record<string, string> = {
+  'ranger.basic_piercing_shot': 'Стрела пробивает до трёх целей на одной линии.',
+  'ranger.basic_crossbow': 'Болт останавливается на первой цели. Арбалет игнорирует 10% брони.',
+  'ranger.basic_spear':
+    'Укол достаёт на 3,4 единицы. С копьём «Взмах» бьёт по кругу и отбрасывает до четырёх врагов.',
+};

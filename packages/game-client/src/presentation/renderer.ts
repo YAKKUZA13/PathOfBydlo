@@ -42,7 +42,7 @@ import type {
   Tick,
   Vec2,
 } from '@arpg/game-domain';
-import { SIM_HZ } from '@arpg/game-domain';
+import { SIM_HZ, weaponSkill } from '@arpg/game-domain';
 import { CharacterLibrary, type CharacterTemplateHandle } from './characters';
 import type { CharacterPresentationAnimator } from './animation';
 import { PrefabMeshCache } from './prefabs';
@@ -926,6 +926,7 @@ export class GameRenderer {
             missileKind(entity.archetypeId, entity.projectile?.damageType),
             this.projectileColor(entity),
             this.material.bind(this),
+            entity.archetypeId === 'ranger.pinning_arrow',
           );
           mesh.position.copyFrom(this.flightPosition(entity));
           this.projectiles.set(entity.id, { mesh });
@@ -1090,7 +1091,7 @@ export class GameRenderer {
     const id = this.actions.get(event.actionInstanceId)?.id ?? source?.action?.actionId;
     const skill = id && this.options.catalog.skills[id];
     if (!source || !skill) return;
-    const shape = skill.hit?.hitShape;
+    const shape = weaponSkill(skill, this.options.basicSkillId).hit?.hitShape;
     if (shape?.kind !== 'arcSector') return;
 
     const { x, z } = source.pose.position;
@@ -1099,7 +1100,7 @@ export class GameRenderer {
       : source.pose.facing;
     const aimAngle = Math.atan2(direction.x, direction.z);
     const verdict = id === 'knight.verdict';
-    const whirl = id === 'knight.whirl';
+    const whirl = id === 'knight.whirl' || (id === 'ranger.spear_sweep' && shape.angleDeg === 360);
     const cleave = id === 'knight.cleave';
     const width = cleave ? 0.42 : Math.min(0.23, shape.radius * 0.07);
     const height = this.ground(x, z) + (source.kind === 'boss' ? 0.34 : source.form ? 0.53 : 0.87);
@@ -1253,11 +1254,13 @@ export class GameRenderer {
           const position = target?.pose.position;
           if (!this.options.reducedMotion && this.rigs.has(event.targetId)) this.hitActors.add(event.targetId);
           if (position) {
+            const pinning = this.actions.get(event.actionInstanceId)?.id === 'ranger.pinning_arrow';
             const type = event.damageTypes[0] ?? 'physical';
+            if (pinning) this.spawnRing(event.tick, Color3.FromHexString('#6cfaff'), position, 0.94);
             this.spawnBurst(
               position.x,
               position.z,
-              DAMAGE_COLORS[type] ?? DAMAGE_COLORS.physical,
+              pinning ? Color3.FromHexString('#6cfaff') : DAMAGE_COLORS[type] ?? DAMAGE_COLORS.physical,
               this.options.reducedMotion ? 1 : event.critical ? 8 : 4,
             );
           }
@@ -1595,7 +1598,7 @@ export class GameRenderer {
           const phase =
             frame.actionInstanceId && entity.action ? combatClipTime(entity.action, renderTick) : 1;
           const yaw = facing + (entity.action?.actionId === 'ranger.spear_sweep'
-            ? (Math.min(1, phase / 0.68) - 0.5) * 2.8 : 0);
+            ? (Math.min(1, phase / 0.68) - 0.5) * (basic === 'ranger.basic_spear' ? Math.PI * 2 : 2.8) : 0);
           entry.weapon.update(
             dying ? undefined : held,
             entry.rig,

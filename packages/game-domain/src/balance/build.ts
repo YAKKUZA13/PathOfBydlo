@@ -291,6 +291,27 @@ function basicIdFor(catalog: ContentCatalog, build: PlayerBuildV1) {
   );
 }
 
+/** Apply equipment geometry before modifiers, without mutating shared definitions. */
+export function weaponSkill(
+  skill: SkillDefinitionV1,
+  basicId: string | undefined,
+): SkillDefinitionV1 {
+  const hit = skill.hit;
+  if (!hit) return skill;
+  const shape = hit.hitShape;
+  if (skill.id === 'ranger.basic_crossbow' && shape.kind === 'projectileSphere') {
+    return { ...skill, hit: { ...hit, maxTargets: 1, hitShape: { ...shape, pierce: false } } };
+  }
+  if (
+    skill.id === 'ranger.spear_sweep' &&
+    basicId === 'ranger.basic_spear' &&
+    shape.kind === 'arcSector'
+  ) {
+    return { ...skill, hit: { ...hit, hitShape: { ...shape, angleDeg: 360 } } };
+  }
+  return skill;
+}
+
 export function resolveBuild(catalog: ContentCatalog, build: PlayerBuildV1): ResolvedBuild {
   const errors = validateBuild(catalog, build).filter((d) => d.severity === 'error');
   if (errors.length) throw new Error(errors.map((d) => d.code + ': ' + d.message).join('; '));
@@ -344,19 +365,19 @@ export function resolveBuild(catalog: ContentCatalog, build: PlayerBuildV1): Res
     if (modifier) skillModifiers.push({ id: modifier.id, ops: modifier.ops });
   }
 
+  const basicId = basicIdFor(catalog, build);
   const skills: SkillDefinitionV1[] = [];
   const skillDamageMultipliers: Record<string, number> = {};
   for (const id of build.skillIds) {
     const skill = catalog.skills[id];
     if (!skill) throw new Error(`Unknown skill '${id}' in build`);
-    const resolved = resolveSkill(skill, skillModifiers);
+    const resolved = resolveSkill(weaponSkill(skill, basicId), skillModifiers);
     skills.push(resolved.skill);
     skillDamageMultipliers[id] = resolved.damageMultiplier;
   }
-  const basicId = basicIdFor(catalog, build);
   const basicBase = catalog.skills[basicId];
   if (!basicBase) throw new Error(`Unknown basic skill '${cls.basicSkillId}'`);
-  const basicResolved = resolveSkill(basicBase, skillModifiers);
+  const basicResolved = resolveSkill(weaponSkill(basicBase, basicId), skillModifiers);
   skillDamageMultipliers[basicId] = basicResolved.damageMultiplier;
 
   return {

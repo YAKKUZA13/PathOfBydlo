@@ -48,6 +48,7 @@ export function applyStatusEffect(
   source: EntityState | null,
   target: EntityState,
   effect: { statusId: string; stacks: number; durationTicks: number; chance?: number },
+  skillId?: string,
 ): boolean {
   if (!isAlive(target)) return false;
   const def = world.catalog.statuses[effect.statusId];
@@ -83,6 +84,7 @@ export function applyStatusEffect(
   }
   emit(world, {
     kind: 'StatusApplied',
+    ...(skillId === 'ranger.pinning_arrow' && { skillId }),
     tick: world.tick,
     targetId: target.id,
     statusId: def.id,

@@ -44,7 +44,8 @@ export function* playEpisodes() {
             if (!fan) input.push(...bot.commands(snapshot, tick));
             else if (tick === fan.tick + 1)
               input.push({ ...base, kind: 'move', dir: { x: 0, z: 0 } });
-            else if (defend && tick === fan.endTick + 6 && fan.direction)
+            // Roll three ticks after launch so the avoid window covers the closer approach.
+            else if (defend && tick === fan.endTick + 3 && fan.direction)
               input.push({
                 ...base,
                 kind: 'dodge',

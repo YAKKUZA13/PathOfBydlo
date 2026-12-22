@@ -9,6 +9,7 @@ import {
   type Vec2,
   circleOverlapsObstacle,
   hasLineOfSight,
+  firstObstacleContact,
 } from '@arpg/game-domain';
 import { compiledToObstacle } from './world';
 export class ValidationPlayer {
@@ -139,7 +140,19 @@ export class ValidationPlayer {
       { x: destination.x, z: destination.z },
       obstacles,
     );
-    if (!los) {
+    // A clear centerline can still clip the edge of a pillar. Keep following
+    // the route until the equipped arrow fits. Preserve the historical control.
+    const firingLane =
+      los &&
+      !(
+        this.tactics === 'standard' &&
+        this.build.classId === 'ranger' &&
+        target &&
+        shape?.kind === 'projectileSphere' &&
+        shape.stopOnWall &&
+        firstObstacleContact(pos, destination, shape.radius, obstacles)
+      );
+    if (!firingLane) {
       if (tick >= this.nextPath || !this.path.length) {
         this.path = this.navigate({ x: pos.x, z: pos.z }, destination, obstacles);
         this.nextPath = tick + 45;
@@ -184,13 +197,7 @@ export class ValidationPlayer {
       commands.push({ kind: 'use-heal', tick, actorId: 'player' });
     if (urgent && tick % 35 === 0)
       commands.push({ kind: 'dodge', tick, actorId: 'player', dir: move });
-    if (
-      target &&
-      !p.action &&
-      !urgent &&
-      !retreat &&
-      hasLineOfSight({ x: pos.x, z: pos.z }, { x: destination.x, z: destination.z }, obstacles)
-    ) {
+    if (target && !p.action && !urgent && !retreat && firingLane) {
       let id = this.build.basicSkillId;
       const combo = this.build.skills.find((s) => s.id === 'witch.abyss_detonation');
       const sigil = this.build.skills.find((s) => s.id === 'witch.blood_sigil');

@@ -737,6 +737,7 @@ img.hero-portrait {
   .hud-boss-marks { font-size: 10px; }
 }
 
+.hud-pin,
 .hud-form,
 .hud-counter,
 .hud-detonation {
@@ -754,7 +755,11 @@ img.hero-portrait {
 .hud-counter { color: #fff0a8; border-color: #b29549; }
 .hud-form { color: #bcf5bd; border-color: #568365; }
 .hud-form[data-expiring=true] strong { color: #ffcc79; }
+.hud-feedback [data-cue=pin] { color: #76faff; }
 .hud-feedback [data-cue=form] { color: #bcf5bd; }
+.hud-pin { border-color: #33797c; }
+.hud-pin strong { color: #76faff; }
+.touch-hud .hud-pin,
 .touch-hud .hud-form,
 .touch-hud .hud-counter,
 .touch-hud .hud-detonation { font-size: 10px; }

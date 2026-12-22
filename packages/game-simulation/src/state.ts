@@ -642,11 +642,13 @@ export function spawnPlayerEntity(world: SimWorld): EntityState {
   entity.maxMana = build.stats.maxMana;
   entity.mana = build.stats.maxMana;
   entity.maxSecondary = build.stats.maxSecondary;
-  // Only the first spawn grants a choice of form. Respawns start empty.
+  // Opening resource is granted only at run start. Respawns start empty.
   const hasForm =
     build.classId === 'druid' &&
     build.skills.some((s) => s.effects.some((e) => e.kind === 'transform'));
-  entity.secondary = hasForm ? Math.min(10, entity.maxSecondary) : 0;
+  const hasPin =
+    build.classId === 'ranger' && build.skills.some((s) => s.id === 'ranger.pinning_arrow');
+  entity.secondary = Math.min(hasForm ? 10 : hasPin ? 12 : 0, entity.maxSecondary);
   entity.armor = build.stats.armor;
   entity.energyShieldMax = build.stats.energyShieldMax;
   entity.energyShield = build.stats.energyShieldMax;

@@ -40,6 +40,7 @@
     "audit:builds": "tsx scripts/gameplay-builds.ts",
     "audit:knight": "tsx scripts/gameplay-knight.ts --boss",
     "audit:druid": "tsx scripts/gameplay-druid.ts",
+    "audit:ranger": "tsx scripts/gameplay-ranger.ts",
     "audit:witch": "tsx scripts/gameplay-witch.ts",
     "test:clear": "tsx scripts/acceptance-run.ts",
     "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"packages/*/{src,test}/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\"",

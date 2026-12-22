@@ -3,6 +3,7 @@ import { SIM_HZ, type CombatEvent } from '@arpg/game-domain';
 export type Feedback = {
   tick: number;
   cue:
+    | 'pin'
     | 'form'
     | 'combo'
     | 'block'
@@ -29,6 +30,10 @@ function damageText(label: string, hp: number, shield: number) {
 export function feedbackFor(event: CombatEvent): Feedback | undefined {
   const { tick } = event;
   switch (event.kind) {
+    case 'StatusApplied':
+      if (event.skillId === 'ranger.pinning_arrow' && event.statusId === 'entangled')
+        return { tick, cue: 'pin', text: 'Скорость −65% · 1,5 с' };
+      return;
     case 'FormChanged':
       if (event.actorId !== 'player') return;
       return {
@@ -103,6 +108,7 @@ const order: Feedback['cue'][] = [
   'combo',
   'parry',
   'heal',
+  'pin',
   'form',
   'block',
   'avoid',

@@ -7,7 +7,15 @@ import {
 } from '@arpg/game-domain';
 import { CATALOG } from '../../content';
 import { SkillArt, SigilArt } from './HeroArt';
-import { activeSkills, describeOp, getStats, nameOf, number, spentPoints } from './hero-model';
+import {
+  weaponDetails,
+  activeSkills,
+  describeOp,
+  getStats,
+  nameOf,
+  number,
+  spentPoints,
+} from './hero-model';
 
 const effects: Record<string, string> = {
   'knight.cleave': 'Шаг в сторону прицела и широкий взмах с кровотечением.',
@@ -25,9 +33,12 @@ const effects: Record<string, string> = {
     'На 10 с снижает входящий урон на 30%, скорость движения на 15%. Удары лапой отбрасывают врагов. Корни доступны в этом облике.',
   'druid.form_wolf':
     'На 10 с повышает скорость движения на 25%. Быстрые укусы дают заряд для Корней.',
-  'ranger.shrapnel_volley': 'Выпускает веер снарядов перед героем.',
-  'ranger.pinning_arrow': 'Выпускает стрелу, которая сковывает цель.',
-  'ranger.spear_sweep': 'Поражает противников взмахом копья перед собой.',
+  'ranger.shrapnel_volley':
+    'Веер стрел. Каждая цель получает не более одного прямого попадания за весь залп.',
+  'ranger.pinning_arrow':
+    'Пробивает до трёх целей на линии. Снижает скорость движения на 65% на 1,5 с. Враги могут атаковать.',
+  'ranger.spear_sweep':
+    'Отбрасывает до четырёх врагов и вызывает кровотечение. С копьём охват 360°, с другим оружием 200°.',
 };
 const supports = Object.values(CATALOG.modifiers).filter((mod) => mod.kind === 'skill');
 const indices = [0, 1, 2] as const;
@@ -92,6 +103,12 @@ export function HeroSkills({
         {stats && (
           <p className="hero-basic hero-muted">
             Базовая атака <strong>{nameOf(stats.basicSkillId, stats.basicSkill.title)}</strong>
+            {weaponDetails[stats.basicSkillId] && (
+              <>
+                <br />
+                {weaponDetails[stats.basicSkillId]}
+              </>
+            )}
             {manaGain?.kind === 'grantResource' && (
               <>
                 <br />

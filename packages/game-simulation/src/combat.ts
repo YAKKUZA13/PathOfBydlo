@@ -249,7 +249,13 @@ export function spawnAttackForAction(
     } else if (shape.kind === 'arcSector') {
       const candidates = validTargets(world, source)
         .filter((t) => withinArc(source, t, action.direction, shape.radius, shape.angleDeg))
-        .filter((t) => skill.id !== 'knight.cleave' || visibleFromArea(world, source, t))
+        .filter(
+          (t) =>
+            (skill.id !== 'knight.cleave' &&
+              skill.id !== 'ranger.spear_sweep' &&
+              skill.id !== 'ranger.basic_spear') ||
+            visibleFromArea(world, source, t),
+        )
         .sort((a, b) => {
           const da = Math.hypot(a.x - source.x, a.z - source.z);
           const db = Math.hypot(b.x - source.x, b.z - source.z);
@@ -689,7 +695,7 @@ export function resolveHitAttempt(world: SimWorld, attempt: HitAttempt): void {
 
   if (skill) {
     for (const effect of skill.effects) {
-      if (effect.kind === 'applyStatus') applyStatusEffect(world, source, target, effect);
+      if (effect.kind === 'applyStatus') applyStatusEffect(world, source, target, effect, skill.id);
     }
   }
   if (sourceRecord) {

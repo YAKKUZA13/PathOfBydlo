@@ -22,7 +22,7 @@ const heroNames: Record<string, string> = {
 const resourceNames: Record<string, string> = {
   essence: 'Эссенция',
   primalCharge: 'Заряд',
-  focus: 'Концентрация',
+  focus: 'Фокус',
   resolve: 'Решимость',
 };
 const bossNames: Record<string, string> = {
@@ -98,6 +98,7 @@ export function Hud({
   )
     .filter((id) => boss?.statusStacks[id])
     .slice(0, 3);
+  const pin = build.skills.find((s) => s.id === 'ranger.pinning_arrow');
   const wolf = build.skills.some((s) => s.id === 'druid.form_wolf');
   const bear = build.skills.some((s) => s.id === 'druid.form_bear');
   const formTime =
@@ -167,6 +168,15 @@ export function Hud({
             </span>
             <kbd>{keycap(bindings.heal)}</kbd>
           </button>
+        )}
+        {pin && (
+          <div className="hud-pin">
+            <strong>Стрела · до {pin.hit?.maxTargets} целей</strong>
+            <span>
+              Мана {pin.cost.mana} · {secondary} {pin.cost.secondary}
+            </span>
+            <span>Скорость −65% · 1,5 с</span>
+          </div>
         )}
         {(wolf || bear || p.form) && (
           <div className="hud-form" data-expiring={formTime !== null && formTime <= 2}>

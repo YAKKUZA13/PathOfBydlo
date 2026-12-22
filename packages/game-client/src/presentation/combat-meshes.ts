@@ -103,10 +103,18 @@ export function createMissile(
   kind: MissileKind,
   color: Color3,
   surface: Surface,
+  pinning = false,
 ): Mesh {
   const root = new Mesh(name, scene);
   root.isPickable = false;
   if (kind === 'arrow' || kind === 'bolt') {
+    if (pinning) {
+      const glow = surface(Color3.FromHexString('#6cfaff'), 0.88, true);
+      for (const side of [-1, 1]) {
+        box(root, 'pin-trail', 0.045, 0.045, 1.06, [side * 0.09, 0, -0.38], glow);
+        box(root, 'pin-hook', 0.055, 0.055, 0.32, [side * 0.095, 0, 0.52], glow).rotation.y = -side * 0.65;
+      }
+    }
     const bolt = kind === 'bolt';
     const length = bolt ? 0.54 : 0.71;
     box(

@@ -8,6 +8,7 @@ import {
   equip,
   getStats,
   itemChanges,
+  weaponDetails,
   items,
   nameOf,
   describeOp,
@@ -178,6 +179,9 @@ export function HeroEquipment({
                   Базовая атака ·{' '}
                   {nameOf(item.basicSkillId, CATALOG.skills[item.basicSkillId]?.title)}
                 </li>
+              )}
+              {item.basicSkillId && weaponDetails[item.basicSkillId] && (
+                <li>{weaponDetails[item.basicSkillId]}</li>
               )}
               {item.id === 'charm.focus' && <li>Преобразует классовый ресурс</li>}
               {!item.ops.length && !item.basicSkillId && <li>{item.description}</li>}
