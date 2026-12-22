@@ -1,12 +1,8 @@
-﻿import {
-  hasLineOfSight,
-  type MobDefinitionV1,
-  type Vec2,
-} from '@arpg/game-domain';
+﻿import { hasLineOfSight, sweepObstacleContact, type Vec2 } from '@arpg/game-domain';
 import { getBoss, getPlayer, isAlive, type EntityState, type SimWorld } from './state';
 import { startAction } from './actions';
-import { positionBlocked, chooseSteeringDirection } from './world';
-import { getSkillFor, groundCastFailure, validTargets } from './combat';
+import { chooseSteeringDirection } from './world';
+import { cancelAction, getSkillFor, groundCastFailure, validTargets } from './combat';
 
 const DECISION_JITTER = 3;
 
@@ -37,7 +33,9 @@ function moveDirectionFor(world: SimWorld, entity: EntityState, desired: Vec2): 
 
 export function updateAi(world: SimWorld): void {
   const entities = [...world.entities.values()];
-  const activeZones = entities.filter(entity => entity.zone?.danger && entity.zone.remainingTicks > 0);
+  const activeZones = entities.filter(
+    (entity) => entity.zone?.danger && entity.zone.remainingTicks > 0,
+  );
   for (const entity of entities.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (entity.dead || entity.removed) continue;
     if (entity.kind === 'mob') updateMobAi(world, entity, activeZones);
@@ -46,7 +44,79 @@ export function updateAi(world: SimWorld): void {
   }
 }
 
-function updateMobAi(world: SimWorld, entity: EntityState, activeZones: readonly EntityState[]): void {
+// Probe a full decision interval ahead. Try either side before giving
+// ground towards the player. Never steer through a corner or past the group.
+function rangedStep(world: SimWorld, entity: EntityState, desired: Vec2, speed = 1) {
+  const ai = entity.ai!,
+    post = ai.post!;
+  const length = Math.hypot(desired.x, desired.z) || 1;
+  const x = desired.x / length,
+    z = desired.z / length;
+  const b = world.bounds,
+    r = entity.radius;
+  for (const [dx, dz] of [
+    [x, z],
+    [-z * ai.strafeSign, x * ai.strafeSign],
+    [z * ai.strafeSign, -x * ai.strafeSign],
+    // When neither perpendicular fits a tight corner, step diagonally out.
+    [(-x - z * ai.strafeSign) * Math.SQRT1_2, (-z + x * ai.strafeSign) * Math.SQRT1_2],
+    [(-x + z * ai.strafeSign) * Math.SQRT1_2, (-z - x * ai.strafeSign) * Math.SQRT1_2],
+  ] as const) {
+    const point = { x: entity.x + dx * 1.15, z: entity.z + dz * 1.15 };
+    if (
+      point.x < b.minX + r ||
+      point.x > b.maxX - r ||
+      point.z < b.minZ + r ||
+      point.z > b.maxZ - r
+    )
+      continue;
+    if (Math.hypot(point.x - post.center.x, point.z - post.center.z) > post.radius) continue;
+    if (world.obstacles.some((o) => o.blocksNav && sweepObstacleContact(entity, point, r, o)))
+      continue;
+    const dir = { x: dx * speed, z: dz * speed };
+    entity.moveIntent = dir;
+    ai.intent = { kind: 'move', dir, targetX: point.x, targetZ: point.z };
+    return;
+  }
+  ai.intent = { kind: 'idle' };
+  entity.moveIntent = { x: 0, z: 0 };
+}
+
+function returnToPost(world: SimWorld, entity: EntityState) {
+  const ai = entity.ai!,
+    post = ai.post!,
+    home = post.home;
+  delete post.retreatSince;
+  if (Math.hypot(entity.x - home.x, entity.z - home.z) < 0.45) {
+    ai.intent = { kind: 'idle' };
+    entity.moveIntent = { x: 0, z: 0 };
+    return;
+  }
+  if (
+    world.tick < ai.nextDecisionTick &&
+    ai.intent.kind === 'move' &&
+    ai.intent.targetX === home.x &&
+    ai.intent.targetZ === home.z
+  )
+    return;
+  ai.nextDecisionTick = world.tick + ai.decisionIntervalTicks;
+  const clear = (point: Vec2) =>
+    !world.obstacles.some(
+      (o) => o.blocksNav && sweepObstacleContact(entity, point, entity.radius, o),
+    );
+  const point = clear(home) ? home : world.nav.pathBetween(entity, home).reverse().find(clear);
+  const dir = point
+    ? moveDirectionFor(world, entity, { x: point.x - entity.x, z: point.z - entity.z })
+    : { x: 0, z: 0 };
+  entity.moveIntent = dir;
+  ai.intent = { kind: 'move', dir, targetX: home.x, targetZ: home.z };
+}
+
+function updateMobAi(
+  world: SimWorld,
+  entity: EntityState,
+  activeZones: readonly EntityState[],
+): void {
   if (!entity.ai) return;
   const ai = entity.ai;
   const mob = world.catalog.mobs[entity.archetypeId];
@@ -54,6 +124,30 @@ function updateMobAi(world: SimWorld, entity: EntityState, activeZones: readonly
   const player = getPlayer(world);
   const distance = Math.hypot(player.x - entity.x, player.z - entity.z);
 
+  const post = ai.post;
+  const seesPlayer = post ? hasLineOfSight(entity, player, world.obstacles) : undefined;
+  if (post) {
+    const disengaged =
+      !isAlive(player) ||
+      distance > mob.ai.disengageRadius ||
+      (!world.dungeon.exploration && !ai.attackTargetId && distance > mob.ai.aggroRadius);
+    if (disengaged || !seesPlayer) {
+      if (entity.action && !entity.action.activated)
+        cancelAction(world, entity, disengaged ? 'disengaged' : 'lost-sight');
+      if (disengaged) ai.attackTargetId = null;
+      returnToPost(world, entity);
+      return;
+    }
+    if (!world.dungeon.exploration) ai.attackTargetId = player.id;
+    if (entity.action && !entity.action.activated) {
+      entity.moveIntent = { x: 0, z: 0 };
+      return;
+    }
+    if (Math.hypot(entity.x - post.center.x, entity.z - post.center.z) > post.radius) {
+      returnToPost(world, entity);
+      return;
+    }
+  }
   if (!isAlive(player) || distance > mob.ai.disengageRadius) {
     ai.attackTargetId = null;
     ai.intent = { kind: 'idle' };
@@ -63,11 +157,10 @@ function updateMobAi(world: SimWorld, entity: EntityState, activeZones: readonly
   const exploration = world.dungeon.exploration;
   let visible: boolean | undefined;
   if (exploration) {
-    visible = hasLineOfSight(entity, player, world.obstacles);
+    visible = seesPlayer ?? hasLineOfSight(entity, player, world.obstacles);
     const noticeDistance = Math.min(exploration.noticeDistance, mob.ai.aggroRadius);
     const recentlyHit = world.tick - entity.lastDamageTick <= mob.ai.decisionIntervalTicks;
-    if (visible && (distance <= noticeDistance || recentlyHit))
-      ai.attackTargetId = world.playerId;
+    if (visible && (distance <= noticeDistance || recentlyHit)) ai.attackTargetId = world.playerId;
     if (!visible || !ai.attackTargetId) {
       ai.intent = { kind: 'idle' };
       entity.moveIntent = { x: 0, z: 0 };
@@ -79,6 +172,7 @@ function updateMobAi(world: SimWorld, entity: EntityState, activeZones: readonly
 
   const escape = threatEscapeDirection(activeZones, entity);
   if (escape && mob.ai.enabledDecisions.includes('dodge')) {
+    if (post) return rangedStep(world, entity, escape);
     const dir = moveDirectionFor(world, entity, escape);
     entity.moveIntent = dir;
     ai.intent = { kind: 'move', dir, targetX: entity.x + dir.x * 2, targetZ: entity.z + dir.z * 2 };
@@ -125,42 +219,36 @@ function updateMobAi(world: SimWorld, entity: EntityState, activeZones: readonly
     return;
   }
 
-  // Ranged kiter.
-  const desiredRange = (mob.ai.preferredRange.min + mob.ai.preferredRange.max) / 2;
-  const dx = entity.x - target.x;
-  const dz = entity.z - target.z;
-  const awayLen = Math.hypot(dx, dz) || 1;
-  const away = { x: dx / awayLen, z: dz / awayLen };
-  if (distance < mob.ai.preferredRange.min - 0.4) {
-    const dir = moveDirectionFor(world, entity, away);
-    entity.moveIntent = dir;
-    ai.intent = { kind: 'move', dir, targetX: target.x, targetZ: target.z };
-    return;
-  }
-  if (distance > mob.ai.preferredRange.max + 0.8) {
-    const toward = { x: -away.x, z: -away.z };
-    const dir = moveDirectionFor(world, entity, toward);
-    entity.moveIntent = dir;
-    ai.intent = { kind: 'move', dir, targetX: target.x, targetZ: target.z };
-    return;
-  }
+  if (!post) return;
+  const away = {
+    x: (entity.x - target.x) / (distance || 1),
+    z: (entity.z - target.z) / (distance || 1),
+  };
+  const close = distance < mob.ai.preferredRange.min - 0.4;
+  if (close) post.retreatSince ??= world.tick;
+  else delete post.retreatSince;
+  if (distance > mob.ai.preferredRange.max + 0.8)
+    return rangedStep(world, entity, { x: -away.x, z: -away.z });
+
+  // After half a second of retreat, commit to the next available shot.
+  const backedOff = post.retreatSince !== undefined && world.tick - post.retreatSince >= 30;
   const skillId = mob.skillIds[0];
   if (
+    (!close || backedOff) &&
     skillId &&
     !entity.action &&
-    (visible ?? hasLineOfSight(entity, player, world.obstacles)) &&
     world.tick >= (entity.cooldowns.get(skillId) ?? 0) &&
-    Math.abs(distance - desiredRange) < 5
+    startAction(world, entity, skillId)
   ) {
+    delete post.retreatSince;
     ai.intent = { kind: 'attack', abilityId: skillId, skillId };
-    startAction(world, entity, skillId);
+    ai.lastAttackTick = world.tick;
+    entity.moveIntent = { x: 0, z: 0 };
+    entity.vx = entity.vz = 0;
     return;
   }
-  // Strafe while the projectile cooldown recovers.
-  const strafe = { x: -away.z * ai.strafeSign, z: away.x * ai.strafeSign };
-  const dir = moveDirectionFor(world, entity, strafe);
-  entity.moveIntent = { x: dir.x * 0.6, z: dir.z * 0.6 };
-  ai.intent = { kind: 'move', dir, targetX: entity.x + dir.x, targetZ: entity.z + dir.z };
+  if (close && !backedOff) return rangedStep(world, entity, away);
+  return rangedStep(world, entity, { x: -away.z * ai.strafeSign, z: away.x * ai.strafeSign }, 0.6);
 }
 
 function updateBossAi(world: SimWorld, entity: EntityState): void {
@@ -196,7 +284,8 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     if (
       world.catalog.skills[ability.skillId]?.targeting === 'worldPoint' &&
       groundCastFailure(world, entity, player)
-    ) continue;
+    )
+      continue;
     const weight = weightTable[ability.abilityId] ?? 0.1;
     candidates.push({
       abilityId: ability.abilityId,

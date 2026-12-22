@@ -113,6 +113,21 @@ function updateEntityMovement(world: SimWorld, entity: EntityState): void {
   const accel = speed > 0 ? MOVE_ACCELERATION : MOVE_DECELERATION;
   entity.vx = approach(entity.vx, targetVx, accel * DT_SECONDS);
   entity.vz = approach(entity.vz, targetVz, accel * DT_SECONDS);
+  // Bound voluntary movement, including residual velocity between decisions.
+  // Never snap a displaced actor back through geometry after knockback.
+  const post = entity.ai?.post;
+  if (post) {
+    const x = entity.x - post.center.x,
+      z = entity.z - post.center.z;
+    const nx = x + entity.vx * DT_SECONDS,
+      nz = z + entity.vz * DT_SECONDS;
+    const next = Math.hypot(nx, nz);
+    const limit = Math.max(post.radius, Math.hypot(x, z));
+    if (next > limit) {
+      entity.vx = ((nx * limit) / next - x) / DT_SECONDS;
+      entity.vz = ((nz * limit) / next - z) / DT_SECONDS;
+    }
+  }
   const move = moveWithCollision(world, entity, entity.vx * DT_SECONDS, entity.vz * DT_SECONDS);
   if (move.blocked) {
     entity.vx *= 0.35;

@@ -6,7 +6,7 @@ import { baselineCases } from './gameplay-baseline';
 const episodes = [
   { dungeonId: 'crypt-of-ashes', classId: 'witch', ticks: 360 },
   { dungeonId: 'ember-vault', classId: 'knight', ticks: 200 },
-  { dungeonId: 'rime-causeway', classId: 'ranger', ticks: 1970 },
+  { dungeonId: 'rime-causeway', classId: 'ranger', ticks: 3600 },
 ] as const;
 
 // Paired scripts share the same seed and inputs up to the defensive decision.
@@ -34,15 +34,22 @@ export function* playEpisodes() {
       const shields = [];
       let snapshot = sim.getSnapshot();
       let shield: number | undefined;
+      let fan: Extract<CombatEvent, { kind: 'TelegraphStarted' }> | undefined;
       try {
         for (let tick = 0; tick < ticks && !snapshot.outcome; tick++) {
           const base = { tick, actorId: 'player' };
           const input: CombatCommand[] = [];
           if (classId === 'ranger') {
             // Let the standard player clear both encounters and break the shield.
-            if (!defend || tick < 1925) input.push(...bot.commands(snapshot, tick));
-            else if (tick === 1945)
-              input.push({ ...base, kind: 'dodge', dir: { x: -0.83, z: -0.56 } });
+            if (!fan) input.push(...bot.commands(snapshot, tick));
+            else if (tick === fan.tick + 1)
+              input.push({ ...base, kind: 'move', dir: { x: 0, z: 0 } });
+            else if (defend && tick === fan.endTick + 6 && fan.direction)
+              input.push({
+                ...base,
+                kind: 'dodge',
+                dir: { x: -fan.direction.x, z: -fan.direction.z },
+              });
           } else {
             if (tick === 0)
               input.push(
@@ -58,8 +65,8 @@ export function* playEpisodes() {
               if (tick === 335) input.push({ ...base, kind: 'use-heal' });
             } else {
               if (tick === 10) input.push({ ...base, kind: 'guard', enabled: true });
-              if (!defend && tick === 140) input.push({ ...base, kind: 'guard', enabled: false });
-              if (!defend && tick >= 140 && tick % 20 === 0)
+              if (!defend && tick === 120) input.push({ ...base, kind: 'guard', enabled: false });
+              if (!defend && tick >= 120 && tick % 20 === 0)
                 input.push({ ...base, kind: 'action-start', actionId: 'basic' });
             }
           }
@@ -71,6 +78,14 @@ export function* playEpisodes() {
           events.push(...step.events);
           for (const e of step.events) {
             if (e.kind === 'ActionStarted') actions.set(e.actionInstanceId, e.actionId);
+            if (
+              !fan &&
+              shield === 0 &&
+              e.kind === 'TelegraphStarted' &&
+              e.sourceId === 'boss' &&
+              actions.get(e.actionInstanceId) === 'frost-warden.skill.aimed_volley'
+            )
+              fan = e;
             if (e.kind === 'DamageDealt' && e.targetId === 'player' && e.toHp > 0)
               losses.push({ ...e, skill: actions.get(e.actionInstanceId) ?? e.actionInstanceId });
           }
@@ -79,8 +94,10 @@ export function* playEpisodes() {
             shield = boss.energyShield;
             shields.push({ tick, shield, hp: boss.hp });
           }
+          if (fan && tick >= fan.endTick + 30) break;
         }
         yield {
+          decisionTick: fan ? fan.tick + 1 : classId === 'witch' ? 306 : 120,
           dungeonId,
           revision,
           classId,
@@ -94,6 +111,7 @@ export function* playEpisodes() {
           ticks: sim.currentTick,
           hp: snapshot.entities.find((e) => e.kind === 'player')!.hp,
           lastLoss: losses.at(-1) ?? null,
+          lastDirectLoss: losses.findLast((e) => actions.has(e.actionInstanceId)) ?? null,
           losses,
           shields,
           stateHash: sim.getStateHash(),

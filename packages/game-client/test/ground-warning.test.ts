@@ -3,7 +3,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
-import { GroundWarning, warningProgress } from '../src/presentation/ground-warning';
+import { clockOffset, GroundWarning, warningProgress } from '../src/presentation/ground-warning';
 
 it('fills from simulation ticks and clamps skipped frames', () => {
   expect([1, 10, 20, 30, 40].map((t) => warningProgress(t, 10, 30))).toEqual([0, 0, 0.5, 1, 1]);
@@ -63,4 +63,11 @@ it('leaves the space between opposite lanes empty and stops arrows at the clippe
     scene.dispose();
     engine.dispose();
   }
+});
+
+it('keeps edge countdowns readable without moving offscreen labels into view', () => {
+  expect(clockOffset(4.8, 1, -5, 5)).toBeCloseTo(-0.8);
+  expect(clockOffset(-4.8, 1, -5, 5)).toBeCloseTo(0.8);
+  expect(clockOffset(2, 1, -5, 5)).toBe(0);
+  expect(clockOffset(6.5, 1, -5, 5)).toBe(0);
 });

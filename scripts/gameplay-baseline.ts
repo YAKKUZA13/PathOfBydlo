@@ -57,7 +57,7 @@ export function runScenario(
     rulesetVersion: catalog.combatRulesetVersion,
   });
   try {
-    const bot = new ValidationPlayer(dungeon, build);
+    const bot = new ValidationPlayer(dungeon, build, 'control');
     let snapshot = sim.getSnapshot();
     let firstBossTick: number | null = null;
     for (let tick = 0; tick < limit && !snapshot.outcome; tick++) {

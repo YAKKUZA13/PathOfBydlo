@@ -9,12 +9,14 @@ function pair(map: string) {
 
 describe('three combat checkpoints from normal spawn', () => {
   it('keeps map populations and identical inputs up to the defensive choice', () => {
-    for (const [map, counts, tick] of [
-      ['crypt-of-ashes', [2, 2, 2], 306],
-      ['ember-vault', [4, 4], 140],
-      ['rime-causeway', [2, 2], 1925],
+    for (const [map, counts] of [
+      ['crypt-of-ashes', [2, 2, 2]],
+      ['ember-vault', [4, 4]],
+      ['rime-causeway', [2, 2]],
     ] as const) {
       const [a, b] = pair(map);
+      const tick = a.decisionTick;
+      expect(tick).toBe(b.decisionTick);
       expect(a.enemies).toEqual(counts);
       expect(b.enemies).toEqual(counts);
       expect(a.commands.filter((c) => c.tick < tick)).toEqual(
@@ -24,7 +26,7 @@ describe('three combat checkpoints from normal spawn', () => {
       expect(a.events).toContainEqual(
         expect.objectContaining({
           kind: 'TelegraphStarted',
-          actionInstanceId: a.lastLoss!.actionInstanceId,
+          actionInstanceId: a.lastDirectLoss!.actionInstanceId,
         }),
       );
     }
@@ -58,16 +60,22 @@ describe('three combat checkpoints from normal spawn', () => {
   });
   it('distinguishes four incoming bolts from periodic damage on entry', () => {
     const [a, b] = pair('ember-vault');
-    expect(a.lastLoss?.skill).toBe('mob.crypt_channeler_bolt');
+    expect(a.lastDirectLoss?.skill).toBe('mob.crypt_channeler_bolt');
+    expect(a.lastLoss?.skill).toBe('dot:corrupted');
+    expect(
+      a.events.filter(
+        (e) => e.kind === 'ActionStarted' && e.actionId === 'mob.crypt_channeler_bolt',
+      ),
+    ).toHaveLength(4);
     const hits = a.events.filter((e) => e.kind === 'HitResolved' && e.targetId === 'player');
-    expect(hits.map((e) => e.tick)).toEqual([107, 122, 133, 183]);
-    expect(a.lastLoss!.tick).toBe(183);
+    expect(hits.map((e) => e.tick)).toEqual([105, 129, 135]);
+    expect(a.lastDirectLoss!.tick).toBe(135);
     expect(a.losses.length).toBeGreaterThan(hits.length);
-    expect(b.lastLoss!.toHp).toBeLessThan(a.lastLoss!.toHp);
+    expect(b.lastDirectLoss!.toHp).toBeLessThan(a.lastDirectLoss!.toHp);
     expect(b.hp).toBeGreaterThan(a.hp);
     expect(
       b.events.filter((e) => e.kind === 'HitResolved' && e.resolution.result === 'blocked'),
-    ).toHaveLength(4);
+    ).toHaveLength(3);
   });
   it('breaks the shield and avoids the same fan by timing the roll after launch', () => {
     const [a, b] = pair('rime-causeway');

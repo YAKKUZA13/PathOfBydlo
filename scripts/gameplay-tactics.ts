@@ -70,7 +70,7 @@ export function runTactic(profile: Profile, limit = profile === 'control' ? 1800
     catalog,
     rulesetVersion: catalog.combatRulesetVersion,
   });
-  const bot = new ValidationPlayer(dungeon, build);
+  const bot = new ValidationPlayer(dungeon, build, 'control');
   const trace = new CombatTrace(() => (sim.currentTick * 1000) / 60);
   const optional = new Set(dungeon.encounters.filter((e) => e.optional).map((e) => e.encounterId));
   const forms: { tick: number; form: string }[] = [];

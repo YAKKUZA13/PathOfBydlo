@@ -15,6 +15,13 @@ export function warningProgress(tick: number, start: number, end: number) {
   return Math.max(0, Math.min(1, (tick - start) / Math.max(1, end - start)));
 }
 
+// Shift only partially visible labels. A fully offscreen caster should not
+// leave an orphaned clock at the edge of the play area.
+export function clockOffset(x: number, halfWidth: number, left: number, right: number) {
+  if (x + halfWidth <= left || x - halfWidth >= right || 2 * halfWidth >= right - left) return 0;
+  return Math.min(right - halfWidth, Math.max(left + halfWidth, x)) - x;
+}
+
 // A single transparent draw per warning. The rim stays fixed at the damage
 // boundary while the bright inner track fills towards contact.
 export class GroundWarning {
@@ -91,7 +98,25 @@ export class GroundWarning {
     const narrow = scene.getEngine().getAspectRatio(scene.activeCamera!) < 0.8;
     this.clock.scaling.setAll(narrow ? 1.35 : 1);
     this.clock.scaling.x *= width / 144;
-    this.clock.position.y = height + (narrow ? 0.25 : 0);
+    const camera = scene.activeCamera!;
+    this.clock.position.set(0, height + (narrow ? 0.25 : 0), 0);
+    if (camera.orthoLeft != null && camera.orthoRight != null) {
+      const view = camera.getViewMatrix().m;
+      const origin = this.mesh.position;
+      const x =
+        origin.x * view[0]! +
+        (origin.y + this.clock.position.y) * view[4]! +
+        origin.z * view[8]! +
+        view[12]!;
+      const offset = clockOffset(
+        x,
+        0.69 * this.clock.scaling.x,
+        camera.orthoLeft + 0.1,
+        camera.orthoRight - 0.1,
+      );
+      this.clock.position.x = view[0]! * offset;
+      this.clock.position.z = view[8]! * offset;
+    }
     this.clock.material = label;
   }
   private vertex(x: number, z: number, ink: Ink) {

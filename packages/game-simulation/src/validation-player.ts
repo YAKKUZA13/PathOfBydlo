@@ -20,6 +20,7 @@ export class ValidationPlayer {
   constructor(
     private dungeon: CompiledDungeon,
     private build: ResolvedBuild,
+    private readonly tactics: 'standard' | 'control' = 'standard',
   ) {
     this.optionalGroups = new Set(
       dungeon.encounters
@@ -64,6 +65,9 @@ export class ValidationPlayer {
       dist = Math.hypot(dx, dz);
     const melee = p.form || this.build.basicSkill.hit?.hitShape.kind === 'arcSector';
     const range = melee ? 1.8 : 5.5;
+    const approach = melee && this.tactics === 'standard';
+    const shape = this.build.basicSkill.hit?.hitShape;
+    const reach = (shape?.kind === 'arcSector' ? shape.radius : range) + (target?.radius ?? 0);
     if (target) {
       commands.push({
         kind: 'aim',
@@ -71,13 +75,13 @@ export class ValidationPlayer {
         actorId: 'player',
         target: { kind: 'worldPoint', value: { x: destination.x, z: destination.z } },
       });
-      if (dist < range) {
+      if (!approach && dist < range) {
         const sign = Math.sin(tick / 160) > 0 ? 1 : -1;
         const ax = -dx,
           dzAway = -dz;
         dx = ax * 0.9 - dzAway * 0.55 * sign;
         dz = dzAway * 0.9 + ax * 0.55 * sign;
-      } else if (dist < range + 1.5) {
+      } else if (!approach && dist < range + 1.5) {
         const tx = dx;
         dx = -dz * 0.4;
         dz = tx * 0.4;
@@ -86,18 +90,40 @@ export class ValidationPlayer {
     let urgent = false;
     const threats = [...this.warnings.values()]
       .filter((w) => w.sourceId !== 'player' && w.endTick >= tick && w.endTick - tick < 30)
-      .map((w) => ({ x: w.center.x, z: w.center.z, radius: w.radius }));
+      .map((w) => {
+        // A line's radius is its length. Step off its axis instead of
+        // running away from the caster across the entire firing range.
+        if (approach && w.shape === 'line' && w.direction) {
+          const { x, z } = w.direction;
+          const along = Math.max(
+            0,
+            Math.min(w.radius, (pos.x - w.center.x) * x + (pos.z - w.center.z) * z),
+          );
+          return {
+            x: w.center.x + along * x,
+            z: w.center.z + along * z,
+            radius: 0.35,
+            axis: w.direction,
+          };
+        }
+        return { x: w.center.x, z: w.center.z, radius: w.radius, axis: undefined };
+      });
     for (const e of snapshot.entities)
       if (e.zone && e.faction === 'enemy')
-        threats.push({ x: e.pose.position.x, z: e.pose.position.z, radius: e.zone.radius });
+        threats.push({
+          x: e.pose.position.x,
+          z: e.pose.position.z,
+          radius: e.zone.radius,
+          axis: undefined,
+        });
     for (const zone of threats)
       if (Math.hypot(pos.x - zone.x, pos.z - zone.z) < zone.radius + 1) {
         dx = pos.x - zone.x;
         dz = pos.z - zone.z;
         urgent = true;
         if (Math.hypot(dx, dz) < 0.1) {
-          dx = 0;
-          dz = 1;
+          dx = zone.axis ? -zone.axis.z : 0;
+          dz = zone.axis ? zone.axis.x : 1;
         }
       }
     const obstacles = this.dungeon.obstacles
@@ -143,7 +169,9 @@ export class ValidationPlayer {
       if (threats.some((t) => Math.hypot(x - t.x, z - t.z) < t.radius + 0.4) && !urgent) continue;
       candidates.push(d);
     }
-    const move = dist < 0.5 && !target ? { x: 0, z: 0 } : (candidates[0] ?? { x: 0, z: 0 });
+    const hold = approach && target && los && !urgent && dist <= reach * 0.6;
+    const move =
+      hold || (dist < 0.5 && !target) ? { x: 0, z: 0 } : (candidates[0] ?? { x: 0, z: 0 });
     commands.push({ kind: 'move', tick, actorId: 'player', dir: move });
     const retreat = !!target && !melee && dist < 3.7;
     commands.push({
@@ -189,7 +217,7 @@ export class ValidationPlayer {
         );
         if (skill) id = skill.id;
       }
-      if (!melee || dist < 3)
+      if (!melee || (approach ? dist <= reach : dist < 3))
         commands.push({ kind: 'action-start', tick, actorId: 'player', actionId: id });
     }
     void emit;

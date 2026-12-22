@@ -35,6 +35,7 @@
     "audit:input": "tsx scripts/gameplay-input.ts",
     "audit:network": "tsx scripts/gameplay-network.ts",
     "audit:episodes": "tsx scripts/gameplay-episodes.ts",
+    "audit:pursuit": "tsx scripts/gameplay-pursuit.ts",
     "test:clear": "tsx scripts/acceptance-run.ts",
     "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"packages/*/{src,test}/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\"",
     "format:check": "prettier --check \"apps/*/src/**/*.{ts,tsx,css}\" \"packages/*/{src,test}/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.{ts,mjs}\"",

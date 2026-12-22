@@ -101,6 +101,7 @@ export type AiIntent =
   | { kind: 'dodge'; dir: Vec2 };
 
 export interface MobAiState {
+  post?: { home: Vec2; center: Vec2; radius: number; retreatSince?: Tick };
   profileId: string;
   decisionIntervalTicks: Tick;
   nextDecisionTick: Tick;
@@ -686,7 +687,15 @@ export function spawnMobEntity(
   }
   entity.encounterId = encounterId;
   entity.skillIds = mob.skillIds;
+  const zone = encounter?.spawnZone;
   entity.ai = {
+    ...(mob.role === 'ranged' && {
+      post: {
+        home: { x, z },
+        center: zone ? { x: zone.x, z: zone.z } : { x, z },
+        radius: Math.max(5, (zone?.radius ?? 0) + 2),
+      },
+    }),
     profileId: mob.ai.id,
     decisionIntervalTicks: mob.ai.decisionIntervalTicks,
     nextDecisionTick: world.tick + (hashId(id) % Math.max(1, mob.ai.decisionIntervalTicks)),
