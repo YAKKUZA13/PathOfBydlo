@@ -168,6 +168,7 @@ function withinDisk(target: EntityState, center: Vec2, radius: number): boolean 
 }
 
 export interface HitAttempt {
+  readonly projectileContact?: true;
   readonly sourceId: string;
   readonly targetId: string;
   readonly actionInstanceId: string;
@@ -398,6 +399,12 @@ function spawnVolley(
   const hit = action.skill.hit!;
   const baseAngle = Math.atan2(action.direction.x, action.direction.z);
   const clampedCount = clamp(Math.round(count), 1, 24);
+  // Snapshot the launch limit. The action record outlives recovery and is
+  // retained while any projectile from this cast is still in flight.
+  const record = world.actionRecords.get(action.instanceId);
+  if (record && clampedCount > 1) {
+    record.projectileContacts ??= { limit: hit.maxHitsPerTargetPerAction, counts: new Map() };
+  }
   const totalSpread = (spreadDeg * Math.PI) / 180;
   for (let i = 0; i < clampedCount; i++) {
     let angle: number;
@@ -455,6 +462,15 @@ export function resolveHitAttempt(world: SimWorld, attempt: HitAttempt): void {
   world.telemetry.hitAttempts += 1;
   world.telemetry.hitChecks += 1;
   if ((!isAlive(target) && !alreadyDeadThisTick) || world.tick < target.immuneUntilTick) return;
+
+  // Resolve in flush order, before defense, RNG, on-hit effects and damage.
+  // Block, parry and dodge spend a contact. Immunity, zones and DoTs do not.
+  const contacts = attempt.projectileContact && sourceRecord?.projectileContacts;
+  if (contacts) {
+    const used = contacts.counts.get(target.id) ?? 0;
+    if (used >= contacts.limit) return;
+    contacts.counts.set(target.id, used + 1);
+  }
 
   const skill = sourceRecord
     ? (getSkillFor(world, source, sourceRecord.skillId)?.skill ?? null)
@@ -882,6 +898,7 @@ export function updateProjectiles(world: SimWorld): void {
       const liveOwner = world.entities.get(state.ownerId) ?? record?.sourceSnapshot;
       if (!liveOwner) break;
       resolveHitAttempt(world, {
+        projectileContact: true,
         sourceId: state.ownerId,
         targetId: candidate.entity.id,
         actionInstanceId: state.actionInstanceId,
@@ -917,6 +934,7 @@ export function updateProjectiles(world: SimWorld): void {
       const destructible = destructibleId ? world.entities.get(destructibleId) : undefined;
       if (destructible && isAlive(destructible) && !state.hits.has(destructible.id)) {
         resolveHitAttempt(world, {
+          projectileContact: true,
           sourceId: state.ownerId,
           targetId: destructible.id,
           actionInstanceId: state.actionInstanceId,

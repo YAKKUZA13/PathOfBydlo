@@ -255,6 +255,7 @@ export interface EntityState {
 }
 
 export interface ActionRecord {
+  projectileContacts?: { limit: number; counts: Map<string, number> };
   instanceId: string;
   sourceId: EntityId;
   skillId: string;
