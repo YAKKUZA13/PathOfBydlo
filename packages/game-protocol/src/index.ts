@@ -201,6 +201,7 @@ export interface RewardGrantDto {
 }
 
 export interface RunResultDto {
+  readonly defeatSource?: import('@arpg/game-domain').DefeatSource;
   readonly progression?: import('@arpg/game-domain').ProgressionGrant;
   readonly clearedSideRooms?: readonly string[];
   readonly runId: string;

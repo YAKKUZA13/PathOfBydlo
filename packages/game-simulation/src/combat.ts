@@ -679,6 +679,12 @@ export function resolveHitAttempt(world: SimWorld, attempt: HitAttempt): void {
     world.telemetry.hits += 1;
   }
   if (target.kind === 'player') {
+    if (!alreadyDeadThisTick && target.dead && output.damageToHp > 0)
+      world.defeatSource = {
+        archetypeId: source.archetypeId,
+        skillId: attempt.skillId,
+        avoidance: attempt.avoidance,
+      };
     world.telemetry.damageTakenBySource[source.archetypeId] =
       (world.telemetry.damageTakenBySource[source.archetypeId] ?? 0) + output.totalAfterBlock;
     const total = output.components.reduce((n, c) => n + c.afterMitigation, 0);

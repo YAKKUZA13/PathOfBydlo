@@ -1,3 +1,4 @@
+import { RunSummary } from '../components/RunSummary';
 import { CourtyardTutorial, finished } from '../courtyardTutorial';
 import { collectFeedback, type Feedback } from '../combatFeedback';
 import { isTrainingTarget, trainingDungeon } from '@arpg/game-content';
@@ -6,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/game-dungeon';
 import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
 import {
+  ATTEMPTS_PER_RUN,
   SIM_HZ,
   detourXpFor,
   defaultBuildFor,
@@ -151,8 +153,7 @@ export function PlayView({
           sideRooms.delete(e.encounterId);
           const xp = detourXpFor(clearedEnemies);
           setBanner(
-            'Боковой зал зачищен · до +10% маны' +
-              (xp ? ' · +' + xp + ' опыта при победе' : ''),
+            'Боковой зал зачищен · до +10% маны' + (xp ? ' · +' + xp + ' опыта при победе' : ''),
           );
           lastBanner = performance.now();
         }
@@ -661,7 +662,7 @@ export function PlayView({
           </a>
         )}
         {!snapshot && <div className="play-loading">Загрузка подземелья…</div>}
-        {snapshot && build && (
+        {snapshot && build && !result && (
           <Hud
             feedback={feedback.current}
             snapshot={snapshot}
@@ -710,13 +711,15 @@ export function PlayView({
           </div>
         )}
         {result && (
-          <div className="game-dialog">
-            <h1>
+          <div className="game-dialog run-result" role="dialog" aria-labelledby="run-title">
+            <h1 id="run-title">
               {result.outcome === 'victory'
                 ? training
                   ? 'Цель побеждена'
                   : 'Подземелье пройдено'
-                : 'Попытки закончились'}
+                : result.defeatSource || result.attemptsUsed >= ATTEMPTS_PER_RUN
+                  ? 'Попытки закончились'
+                  : 'Забег завершён'}
             </h1>
             {practice && (
               <p>
@@ -736,24 +739,19 @@ export function PlayView({
               )}
               Потеряно попыток {result.attemptsUsed}
             </p>
-            {result.progression && (
-              <p>
-                Опыт героя +{result.progression.baseXp + result.progression.detourXp}
-                {result.progression.detourXp > 0 &&
-                  ` · из них за обход +${result.progression.detourXp}`}
-                {result.progression.key && ' · получен ключ карты'}
-              </p>
-            )}
+            <RunSummary result={result} />
             {expeditionSeed !== undefined && <p>Экспедиция · без постоянных наград</p>}
-            {result.rewards.map((r) => (
-              <p key={r.rewardId}>Награда: {r.title}</p>
-            ))}
+            {result.outcome === 'defeat' && (
+              <button className="primary button" onClick={() => setRetry((v) => v + 1)}>
+                Повторить забег
+              </button>
+            )}
             {mode === 'playtest' && result.outcome === 'victory' && (
               <p>
                 Проверка этой версии завершена. Можно вернуться в редактор и опубликовать карту.
               </p>
             )}
-            <a className="button primary" href={leave}>
+            <a className={result.outcome === 'victory' ? 'button primary' : 'button'} href={leave}>
               {expeditionSeed !== undefined
                 ? 'Новая экспедиция'
                 : mode === 'playtest'
@@ -762,7 +760,9 @@ export function PlayView({
                     ? 'Вернуться к карте'
                     : 'Вернуться в атлас'}
             </a>
-            <button onClick={() => setRetry((v) => v + 1)}>Пройти ещё раз</button>
+            {result.outcome === 'victory' && (
+              <button onClick={() => setRetry((v) => v + 1)}>Пройти ещё раз</button>
+            )}
           </div>
         )}
         {import.meta.env.DEV && debug && <pre className="debug-overlay">{diagnostics}</pre>}

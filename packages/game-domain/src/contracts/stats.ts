@@ -385,7 +385,16 @@ export interface TelemetryCounters {
   readonly kills: number;
 }
 
+/** Captured at contact, independent of the remaining actors and client event history. */
+export interface DefeatSource {
+  readonly archetypeId: string;
+  readonly skillId: string;
+  readonly avoidance: AvoidanceClass;
+  readonly statusId?: string;
+}
+
 export interface RunResult {
+  readonly defeatSource?: DefeatSource;
   readonly clearedSideRooms?: readonly string[];
   readonly runId: string;
   readonly dungeonId: string;

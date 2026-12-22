@@ -24,6 +24,7 @@ import {
   type CooldownEntry,
   type DamageComponent,
   type DamageType,
+  type DefeatSource,
   type EntityId,
   type EntityKind,
   type Faction,
@@ -345,6 +346,9 @@ export interface Telemetry {
 }
 
 export interface SimWorld {
+  // Presentation metadata only. Never used for combat decisions or checksums.
+  playerDotOrigins?: Map<string, DefeatSource>;
+  defeatSource?: DefeatSource;
   profile: { aiDecisionMs: number; navUpdateMs: number };
   setup: SimulationSetup;
   catalog: ContentCatalog;

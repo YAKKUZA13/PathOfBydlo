@@ -512,6 +512,8 @@ function stopEncounterActions(world: SimWorld) {
 }
 
 export function resetAfterDeath(world: SimWorld): void {
+  world.playerDotOrigins?.clear();
+  delete world.defeatSource;
   stopEncounterActions(world);
   for (const record of world.actionRecords.values()) delete record.awaitingContact;
   delete world.pendingSkill;

@@ -124,7 +124,11 @@ export function collectFeedback(
   events: readonly CombatEvent[],
   tick: number,
 ) {
-  if (events.some((e) => e.kind === 'AttemptConsumed' || e.kind === 'PlayerDied')) return [];
+  // A combo and a lost attempt can arrive in the same six-tick batch.
+  if (events.some((e) => e.kind === 'AttemptConsumed' || e.kind === 'PlayerDied')) {
+    previous = previous.filter((item) => item.cue === 'combo');
+    events = events.filter((e) => e.kind === 'ComboTriggered');
+  }
   const byCue = new Map(previous.map((item) => [feedbackKey(item), item]));
   for (const e of events) {
     const item = feedbackFor(e);

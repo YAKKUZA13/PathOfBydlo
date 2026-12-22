@@ -546,6 +546,7 @@ export class RunManager {
       stateHash: result.stateHash,
       telemetry: result.telemetry,
       ...(meta.progression ? { progression: meta.progression } : {}),
+      ...(result.defeatSource ? { defeatSource: result.defeatSource } : {}),
       ...(result.clearedSideRooms ? { clearedSideRooms: result.clearedSideRooms } : {}),
       rewards: this.persistedRewards(meta.runId),
     };

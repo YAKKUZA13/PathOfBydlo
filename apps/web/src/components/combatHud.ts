@@ -113,3 +113,12 @@ export const resourceNames: Record<string, string> = {
   focus: 'Фокус',
   resolve: 'Решимость',
 };
+
+export const enemyNames: Record<string, string> = {
+  'ash-stalker': 'Пепельный охотник',
+  'crypt-channeler': 'Заклинатель крипты',
+  'chaos-construct': 'Конструкт Хаоса',
+  'bone-tyrant': 'Костяной тиран',
+  'frost-warden': 'Ледяной страж',
+  'ember-widow': 'Пепельная вдова',
+};

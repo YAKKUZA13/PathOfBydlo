@@ -43,6 +43,8 @@ export function effectiveResistances(
   return out;
 }
 
+const dotKey = (instance: StatusInstance) => instance.statusId + ':' + instance.sourceId;
+
 export function applyStatusEffect(
   world: SimWorld,
   source: EntityState | null,
@@ -76,6 +78,18 @@ export function applyStatusEffect(
     world.tick,
     sourceId,
   );
+  if (target.kind === 'player' && def.dot && instance !== existing) {
+    const key = dotKey(instance);
+    if (existing) world.playerDotOrigins?.delete(dotKey(existing));
+    const hit = skillId && world.catalog.skills[skillId]?.hit;
+    if (source && skillId && hit)
+      (world.playerDotOrigins ??= new Map()).set(key, {
+        archetypeId: source.archetypeId,
+        skillId,
+        statusId: def.id,
+        avoidance: hit.avoidance,
+      });
+  }
   if (existing) {
     const index = target.statuses.indexOf(existing);
     target.statuses[index] = instance;
@@ -135,6 +149,7 @@ export function expireStatuses(world: SimWorld): void {
       const remainingTicks =
         instance.remainingTicks - (instance.appliedAtTick < world.tick ? 1 : 0);
       if (remainingTicks > 0) return [{ ...instance, remainingTicks }];
+      if (entity.kind === 'player') world.playerDotOrigins?.delete(dotKey(instance));
       const immunity = world.catalog.statuses[instance.statusId]?.immunityAfterRemoveTicks ?? 0;
       if (immunity)
         (entity.statusImmunities ??= new Map()).set(instance.statusId, world.tick + immunity);
@@ -177,6 +192,7 @@ function applyDot(
     incomingMultiplier: target.form?.kind === 'bear' ? 0.7 : 1,
     critRoll: 1,
   });
+  const lethal = !target.dead && output.damageToHp >= target.hp;
   applyDamageToPools(
     world,
     target,
@@ -185,6 +201,7 @@ function applyDot(
     `dot:${instance.sourceId}:${def.id}`,
   );
   if (target.kind === 'player') {
+    if (lethal) world.defeatSource = world.playerDotOrigins?.get(dotKey(instance));
     world.telemetry.damageTakenByType[def.dot.type] += output.totalAfterBlock;
     world.telemetry.damageTakenBySource[instance.sourceId] =
       (world.telemetry.damageTakenBySource[instance.sourceId] ?? 0) + output.totalAfterBlock;

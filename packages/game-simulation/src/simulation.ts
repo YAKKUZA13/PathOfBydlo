@@ -187,6 +187,9 @@ export class Simulation {
       buildHash: this.world.setup.build.hash,
       seed: this.world.setup.seed,
       outcome: this.world.outcome,
+      ...(this.world.outcome === 'defeat' && this.world.defeatSource
+        ? { defeatSource: this.world.defeatSource }
+        : {}),
       ...(clearedSideRooms.length ? { clearedSideRooms } : {}),
       durationTicks: this.world.telemetry.durationTicks,
       attemptsUsed: this.world.telemetry.attemptsUsed,

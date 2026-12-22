@@ -98,7 +98,7 @@ img.hero-portrait {
   --meter-bright: #bc6060;
   --meter-dark: #723842;
   display: grid;
-  grid-template-columns: minmax(0, 68px) minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   position: relative;
   gap: 5px;
@@ -247,8 +247,8 @@ img.hero-portrait {
   font:
     16px / 1.1 Georgia,
     serif;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .hud-run-caption {
   display: flex;
@@ -383,8 +383,8 @@ img.hero-portrait {
 .hud-actions button > span:last-of-type {
   width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font-size: 10px;
   line-height: 1.25;
 }
@@ -777,7 +777,7 @@ img.hero-portrait {
   font-variant-numeric: tabular-nums;
 }
 .hud-detonation strong,
-.hud-feedback [data-cue=combo] { color: #ff99ac; }
+.touch-notices [data-cue=combo] { color: #ff99ac; }
 .hud-counter { color: #fff0a8; border-color: #b29549; }
 .hud-form { color: #bcf5bd; border-color: #568365; }
 .hud-form[data-expiring=true] strong { color: #ffcc79; }
@@ -789,3 +789,30 @@ img.hero-portrait {
 .touch-hud .hud-form,
 .touch-hud .hud-counter,
 .touch-hud .hud-detonation { font-size: 10px; }
+
+.play-view .run-result {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: clamp(14px, 4vw, 28px);
+  gap: 10px;
+  line-height: 1.4;
+}
+.run-result > * { flex-shrink: 0; }
+.run-result h1 { margin: 0; font-size: clamp(21px, 5vw, 28px); }
+.run-result :is(button, a) { min-height: 44px; white-space: normal; }
+.run-summary {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+  border-block: 1px solid var(--hud-metal);
+}
+.run-summary strong { color: var(--hud-brass); }
+.run-summary p + strong { margin-top: 8px; }
+.hud-feedback {
+  width: max-content;
+  max-width: 94%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}

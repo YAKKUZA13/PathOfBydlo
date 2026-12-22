@@ -12,13 +12,7 @@ import { HeroPortrait, TouchIcon } from './TouchArtwork';
 import { SigilArt, SkillArt } from './hero/HeroArt';
 import { combatSkillName, keycap, shortSkillName, skillReadiness } from './combatHud';
 
-import { heroNames, resourceNames } from './combatHud';
-const bossNames: Record<string, string> = {
-  'chaos-construct': 'Конструкт Хаоса',
-  'bone-tyrant': 'Костяной тиран',
-  'frost-warden': 'Ледяной страж',
-  'ember-widow': 'Пепельная вдова',
-};
+import { enemyNames, heroNames, resourceNames } from './combatHud';
 const conditions = {
   burning: ['Горение', 'flame'],
   chilled: ['Охлаждение', 'shard'],
@@ -126,6 +120,9 @@ export function Hud({
         ? `Зачистите двор · ${snapshot.exploration.requiredGroupsRemaining}`
         : 'Ворота открыты'
       : undefined);
+  // Tutorial and touch controls share the lower part of the screen.
+  const combo = feedback.find((item) => item.cue === 'combo');
+  const floating = feedback.filter((item) => item.cue !== 'combo');
   const bonus = Math.min(3, snapshot.runBonuses?.length ?? 0) * 5;
 
   return (
@@ -233,9 +230,10 @@ export function Hud({
             })}
           </div>
         )}
-        {touch && banner && (
+        {(combo || (touch && banner)) && (
           <div className="touch-notices" role="status">
-            {banner}
+            {combo && <span data-cue="combo">{combo.text}</span>}
+            {touch && banner}
           </div>
         )}
       </div>
@@ -293,7 +291,7 @@ export function Hud({
         <div className="hud-boss">
           <header>
             <strong>
-              {bossNames[boss.archetypeId] ??
+              {enemyNames[boss.archetypeId] ??
                 CATALOG.bosses[boss.archetypeId]?.title ??
                 boss.archetypeId}
             </strong>
@@ -355,9 +353,9 @@ export function Hud({
           )}
         </div>
       )}
-      {feedback.length > 0 && (
-        <div className="hud-feedback">
-          {feedback.map((item) => (
+      {floating.length > 0 && (
+        <div className="hud-feedback" role="status">
+          {floating.map((item) => (
             <span key={feedbackKey(item)} data-cue={item.cue}>
               {item.text}
             </span>
