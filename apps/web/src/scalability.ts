@@ -1,3 +1,4 @@
+import { terrainProbe } from './gr8-terrain';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
@@ -39,6 +40,7 @@ const config = {
   resolution: choice('resolution', [720, 1080, 1440, 2160], 720),
   animation: choice('animation', ['static', 'partial', 'full'], 'full'),
   visible: choice('visible', [5, 25, 50, 100], 100),
+  gr8: choice('gr8', ['stock', 'cpu', 'gpu', 'verify'], 'stock'),
   terrain: choice('terrain', ['static', 'local', 'mass'], 'static'),
   effects: choice('effects', ['off', 'normal', 'heavy'], 'normal'),
   seconds: choice('seconds', [3, 10, 30, 300, 1800, 3600], 30),
@@ -195,6 +197,7 @@ for (const [group, count] of [
   mesh.setEnabled(true);
 }
 
+const gr8 = config.gr8 === 'stock' ? null : terrainProbe(renderer.scene, canvas, config.gr8);
 const patches: Mesh[] = [];
 const terrainPatchCount = config.terrain === 'local' ? 1 : config.terrain === 'mass' ? 16 : 0;
 let terrainUploadBytes = 0;
@@ -209,7 +212,7 @@ function editPatches(generation: number) {
         for (let y = 0; y < height; y++)
           voxels.push({ x, y, z, sx: 1, sy: 1, sz: 1, color: [0.24, 0.2, 0.18] });
       }
-    const next = buildVoxelMeshGreedy(renderer.scene, voxels, { name: `terrain-patch-${patch}` });
+    const next = gr8?.build(voxels, `terrain-patch-${patch}`) ?? buildVoxelMeshGreedy(renderer.scene, voxels, { name: `terrain-patch-${patch}` });
     next.scaling.setAll(0.1);
     next.position.set(-19 + (patch % 8) * 1.55, dungeon.floorY, 4 + Math.floor(patch / 8) * 1.55);
     const previous = patches[patch];
@@ -689,6 +692,7 @@ renderer.engine.runRenderLoop(() => {
     inputToRenderSubmission: metrics(inputToPresent),
     ...(fixedInputs && { fixedInput: fixedInputs.report() }),
     terrain: metrics(terrain),
+    gr8VerifiedPatches: gr8?.checked ?? 0,
     heap,
     budgets,
     estimatedMissedRefreshes: dropped,
