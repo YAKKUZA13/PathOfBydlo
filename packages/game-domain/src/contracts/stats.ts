@@ -185,6 +185,8 @@ export type CombatEvent =
     }
   | {
       readonly kind: 'ComboTriggered';
+      readonly consumedStacks?: number;
+      readonly radius?: number;
       readonly center: Vec2;
       readonly tick: Tick;
       readonly sourceId: EntityId;

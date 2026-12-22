@@ -803,6 +803,8 @@ function resolveCombo(
   const center = { x: target.x, z: target.z };
   emit(world, {
     kind: 'ComboTriggered',
+    consumedStacks: consumed,
+    radius: combo.radius,
     center,
     tick: world.tick,
     sourceId: source.id,

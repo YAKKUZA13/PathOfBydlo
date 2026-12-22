@@ -2,7 +2,17 @@ import { SIM_HZ, type CombatEvent } from '@arpg/game-domain';
 
 export type Feedback = {
   tick: number;
-  cue: 'block' | 'parry' | 'miss' | 'avoid' | 'heal' | 'break' | 'armor' | 'body' | 'stagger';
+  cue:
+    | 'combo'
+    | 'block'
+    | 'parry'
+    | 'miss'
+    | 'avoid'
+    | 'heal'
+    | 'break'
+    | 'armor'
+    | 'body'
+    | 'stagger';
   text: string;
   incoming?: { start: number; hits: number; hp: number; shield: number };
 };
@@ -18,6 +28,14 @@ function damageText(label: string, hp: number, shield: number) {
 export function feedbackFor(event: CombatEvent): Feedback | undefined {
   const { tick } = event;
   switch (event.kind) {
+    case 'ComboTriggered':
+      return {
+        tick,
+        cue: 'combo',
+        text: event.consumedStacks
+          ? 'Взрыв · меток ' + event.consumedStacks + ' / 3'
+          : 'Взрыв меток',
+      };
     case 'HealingUsed':
       return {
         tick,
@@ -69,6 +87,7 @@ export function feedbackFor(event: CombatEvent): Feedback | undefined {
 
 const order: Feedback['cue'][] = [
   'break',
+  'combo',
   'parry',
   'heal',
   'block',

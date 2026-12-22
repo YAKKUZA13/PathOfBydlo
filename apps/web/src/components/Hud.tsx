@@ -98,6 +98,10 @@ export function Hud({
   )
     .filter((id) => boss?.statusStacks[id])
     .slice(0, 3);
+  const burst = build.skills.find((s) => s.id === 'witch.abyss_detonation');
+  const casting = burst && p.action?.actionId === burst.id ? p.action : undefined;
+  const showBurst =
+    burst && (casting || snapshot.entities.some((e) => e.hp > 0 && e.statusStacks?.bloodMark));
   const secondary = resourceNames[build.secondaryResource] ?? 'Ресурс';
   const bars = [
     ['Здоровье', p.hp, p.maxHp, 'hp'],
@@ -156,6 +160,25 @@ export function Hud({
             </span>
             <kbd>{keycap(bindings.heal)}</kbd>
           </button>
+        )}
+        {showBurst && burst && (
+          <div className="hud-detonation">
+            <strong>
+              Взрыв ·{' '}
+              {casting
+                ? snapshot.tick < casting.activeStartTick
+                  ? 'через ' +
+                    ((casting.activeStartTick - snapshot.tick) / SIM_HZ)
+                      .toFixed(2)
+                      .replace('.', ',') +
+                    ' с'
+                  : 'удар'
+                : skillReadiness(burst, p).reason || 'готов'}
+            </strong>
+            <span>
+              Мана {burst.cost.mana} · {secondary} {burst.cost.secondary}
+            </span>
+          </div>
         )}
         {p.statusIds.length > 0 && (
           <div className="status-list">
@@ -276,6 +299,7 @@ export function Hud({
               {marks.map((id) => (
                 <span key={id}>
                   {conditions[id][0]} ×{boss.statusStacks[id]}
+                  {id === 'bloodMark' && ' / 3'}
                 </span>
               ))}
             </div>

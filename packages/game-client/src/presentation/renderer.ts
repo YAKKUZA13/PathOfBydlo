@@ -1,3 +1,4 @@
+import { BloodMarks } from './blood-marks';
 import { waveGuide } from './wave-hint';
 import { GroundWarning, warningProgress } from './ground-warning';
 import { growRoots } from './entangling-roots';
@@ -129,6 +130,7 @@ export const DEFAULT_PAVING_RESIDENCY = Object.freeze({ maxPages: 40, maxBytes: 
 type RenderPhases = { rigsMs: number; effectsMs: number; uploadMs: number; sceneMs: number };
 
 type RigEntry = {
+  marks?: BloodMarks;
   archetypeId: string;
   animator: CharacterPresentationAnimator;
   hurtTint: boolean;
@@ -158,6 +160,7 @@ interface ActionCue {
 }
 
 interface EffectParticle {
+  burstRadius?: number;
   mesh: Mesh;
   vx: number;
   vz: number;
@@ -1123,6 +1126,7 @@ export class GameRenderer {
   }
 
   private releaseRig(entry: RigEntry): void {
+    entry.marks?.dispose();
     if (entry.packed) {
       this.batchEntities.get(entry.packed.batch)?.delete(entry.packed.handle);
       entry.packed.batch.release(entry.packed.handle);
@@ -1245,7 +1249,7 @@ export class GameRenderer {
           break;
         }
         case 'ComboTriggered':
-          this.spawnRing(event.tick, DAMAGE_COLORS.abyss, event.center);
+          this.spawnRing(event.tick, DAMAGE_COLORS.abyss, event.center, event.radius ?? 2.6);
           break;
         case 'BossStaggered':
           this.shake = Math.min(0.4, this.shake + 0.22);
@@ -1328,11 +1332,11 @@ export class GameRenderer {
     }
   }
 
-  private spawnRing(tick: Tick, color: Color3, point?: Vec2): void {
-    if (this.particles.length > 64) return;
+  private spawnRing(tick: Tick, color: Color3, point?: Vec2, burstRadius?: number): void {
+    if (!burstRadius && this.particles.length > 64) return;
     const mesh = MeshBuilder.CreateTorus(
       'combo-ring',
-      { diameter: 0.6, thickness: 0.08, tessellation: 32 },
+      { diameter: burstRadius ? 2 : 0.6, thickness: burstRadius ? 0.055 : 0.08, tessellation: 32 },
       this.scene,
     );
     mesh.material = this.material(color, 0.7, true);
@@ -1346,7 +1350,11 @@ export class GameRenderer {
       point?.z ?? target?.pose.position.z ?? 0,
     );
     mesh.isPickable = false;
-    this.particles.push({ mesh, vx: 0, vz: 0, vy: 0, life: 0.35, maxLife: 0.35 });
+    if (burstRadius) {
+      mesh.position.y -= 0.4;
+      mesh.scaling.setAll(this.options.reducedMotion ? burstRadius : 0.35);
+    }
+    this.particles.push({ mesh, vx: 0, vz: 0, vy: 0, life: 0.35, maxLife: 0.35, burstRadius });
     void tick;
   }
 
@@ -1501,6 +1509,20 @@ export class GameRenderer {
       const distance = Math.hypot(x - entry.x, z - entry.z);
       const facing = Math.atan2(entity.pose.facing.x, entity.pose.facing.z);
       this.placeRig(entry, x, z, facing);
+      const marks = !dying && current?.statusStacks?.bloodMark;
+      if (marks) {
+        entry.marks ??= new BloodMarks(
+          this.scene,
+          this.material(Color3.FromHexString('#230e20'), 1, true),
+          this.material(Color3.FromHexString('#be96a6'), 1, true),
+          this.material(Color3.FromHexString('#ff536c'), 1, true),
+        );
+        const scale = Math.max(0.75, (this.viewHeight * 34) / Math.max(1, this.options.canvas.clientHeight));
+        entry.marks.update(marks, x, this.ground(x, z) + (entity.kind === 'boss' ? 3.8 : 2.35), z, scale);
+      } else if (entry.marks) {
+        entry.marks.dispose();
+        delete entry.marks;
+      }
       let animationDt = dt;
       let animationDistance = dt && distance < 0.8 ? distance : 0;
       if (this.options.animationRateHz && !dying) {
@@ -1577,6 +1599,13 @@ export class GameRenderer {
       if (particle.life <= 0) {
         particle.mesh.dispose();
         this.particles.splice(i, 1);
+        continue;
+      }
+      if (particle.burstRadius) {
+        const t = 1 - particle.life / particle.maxLife;
+        const progress = this.options.reducedMotion ? 1 : 1 - (1 - t) ** 3;
+        particle.mesh.scaling.setAll(0.35 + (particle.burstRadius - 0.35) * progress);
+        particle.mesh.visibility = 1 - t ** 3;
         continue;
       }
       particle.mesh.position.x += particle.vx * dt;

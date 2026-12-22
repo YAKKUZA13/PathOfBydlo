@@ -160,10 +160,6 @@ export function PlayView({
           setBanner(`Потеряна попытка. Осталось: ${e.attemptsRemaining}`);
           lastBanner = performance.now();
         }
-        if (e.kind === 'ComboTriggered') {
-          setBanner('Комбо: метка поглощена');
-          lastBanner = performance.now();
-        }
         if (e.kind === 'HitResolved' && e.sourceId === 'player' && tutorialStep.current === 2) {
           tutorialStep.current = 3;
           setTutorial(3);

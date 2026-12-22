@@ -394,6 +394,7 @@ function updateSummonAi(world: SimWorld, entity: EntityState): void {
   }
   const enemies = validTargets(world, entity);
   if (enemies.length === 0) {
+    summon.targetId = null;
     // Follow the owner at a short distance.
     const dx = owner.x - entity.x;
     const dz = owner.z - entity.z;
@@ -405,10 +406,17 @@ function updateSummonAi(world: SimWorld, entity: EntityState): void {
     }
     return;
   }
+  // A mark can redirect a shot, never pull the wisp away from a nearby fight.
+  const preferMarks = summon.summonId === 'summon.wisp' && world.setup.wispTargeting === 'marked';
+  const marked = (e: EntityState, distance: number) =>
+    preferMarks &&
+    distance <= 6 &&
+    e.statuses.some((s) => s.statusId === 'bloodMark' && s.stacks > 0) &&
+    hasLineOfSight(entity, e, world.obstacles);
   const target = enemies.sort((a, b) => {
     const da = Math.hypot(a.x - entity.x, a.z - entity.z);
     const db = Math.hypot(b.x - entity.x, b.z - entity.z);
-    return da - db;
+    return Number(marked(b, db)) - Number(marked(a, da)) || da - db;
   })[0]!;
   summon.targetId = target.id;
   entity.aim = { kind: 'worldPoint', value: { x: target.x, z: target.z } };
