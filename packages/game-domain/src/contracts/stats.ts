@@ -386,6 +386,7 @@ export interface TelemetryCounters {
 }
 
 export interface RunResult {
+  readonly clearedSideRooms?: readonly string[];
   readonly runId: string;
   readonly dungeonId: string;
   readonly dungeonRevision: number;

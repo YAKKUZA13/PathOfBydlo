@@ -97,7 +97,13 @@ export class RemoteInput {
       const { id, response } = result;
       if (id !== undefined) this.transport.trace?.response(id, response?.events ?? [], !response);
       if (response) {
-        if (response.serverTick <= this.confirmed) return;
+        // A terminal receipt can finalize an already confirmed tick. stop()
+        // excludes any duplicate receipt from the other in-flight window.
+        if (
+          response.serverTick < this.confirmed ||
+          (response.serverTick === this.confirmed && !response.finished)
+        )
+          return;
         this.confirmed = response.serverTick;
         this.transport.apply(response);
         if (response.finished) this.stop();

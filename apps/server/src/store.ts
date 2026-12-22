@@ -90,6 +90,7 @@ export interface PlaytestRecord {
 }
 
 export interface RunMetaRecord {
+  progression?: import('@arpg/game-domain').ProgressionGrant;
   playtest?: { draftId: string; draftHash: string };
   commandTrace?: import('@arpg/game-domain').CombatCommand[];
   runId: string;

@@ -175,3 +175,24 @@ export const weaponDetails: Record<string, string> = {
   'ranger.basic_spear':
     'Укол достаёт на 3,4 единицы. С копьём «Взмах» бьёт по кругу и отбрасывает до четырёх врагов.',
 };
+
+// Both paths spend the one point left after the standard starting node.
+// They are shortcuts into the shared tree, never class restrictions.
+export const earlyChoices: Record<string, readonly (readonly [string, string])[]> = {
+  witch: [
+    ['w.mana1', 'Запас маны для Печати и Взрыва'],
+    ['w.abyss1', 'Усилить прямой урон заклинаний'],
+  ],
+  knight: [
+    ['w.armor1', 'Смягчить физические удары вблизи'],
+    ['w.move1', 'Быстрее догонять стрелков'],
+  ],
+  druid: [
+    ['w.hp1', 'Дольше держаться в гуще врагов'],
+    ['w.mana1', 'Оставить ману на Корни после смены формы'],
+  ],
+  ranger: [
+    ['w.crit1', 'Чаще наносить критические удары'],
+    ['w.move1', 'Держать дистанцию между выстрелами'],
+  ],
+};

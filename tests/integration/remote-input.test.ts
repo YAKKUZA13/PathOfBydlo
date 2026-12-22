@@ -54,6 +54,17 @@ describe('six-tick authoritative input', () => {
     expect(row.display.p95).toBeGreaterThan(row.confirmation.p95);
   }, 20000);
 
+  it('applies a same-tick terminal receipt once with two windows in flight', async () => {
+    const { input, transport, reply, applied } = fixture();
+    for (let i = 0; i < 6; i++) input.sample([]);
+    await flush();
+    transport.step = async () => ({ ...reply(6), finished: true });
+    for (let i = 0; i < 12; i++) input.sample([]);
+    await flush();
+    expect(applied).toEqual([6, 6]);
+    expect(input.canSample).toBe(false);
+  });
+
   it('preserves played ticks across blur and releases once on resume', async () => {
     const { input, requests } = fixture();
     input.sample([]);

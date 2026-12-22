@@ -4,6 +4,8 @@ import {
   defaultBuildFor,
   validateBuild,
   levelFromXp,
+  detourXpFor,
+  type ProgressionGrant,
   type ContentCatalog,
   type HeroProgression,
   type PlayerBuildV1,
@@ -84,22 +86,30 @@ export function grantProgression(
   userId: string,
   runId: string,
   dungeonId: string,
-  xp: number,
-): void {
+  recentWins: number,
+  sideEnemies: number,
+  catalog: ContentCatalog,
+): ProgressionGrant | undefined {
   const hero = store.data().heroes[userId];
   if (!hero || hero.rewardedRuns.includes(runId)) return;
   hero.rewardedRuns.push(runId);
-  hero.xp += Math.max(0, Math.min(1000, Math.floor(xp)));
+  const firstClear = !hero.completedDungeons.includes(dungeonId);
+  const baseXp = firstClear ? 150 : recentWins < 10 ? 10 : 0;
+  const detourXp = hero.rewardedDetours?.includes(dungeonId) ? 0 : detourXpFor(sideEnemies);
+  if (detourXp) (hero.rewardedDetours ??= []).push(dungeonId);
+  hero.xp += baseXp + detourXp;
   hero.level = levelFromXp(hero.xp);
   for (const [id, build] of Object.entries(hero.builds))
     hero.builds[id] = { ...build, level: hero.level };
-  if (!hero.completedDungeons.includes(dungeonId)) hero.completedDungeons.push(dungeonId);
+  if (firstClear) hero.completedDungeons.push(dungeonId);
   const key = `author-key:${dungeonId}`;
-  if (!hero.keys.includes(key)) hero.keys.push(key);
-  for (const item of Object.values(Object.values(store.data().catalogs).at(-1)?.items ?? {})) {
+  const newKey = !hero.keys.includes(key);
+  if (newKey) hero.keys.push(key);
+  for (const item of Object.values(catalog.items ?? {})) {
     if (item.requiredLevel <= hero.level && !hero.inventory.includes(item.id))
       hero.inventory.push(item.id);
   }
+  return { baseXp, detourXp, firstClear, ...(newKey ? { key } : {}) };
 }
 export class Accounts {
   constructor(

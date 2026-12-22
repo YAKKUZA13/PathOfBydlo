@@ -185,7 +185,8 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
   background: #3d3245;
 }
 
-.hero-classes button.knight .hero-portrait, .hero-skill-art.knight {
+.hero-classes button.knight .hero-portrait,
+.hero-skill-art.knight {
   background: #302619;
   border-color: #b48c49;
   color: #ffda84;
@@ -931,4 +932,38 @@ body:has(.hero-page) .app-header nav a[aria-current='page'] {
   .hero-tree-node:is(.notable, .crossClass) .hero-node-glyph {
     width: 39px;
   }
+}
+
+.hero-first-choice {
+  margin-block: 12px;
+}
+.hero-first-choice h3 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+.hero-first-choice > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+.hero-first-choice button {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  white-space: normal;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.hero-first-choice button[aria-pressed='true'] {
+  border-color: var(--hero-accent);
+  opacity: 1;
+}
+.hero-first-choice small {
+  color: var(--hero-accent);
+  font-weight: bold;
+}
+.hero-first-choice p {
+  font-size: 12px;
+  color: var(--hero-muted);
 }

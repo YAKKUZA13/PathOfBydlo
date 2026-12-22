@@ -1,6 +1,7 @@
 import { parseCommands } from './commands';
 import {
   hashData,
+  encounterCount,
   resolveBuild,
   defaultBuildFor,
   validateBuild,
@@ -456,16 +457,25 @@ export class RunManager {
         }
         const recent = Object.values(db.runs).filter(
           (r) =>
+            !r.playtest &&
             r.userId === session.meta.userId &&
             r.result?.outcome === 'victory' &&
             r.finishedAt?.slice(0, 10) === this.now().slice(0, 10),
         ).length;
-        grantProgression(
+        // Only server simulation results and the pinned roster determine the bonus.
+        const sideEnemies = revision.definition.encounters.reduce(
+          (sum, group) =>
+            sum + (result.clearedSideRooms?.includes(group.id) ? encounterCount(group) : 0),
+          0,
+        );
+        session.meta.progression = grantProgression(
           this.store,
           session.meta.userId,
           session.meta.runId,
           session.meta.dungeonId,
-          firstClear ? 150 : recent < 10 ? 10 : 0,
+          recent,
+          sideEnemies,
+          catalog,
         );
       }
       session.meta.status = result.outcome;
@@ -535,6 +545,8 @@ export class RunManager {
       attemptsUsed: result.attemptsUsed,
       stateHash: result.stateHash,
       telemetry: result.telemetry,
+      ...(meta.progression ? { progression: meta.progression } : {}),
+      ...(result.clearedSideRooms ? { clearedSideRooms: result.clearedSideRooms } : {}),
       rewards: this.persistedRewards(meta.runId),
     };
   }

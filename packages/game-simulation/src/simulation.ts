@@ -171,6 +171,13 @@ export class Simulation {
   getResult(): RunResult | null {
     if (!this.world.outcome || this.world.outcome === 'abandoned') return null;
     const telemetry = JSON.parse(JSON.stringify(this.world.telemetry)) as RunResult['telemetry'];
+    const clearedSideRooms = this.world.dungeon.encounters
+      .filter(
+        (group) =>
+          group.optional &&
+          this.world.encounterRuntimes.get(group.encounterId)?.status === 'cleared',
+      )
+      .map((group) => group.encounterId);
     return {
       runId: this.world.setup.runId,
       dungeonId: this.world.dungeon.id,
@@ -180,6 +187,7 @@ export class Simulation {
       buildHash: this.world.setup.build.hash,
       seed: this.world.setup.seed,
       outcome: this.world.outcome,
+      ...(clearedSideRooms.length ? { clearedSideRooms } : {}),
       durationTicks: this.world.telemetry.durationTicks,
       attemptsUsed: this.world.telemetry.attemptsUsed,
       stateHash: stateHashOf(this.world),

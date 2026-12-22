@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { validateBuild, type PlayerBuildV1 } from '@arpg/game-domain';
 import { CATALOG } from '../../content';
 import { PassiveArt } from './HeroArt';
-import { describeOp, nameOf, spentPoints } from './hero-model';
+import { classes, describeOp, earlyChoices, nameOf, spentPoints } from './hero-model';
 
 const nodes = Object.values(CATALOG.passives);
 const links = nodes.flatMap((node) =>
@@ -67,6 +67,9 @@ export function HeroPassives({
       .toLowerCase()
       .includes(criteria);
 
+  const choices = earlyChoices[build.classId] ?? [];
+  const chosen = choices.find(([id]) => owned.has(id))?.[0];
+  const swap = build.level === 1 && chosen && available === 0 ? chosen : undefined;
   return (
     <div className="hero-passives">
       <section className="hero-box hero-tree-panel">
@@ -76,6 +79,43 @@ export function HeroPassives({
             Свободно очков: <strong>{available}</strong>
           </span>
         </div>
+        {choices.length > 0 &&
+          (swap ||
+            (!chosen && available > 0 && build.passiveIds.every((id) => roots.includes(id)))) && (
+            <section className="hero-first-choice" aria-label="Первый выбор">
+              <h3>{classes[build.classId]} · первое очко</h3>
+              <div>
+                {choices.map(([id, reason]) => {
+                  const next = [...build.passiveIds.filter((node) => node !== swap), id];
+                  const blocked =
+                    owned.has(id) ||
+                    validateBuild(CATALOG, { ...build, passiveIds: next }).some(
+                      (d) => d.severity === 'error',
+                    );
+                  return (
+                    <button
+                      key={id}
+                      disabled={blocked}
+                      aria-pressed={owned.has(id)}
+                      onClick={() => {
+                        update({ passiveIds: next });
+                        select(id);
+                      }}
+                    >
+                      <strong>
+                        {nameOf(id)} · {descriptions.get(id)?.join(', ')}
+                      </strong>
+                      <span>{reason}</span>
+                      <small>
+                        {owned.has(id) ? 'Выбрано' : swap ? 'Заменить выбор' : 'Вложить 1 очко'}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+              <p>Можно выбрать любой доступный узел ниже. Для забегов сохраните героя.</p>
+            </section>
+          )}
         <form
           className="hero-tree-search"
           role="search"

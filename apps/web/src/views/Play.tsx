@@ -7,6 +7,7 @@ import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/
 import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
 import {
   SIM_HZ,
+  detourXpFor,
   defaultBuildFor,
   resolveBuild,
   type CombatEvent,
@@ -138,11 +139,23 @@ export function PlayView({
       }
     };
     let activeSkills = CATALOG.skills;
+    const sideRooms = new Map<string, number>();
+    let clearedEnemies = 0;
     const observe = (events: readonly CombatEvent[]) => {
       if (sound) playCombatAudio(sound, events, latest, activeSkills);
       for (const e of events) {
         recent.push(e);
         if (recent.length > 10) recent.shift();
+        if (e.kind === 'EncounterCleared' && sideRooms.has(e.encounterId)) {
+          clearedEnemies += sideRooms.get(e.encounterId)!;
+          sideRooms.delete(e.encounterId);
+          const xp = detourXpFor(clearedEnemies);
+          setBanner(
+            'Боковой зал зачищен · до +10% маны' +
+              (xp ? ' · +' + xp + ' опыта при победе' : ''),
+          );
+          lastBanner = performance.now();
+        }
         if (e.kind === 'AttemptConsumed') {
           remote?.reset();
           trace?.reset();
@@ -253,6 +266,10 @@ export function PlayView({
         activeSkills = catalog.skills;
         setDungeon(compiled);
         const saved = session ? await api.hero() : null;
+        const eligible = mode === 'ranked' && !saved?.rewardedDetours?.includes(dungeonId);
+        for (const group of compiled.encounters) {
+          if (group.optional) sideRooms.set(group.encounterId, eligible ? group.count : 0);
+        }
         const candidate = mode === 'ranked' || savedTraining ? saved?.builds[classId] : null;
         if (savedTraining && !candidate)
           throw new Error('Сохранённый набор этого класса не найден.');
@@ -719,6 +736,15 @@ export function PlayView({
               )}
               Потеряно попыток {result.attemptsUsed}
             </p>
+            {result.progression && (
+              <p>
+                Опыт героя +{result.progression.baseXp + result.progression.detourXp}
+                {result.progression.detourXp > 0 &&
+                  ` · из них за обход +${result.progression.detourXp}`}
+                {result.progression.key && ' · получен ключ карты'}
+              </p>
+            )}
+            {expeditionSeed !== undefined && <p>Экспедиция · без постоянных наград</p>}
             {result.rewards.map((r) => (
               <p key={r.rewardId}>Награда: {r.title}</p>
             ))}

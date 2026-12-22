@@ -249,7 +249,7 @@ export function Hud({
           <div className="hud-run-caption">
             <span className="hud-run-mode">{runMode}</span>
             <span className="hud-attempts">Попытки {snapshot.attemptsRemaining} / 3</span>
-            {bonus > 0 && <span className="hud-run-bonus">Урон +{bonus}%</span>}
+            {bonus > 0 && <span className="hud-run-bonus">До конца забега · урон +{bonus}%</span>}
           </div>
           {objective && (
             <span className="hud-objective" role="status">
