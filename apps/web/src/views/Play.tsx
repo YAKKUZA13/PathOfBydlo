@@ -553,7 +553,7 @@ export function PlayView({
                     x: p.pose.position.x + aim.value.x * (aim.distance ?? 7),
                     z: p.pose.position.z + aim.value.z * (aim.distance ?? 7),
                   };
-          renderer.setAimMarker(marker);
+          renderer.setAimMarker(p?.groundAim?.point ?? marker, !!p?.groundAim?.reason);
           renderer.render(pause.current);
           if (latest && !pause.current) trace?.submit(latest);
         });

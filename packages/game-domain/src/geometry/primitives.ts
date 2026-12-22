@@ -28,6 +28,7 @@ export interface AabbObstacle {
   readonly blocksNav: boolean;
   readonly blocksProjectiles: boolean;
   readonly blocksLineOfSight: boolean;
+  readonly lowCover?: boolean;
   readonly destructible: boolean;
   readonly broken: boolean;
 }
@@ -42,6 +43,7 @@ export interface CircleObstacle {
   readonly blocksNav: boolean;
   readonly blocksProjectiles: boolean;
   readonly blocksLineOfSight: boolean;
+  readonly lowCover?: boolean;
   readonly destructible: boolean;
   readonly broken: boolean;
 }
@@ -212,9 +214,15 @@ export function resolveCircle(
   return { x: px, z: pz };
 }
 
-export function hasLineOfSight(from: Vec2, to: Vec2, obstacles: readonly Obstacle[]): boolean {
+export function hasLineOfSight(
+  from: Vec2,
+  to: Vec2,
+  obstacles: readonly Obstacle[],
+  options?: { overLowCover?: boolean; ignoreId?: string },
+): boolean {
   for (const obstacle of obstacles) {
     if (obstacle.broken || !obstacle.blocksLineOfSight) continue;
+    if ((options?.overLowCover && obstacle.lowCover) || obstacle.id === options?.ignoreId) continue;
     if (obstacle.kind === 'circle') {
       if (
         segmentPointDistance(from.x, from.z, to.x, to.z, obstacle.x, obstacle.z) < obstacle.radius

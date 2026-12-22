@@ -14,6 +14,7 @@ import {
   aimDirectionFor,
   cancelAction,
   getSkillFor,
+  groundCastFailure,
   resolveAimPoint,
   spawnAttackForAction,
 } from './combat';
@@ -210,6 +211,10 @@ export function startAction(
     return rejected(diagnostic, 'parrying');
   if (world.tick < (entity.cooldowns.get(skill.id) ?? 0)) return rejected(diagnostic, 'cooldown');
 
+  if (skill.targeting === 'worldPoint') {
+    const reason = groundCastFailure(world, entity, resolveAimPoint(world, entity));
+    if (reason) return rejected(diagnostic, reason);
+  }
   const costMana = skill.cost.mana ?? 0;
   const costSecondary = skill.cost.secondary ?? 0;
   if (entity.mana < costMana || entity.secondary < costSecondary) {
@@ -381,6 +386,20 @@ export function advanceActions(world: SimWorld): void {
     }
 
     if (!action.activated && world.tick >= action.activeStartTick) {
+      // Manual retargeting, movement or a closing gate can invalidate a paid cast.
+      if (action.skill.targeting === 'worldPoint') {
+        const reason = groundCastFailure(world, entity, action.aimPoint);
+        if (reason) {
+          entity.mana = Math.min(entity.maxMana, entity.mana + action.committedMana);
+          entity.secondary = Math.min(
+            entity.maxSecondary,
+            entity.secondary + action.committedSecondary,
+          );
+          action.committedMana = action.committedSecondary = 0;
+          cancelAction(world, entity, reason);
+          continue;
+        }
+      }
       if (action.costPolicy === 'atActive') {
         const mana = action.skill.cost.mana ?? 0;
         const secondary = action.skill.cost.secondary ?? 0;

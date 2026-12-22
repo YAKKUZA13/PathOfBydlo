@@ -14,9 +14,17 @@ import type { SimWorld } from './state';
 /** Runtime obstacle list: compiled geometry + dynamic gates + broken destructibles. */
 export function buildRuntimeObstacles(
   dungeon: CompiledDungeon,
-  _catalog: ContentCatalog,
+  catalog: ContentCatalog,
 ): Obstacle[] {
-  return dungeon.obstacles.map((compiled) => compiledToObstacle(compiled));
+  return dungeon.obstacles.map((compiled) => {
+    const obstacle = compiledToObstacle(compiled);
+    // Only authored low cover, never short walls, gates or breakable pillars.
+    return !obstacle.destructible &&
+      compiled.height <= 1.4 &&
+      catalog.prefabs[compiled.prefabId]?.kind === 'cover'
+      ? { ...obstacle, lowCover: true }
+      : obstacle;
+  });
 }
 
 export function compiledToObstacle(compiled: CompiledObstacle): Obstacle {

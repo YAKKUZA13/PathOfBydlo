@@ -3,6 +3,8 @@
   computeDamage,
   EMPTY_SCALING,
   firstObstacleContact,
+  hasLineOfSight,
+  circleOverlapsObstacle,
   sweepCircleHit,
   SpatialHash,
   KNOCKBACK_TICKS,
@@ -116,6 +118,28 @@ export function resolveAimPoint(world: SimWorld, entity: EntityState): Vec2 {
       world.bounds.maxZ - margin,
     ),
   };
+}
+
+// Same reach as the adjustable stick and the boss ground ability tables.
+export const GROUND_CAST_RANGE = 12;
+
+export function groundCastFailure(world: SimWorld, source: Vec2, point: Vec2) {
+  if (Math.hypot(point.x - source.x, point.z - source.z) > GROUND_CAST_RANGE + 1e-9)
+    return 'out-of-range' as const;
+  // Walkable stairs have no blocker. Low cover may be cast over but not into.
+  if (
+    !hasLineOfSight(source, point, world.obstacles, { overLowCover: true }) ||
+    world.obstacles.some((o) => o.blocksNav && circleOverlapsObstacle(point.x, point.z, 1e-6, o))
+  )
+    return 'blocked' as const;
+  return undefined;
+}
+
+// A valid center on this side of a wall must not splash through it.
+// A breakable can itself take damage without shielding itself.
+function visibleFromArea(world: SimWorld, center: Vec2, target: EntityState) {
+  const own = target.destructible?.obstacleId;
+  return hasLineOfSight(center, target, world.obstacles, { overLowCover: true, ignoreId: own });
 }
 
 export function aimDirectionFor(entity: EntityState, aimPoint: Vec2): Vec2 {
@@ -258,7 +282,11 @@ export function spawnAttackForAction(
       }
     } else if (shape.kind === 'disk') {
       const candidates = validTargets(world, source)
-        .filter((t) => withinDisk(t, action.aimPoint, shape.radius))
+        .filter(
+          (t) =>
+            withinDisk(t, action.aimPoint, shape.radius) &&
+            (skill.targeting !== 'worldPoint' || visibleFromArea(world, action.aimPoint, t)),
+        )
         .sort((a, b) => {
           const da = Math.hypot(a.x - action.aimPoint.x, a.z - action.aimPoint.z);
           const db = Math.hypot(b.x - action.aimPoint.x, b.z - action.aimPoint.z);
@@ -782,7 +810,7 @@ export function applyAreaDamage(
     });
   }
   const candidates = validTargets(world, source)
-    .filter((t) => withinDisk(t, center, radius))
+    .filter((t) => withinDisk(t, center, radius) && visibleFromArea(world, center, t))
     .sort((a, b) => {
       const da = Math.hypot(a.x - center.x, a.z - center.z);
       const db = Math.hypot(b.x - center.x, b.z - center.z);
@@ -998,7 +1026,9 @@ export function updateZones(world: SimWorld): void {
       const owner = world.entities.get(zone.ownerId) ?? record?.sourceSnapshot;
       if (owner) {
         const candidates = validTargets(world, owner)
-          .filter((t) => withinDisk(t, zoneEntity, zone.radius))
+          .filter(
+            (t) => withinDisk(t, zoneEntity, zone.radius) && visibleFromArea(world, zoneEntity, t),
+          )
           .filter((t) => (zone.hitsPerTarget.get(t.id) ?? 0) < zone.maxHitsPerTarget)
           .sort((a, b) => {
             const da = Math.hypot(a.x - zoneEntity.x, a.z - zoneEntity.z);

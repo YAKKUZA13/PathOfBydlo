@@ -187,7 +187,9 @@ export function TouchControls({
             const skill = build.skills[i];
             if (!skill) return null;
             const state = skillReadiness(skill, player);
-            const unavailable = !state.available;
+            // Even a blocked initial point must allow dragging to a valid one.
+            // The simulation checks the final touch point before charging.
+            const unavailable = state.cooldown > 0 || !state.affordable;
             const name = combatSkillName(skill.id, skill.title);
             const cast = () => {
               if (unavailable) return;

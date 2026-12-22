@@ -52,6 +52,7 @@ export interface EntitySnapshot {
   /** Remaining cooldown ticks per skill id (authoritative, UI renders seconds). */
   readonly cooldowns?: Readonly<Record<string, number>>;
   readonly aim?: Readonly<AimTarget>;
+  readonly groundAim?: { readonly point: Vec2; readonly reason?: 'out-of-range' | 'blocked' };
   readonly healCharges?: number;
   readonly boss?: Readonly<BossSnapshot>;
   readonly summonOwnerId?: EntityId;

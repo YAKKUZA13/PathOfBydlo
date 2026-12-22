@@ -227,6 +227,7 @@ export class GameRenderer {
   private paving?: ReturnType<typeof buildLocation>['paving'];
   private pavingProbeTarget?: Vec2;
   private aimMarker: Mesh | null = null;
+  private blockedAim: Mesh | null = null;
   private cosmetic: Mesh | null = null;
   private floorY: number;
   private readonly terraces?: TerraceLevel;
@@ -1403,7 +1404,7 @@ export class GameRenderer {
     return this.lastAim;
   }
 
-  setAimMarker(point: Vec2 | null): void {
+  setAimMarker(point: Vec2 | null, blocked = false): void {
     if (!point) {
       this.aimMarker?.setEnabled(false);
       return;
@@ -1416,6 +1417,23 @@ export class GameRenderer {
       );
       this.aimMarker.material = this.material(Color3.FromHexString('#d7c7a8'), 0.8, true);
       this.aimMarker.isPickable = false;
+    }
+    if (blocked && !this.blockedAim) {
+      this.blockedAim = MeshBuilder.CreateBox(
+        'blocked-aim',
+        { width: 0.68, height: 0.055, depth: 0.08 },
+        this.scene,
+      );
+      this.blockedAim.rotation.y = Math.PI / 4;
+      this.blockedAim.parent = this.aimMarker;
+      this.blockedAim.isPickable = false;
+      this.blockedAim.material = this.material(Color3.FromHexString('#ff533f'), 1, true);
+    }
+    if (this.blockedAim) {
+      this.blockedAim.setEnabled(blocked);
+      if (blocked) this.aimMarker.material = this.blockedAim.material;
+      else if (this.aimMarker.material === this.blockedAim.material)
+        this.aimMarker.material = this.material(Color3.FromHexString('#d7c7a8'), 0.8, true);
     }
     this.aimMarker.setEnabled(true);
     this.aimMarker.position.set(point.x, this.ground(point.x, point.z) + 0.03, point.z);
@@ -1881,6 +1899,7 @@ export class GameRenderer {
     this.cosmetic = null;
     this.aimMarker?.dispose();
     this.aimMarker = null;
+    this.blockedAim = null;
     for (const material of this.materialCache.values()) material.dispose();
     this.materialCache.clear();
     this.shaderDefineReuse?.clear();

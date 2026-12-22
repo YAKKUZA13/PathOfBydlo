@@ -8,6 +8,7 @@
   type FrameSnapshot,
   type StatusInstance,
 } from '@arpg/game-domain';
+import { groundCastFailure, resolveAimPoint } from './combat';
 import type { EntityState, SimWorld } from './state';
 
 function statusStacks(statuses: readonly StatusInstance[]): Record<string, number> {
@@ -19,7 +20,12 @@ function statusStacks(statuses: readonly StatusInstance[]): Record<string, numbe
   return out;
 }
 
-function entitySnapshot(entity: EntityState, tick: number): EntitySnapshot {
+function entitySnapshot(world: SimWorld, entity: EntityState, tick: number): EntitySnapshot {
+  const point =
+    entity.kind === 'player' &&
+    world.setup.build.skills.some((skill) => skill.targeting === 'worldPoint')
+      ? resolveAimPoint(world, entity)
+      : undefined;
   const cooldowns: Record<string, number> = {};
   for (const [skillId, readyAt] of entity.cooldowns) {
     if (readyAt > tick) cooldowns[skillId] = readyAt - tick;
@@ -67,6 +73,7 @@ function entitySnapshot(entity: EntityState, tick: number): EntitySnapshot {
     statusIds: [...new Set(entity.statuses.map((s) => s.statusId))],
     statusStacks: statusStacks(entity.statuses),
     cooldowns,
+    ...(point && { groundAim: { point, reason: groundCastFailure(world, entity, point) } }),
     aim:
       entity.kind === 'player'
         ? {
@@ -138,7 +145,7 @@ export function createSnapshot(world: SimWorld, lastTick: number): FrameSnapshot
       return true;
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .map((entity) => entitySnapshot(entity, lastTick));
+    .map((entity) => entitySnapshot(world, entity, lastTick));
   const boss = world.bossEntityId ? world.entities.get(world.bossEntityId) : undefined;
   return {
     tick: lastTick,

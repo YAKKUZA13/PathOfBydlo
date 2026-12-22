@@ -60,14 +60,25 @@ export function skillReadiness(skill: SkillDefinitionV1, player: EntitySnapshot)
   const affordable = player.mana >= mana && player.secondary >= secondary;
   const countdown =
     cooldown > 0 ? `${(Math.ceil((cooldown / SIM_HZ) * 10) / 10).toLocaleString('ru-RU')} с` : '';
+  const failure = skill.targeting === 'worldPoint' ? player.groundAim?.reason : undefined;
   const reason = countdown
     ? `Перезарядка · ${countdown}`
     : player.mana < mana
       ? 'Мало маны'
       : player.secondary < secondary
         ? 'Мало классового ресурса'
-        : '';
-  return { cooldown, countdown, affordable, reason, available: !countdown && affordable };
+        : failure === 'out-of-range'
+          ? 'Слишком далеко'
+          : failure
+            ? 'Точка закрыта'
+            : '';
+  return {
+    cooldown,
+    countdown,
+    affordable,
+    reason,
+    available: !countdown && affordable && !failure,
+  };
 }
 
 export function keycap(code: string): string {

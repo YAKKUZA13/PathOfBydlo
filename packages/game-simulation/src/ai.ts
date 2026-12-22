@@ -6,7 +6,7 @@
 import { getBoss, getPlayer, isAlive, type EntityState, type SimWorld } from './state';
 import { startAction } from './actions';
 import { positionBlocked, chooseSteeringDirection } from './world';
-import { getSkillFor, validTargets } from './combat';
+import { getSkillFor, groundCastFailure, validTargets } from './combat';
 
 const DECISION_JITTER = 3;
 
@@ -193,6 +193,10 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     if (world.tick < readyAt) continue;
     if (distance < ability.entry.minRange - 0.5 || distance > ability.entry.maxRange + 1) continue;
     if (ability.abilityId === boss.lastAbilityId) continue;
+    if (
+      world.catalog.skills[ability.skillId]?.targeting === 'worldPoint' &&
+      groundCastFailure(world, entity, player)
+    ) continue;
     const weight = weightTable[ability.abilityId] ?? 0.1;
     candidates.push({
       abilityId: ability.abilityId,
