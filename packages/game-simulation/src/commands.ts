@@ -56,10 +56,11 @@ function applyCommand(
   world: SimWorld,
   command: CombatCommand,
   actionBudget: { left: number },
-): void {
+  diagnostic?: { reason?: string },
+): string | undefined {
   const player = getPlayer(world);
-  if (!isAlive(player)) return;
-  if (command.actorId !== player.id) return;
+  if (!isAlive(player)) return 'dead';
+  if (command.actorId !== player.id) return 'actor';
 
   switch (command.kind) {
     case 'move': {
@@ -72,35 +73,36 @@ function applyCommand(
       break;
     }
     case 'action-start': {
-      if (actionBudget.left <= 0) return;
-      if (typeof command.actionId !== 'string' || !ACTION_ID_PATTERN.test(command.actionId)) return;
+      if (actionBudget.left <= 0) return 'action-budget';
+      if (typeof command.actionId !== 'string' || !ACTION_ID_PATTERN.test(command.actionId))
+        return 'invalid-id';
       actionBudget.left -= 1;
-      startAction(world, player, command.actionId);
-      break;
+      return startAction(world, player, command.actionId, diagnostic)
+        ? undefined
+        : (diagnostic?.reason ?? 'action-denied');
     }
     case 'action-release': {
       // Reserved for hold-to-channel skills; S1 has no channeled skills.
       break;
     }
     case 'dodge': {
-      tryStartDodge(world, player, sanitizeDirection(command.dir));
-      break;
+      return tryStartDodge(world, player, sanitizeDirection(command.dir))
+        ? undefined
+        : 'dodge-denied';
     }
     case 'sprint': {
-      setSprint(world, player, Boolean(command.enabled));
-      break;
+      return setSprint(world, player, Boolean(command.enabled)) ? undefined : 'sprint-denied';
     }
     case 'guard': {
-      setGuard(world, player, Boolean(command.enabled));
-      break;
+      return setGuard(world, player, Boolean(command.enabled)) ? undefined : 'guard-denied';
     }
     case 'parry': {
-      tryStartParry(world, player);
-      break;
+      return tryStartParry(world, player) ? undefined : 'parry-denied';
     }
     case 'use-heal': {
-      tryUseHeal(world, player);
-      break;
+      return tryUseHeal(world, player, diagnostic)
+        ? undefined
+        : (diagnostic?.reason ?? 'heal-denied');
     }
     default:
       break;
@@ -111,7 +113,11 @@ function applyCommand(
  * Applies all commands due for this tick in (tick, arrival sequence) order.
  * Late commands are applied at the current tick; future commands stay queued.
  */
-export function processCommands(world: SimWorld, tick: number): void {
+export function processCommands(
+  world: SimWorld,
+  tick: number,
+  observe?: (command: CombatCommand, tick: number, reason?: string, instanceId?: string) => void,
+): void {
   const due: typeof world.commands = [];
   const future: typeof world.commands = [];
   for (const queued of world.commands) {
@@ -126,8 +132,17 @@ export function processCommands(world: SimWorld, tick: number): void {
   const budget = { left: MAX_ACTION_STARTS_PER_TICK };
   let applied = 0;
   for (const queued of due) {
-    if (applied >= MAX_COMMANDS_PER_TICK) break;
-    applyCommand(world, queued.command, budget);
+    const command = queued.command;
+    if (applied >= MAX_COMMANDS_PER_TICK) {
+      if (!observe) break;
+      observe(command, tick, 'command-budget');
+      continue;
+    }
+    const reason = applyCommand(world, command, budget, observe ? {} : undefined);
+    if (observe) {
+      const started = !reason && (command.kind === 'action-start' || command.kind === 'use-heal');
+      observe(command, tick, reason, started ? getPlayer(world).action?.instanceId : undefined);
+    }
     applied += 1;
   }
   world.resolvedCommandsThroughTick = tick;

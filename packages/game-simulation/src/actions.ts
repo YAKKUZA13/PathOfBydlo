@@ -155,14 +155,24 @@ function resolveSkillForCommand(
   return info?.skill ?? null;
 }
 
-export function startAction(world: SimWorld, entity: EntityState, actionId: string): boolean {
-  if (!isAlive(entity)) return false;
-  if (entity.dodge) return false;
+function rejected(diagnostic: { reason?: string } | undefined, reason: string): false {
+  if (diagnostic) diagnostic.reason = reason;
+  return false;
+}
+
+export function startAction(
+  world: SimWorld,
+  entity: EntityState,
+  actionId: string,
+  diagnostic?: { reason?: string },
+): boolean {
+  if (!isAlive(entity)) return rejected(diagnostic, 'dead');
+  if (entity.dodge) return rejected(diagnostic, 'dodging');
   const status = summarizeStatuses(world, entity);
-  if (status.actionLocked) return false;
-  if (entity.hitReactionUntil > world.tick) return false;
+  if (status.actionLocked) return rejected(diagnostic, 'status-lock');
+  if (entity.hitReactionUntil > world.tick) return rejected(diagnostic, 'hit-reaction');
   const skill = resolveSkillForCommand(world, entity, actionId);
-  if (!skill) return false;
+  if (!skill) return rejected(diagnostic, 'unknown-skill');
   if (
     entity.kind === 'player' &&
     (skill.cost.secondary ?? 0) > 0 &&
@@ -170,7 +180,7 @@ export function startAction(world: SimWorld, entity: EntityState, actionId: stri
     skill.secondaryResource !== world.setup.build.secondaryResource &&
     !world.setup.build.convertsResources
   )
-    return false;
+    return rejected(diagnostic, 'resource-type');
 
   if (skill.native === 'dodge') {
     return tryStartDodge(world, entity, { x: 0, z: 0 });
@@ -178,22 +188,23 @@ export function startAction(world: SimWorld, entity: EntityState, actionId: stri
 
   if (entity.action) {
     const phase = actionPhaseOf(entity.action, world.tick);
-    if (!stageRulesFor(entity.action.skill, phase).canStartOtherAction) return false;
+    if (!stageRulesFor(entity.action.skill, phase).canStartOtherAction)
+      return rejected(diagnostic, 'action-locked');
     cancelAction(world, entity, 'replaced');
   }
 
-  if (entity.guard && skill.movement.speedMultiplier <= 0.3) return false;
-  if (world.tick < (entity.cooldowns.get(skill.id) ?? 0)) return false;
+  if (entity.guard && skill.movement.speedMultiplier <= 0.3) return rejected(diagnostic, 'guard');
+  if (world.tick < (entity.cooldowns.get(skill.id) ?? 0)) return rejected(diagnostic, 'cooldown');
 
   if (skill.id === 'witch.heal' || skill.native === 'heal') {
-    if (entity.healCharges <= 0) return false;
+    if (entity.healCharges <= 0) return rejected(diagnostic, 'no-charges');
   }
 
   const costMana = skill.cost.mana ?? 0;
   const costSecondary = skill.cost.secondary ?? 0;
   if (entity.mana < costMana || entity.secondary < costSecondary) {
     if (entity.kind === 'player') world.telemetry.manaStarvationTicks += 1;
-    return false;
+    return rejected(diagnostic, 'insufficient-resource');
   }
 
   entity.actionSeq += 1;
@@ -398,9 +409,13 @@ export function advanceActions(world: SimWorld): void {
   }
 }
 
-export function tryUseHeal(world: SimWorld, entity: EntityState): boolean {
+export function tryUseHeal(
+  world: SimWorld,
+  entity: EntityState,
+  diagnostic?: { reason?: string },
+): boolean {
   if (entity.kind !== 'player') return false;
-  return startAction(world, entity, 'witch.heal');
+  return startAction(world, entity, 'witch.heal', diagnostic);
 }
 
 export function cooldownSecondsRemaining(

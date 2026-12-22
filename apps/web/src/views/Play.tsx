@@ -1,3 +1,4 @@
+import { CombatTrace } from '../combat-trace';
 import { useEffect, useRef, useState } from 'react';
 import { compileDungeon, generateExpedition, type ExpeditionTheme } from '@arpg/game-dungeon';
 import { Simulation, type SimulationSetup } from '@arpg/game-simulation';
@@ -122,6 +123,10 @@ export function PlayView({
       latest: Readonly<FrameSnapshot> | null = null,
       buffer: CombatCommand[] = [],
       lastBanner = 0;
+    const playQuery = new URLSearchParams(location.hash.split('?')[1]);
+    const trace = import.meta.env.DEV && playQuery.get('combatTrace') === '1'
+      ? new CombatTrace(undefined, playQuery.get('traceHz') === '30' ? 30 : 60)
+      : undefined;
     let payload: PlaytestPayload | undefined;
     const prefs = readPreferences();
     const recent: CombatEvent[] = [];
@@ -169,6 +174,7 @@ export function PlayView({
       }
     };
     const update = (s: Readonly<FrameSnapshot>, events: readonly CombatEvent[]) => {
+      trace?.observe(s, events);
       latest = s;
       renderer?.pushSnapshot(s);
       renderer?.applyEvents(events);
@@ -191,6 +197,8 @@ export function PlayView({
     setTutorial(tutorialStep.current);
     reset.current = () => {
       accumulator = 0;
+      trace?.dropped(buffer, 'reset');
+      trace?.reset();
       buffer = [];
       input?.reset();
       if (sim || local) {
@@ -271,7 +279,6 @@ export function PlayView({
           return;
         }
         if (!canvas.current) throw new Error('Не удалось открыть игровой экран.');
-        const playQuery = new URLSearchParams(location.hash.split('?')[1]);
         const simMode = playQuery.get('sim');
         const sandboxWorker = mode === 'sandbox' && typeof Worker === 'function' &&
           (simMode === 'worker' || (!import.meta.env.DEV && simMode !== 'main'));
@@ -301,6 +308,7 @@ export function PlayView({
           canvas: canvas.current,
           toWorld: (x, y) => renderer?.screenToWorld(x, y) ?? null,
           bindings,
+          onPress: trace ? key => trace.press(key) : undefined,
           isBlocked: () => pause.current,
           onPause: togglePause,
           onDebug: () => {
@@ -316,7 +324,9 @@ export function PlayView({
         input = new CompositeInput([keyboard, pad, touch.current]);
         const skillIds = resolved.skills.map(skill => skill.id);
         const sampleCommands = (tick: number) => {
-          const commands = resolveSkillSlots(input!.sample(tick, 'player'), skillIds);
+          const raw = input!.sample(tick, 'player');
+          const commands = resolveSkillSlots(raw, skillIds);
+          trace?.sample(commands, raw);
           if (tutorialStep.current === 0 && commands.some(c => c.kind === 'move' && Math.hypot(c.dir.x, c.dir.z) > .2)) {
             tutorialStep.current = 1;
             setTutorial(1);
@@ -400,10 +410,12 @@ export function PlayView({
               ...c,
               tick: expected + Math.min(5, Math.max(0, c.tick - expected)),
             }));
+            const request = trace?.send(batch, commands);
             void api
               .stepRun(runId, { expectedTick: expected, steps: 6, commands })
               .then((r) => {
                 if (cancelled) return;
+                if (request !== undefined) trace?.response(request, r.events);
                 serverTick = r.serverTick;
                 update(r.snapshot, r.events);
                 if (r.finished) {
@@ -416,10 +428,12 @@ export function PlayView({
               })
               .catch(async (e) => {
                 if (cancelled) return;
+                if (request !== undefined) trace?.response(request, [], true);
                 if (e instanceof ApiError && (e.code === 'TICK_MISMATCH' || e.code === 'NETWORK')) {
                   try {
                     const state = await api.runStatus(runId!);
                     serverTick = state.serverTick;
+                    trace?.dropped(buffer, 'resync');
                     buffer = [];
                     update(state.snapshot, []);
                   } catch (reason) {
@@ -445,6 +459,7 @@ export function PlayView({
           (window as unknown as { __arpg?: unknown }).__arpg = {
             sim,
             renderer,
+            combatTrace: () => trace?.report(),
             snapshot: () => latest,
             tick: () => local?.currentTick ?? sim?.currentTick ?? serverTick,
             inputs: input,
@@ -470,7 +485,7 @@ export function PlayView({
               if (sim) {
                 for (const c of commands) sim.enqueue(c);
                 const start = performance.now(),
-                  step = sim.step({ checksum: false });
+                  step = sim.step({ checksum: false, onCommand: trace?.applied });
                 simMs = performance.now() - start;
                 update(step.snapshot, step.events);
                 if (step.snapshot.outcome) {
@@ -481,7 +496,10 @@ export function PlayView({
                 }
               } else {
                 buffer.push(...commands);
-                if (buffer.length > 144) buffer = buffer.slice(-144);
+                if (buffer.length > 144) {
+                  trace?.dropped(buffer.slice(0, -144), 'buffer-overflow');
+                  buffer = buffer.slice(-144);
+                }
               }
               accumulator -= 1 / 60;
               steps++;
@@ -523,6 +541,7 @@ export function PlayView({
                   };
           renderer.setAimMarker(marker);
           renderer.render(pause.current);
+          if (latest && !pause.current) trace?.submit(latest);
         });
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));

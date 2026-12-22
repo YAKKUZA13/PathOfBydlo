@@ -8,6 +8,7 @@ export interface KeyboardMouseOptions {
   readonly isBlocked?: () => boolean;
   readonly onPause?: () => void;
   readonly onDebug?: () => void;
+  readonly onPress?: (key: string) => void;
   readonly onAction?: (action: 'basic' | 'skill1' | 'skill2' | 'skill3' | 'dodge' | 'heal') => void;
 }
 
@@ -52,6 +53,11 @@ export class KeyboardMouseInput implements InputSource {
       if (this.isGameplayCode(event.code) || event.code === this.bindings.pause)
         event.preventDefault();
       if (event.repeat) return;
+      if (options.onPress) {
+        for (const key of ['basic','skill1','skill2','skill3','dodge','parry','guard','sprint','heal'] as const) {
+          if (event.code === this.bindings[key]) options.onPress(key === 'heal' ? 'use-heal' : key);
+        }
+      }
       this.pressed.add(event.code);
       if (event.code === this.bindings.dodge) this.pendingDodge = this.movementIntent();
       if (event.code === this.bindings.pause) options.onPause?.();
@@ -74,6 +80,7 @@ export class KeyboardMouseInput implements InputSource {
     const pointerDown = (event: PointerEvent): void => {
       if (options.isBlocked?.() || event.pointerType === 'touch') return;
       if (event.button === 0) {
+        options.onPress?.('basic');
         this.mouse.left = true;
         this.pendingBasic = true;
       }
