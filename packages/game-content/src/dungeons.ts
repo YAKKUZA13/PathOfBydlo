@@ -378,3 +378,48 @@ export const SEED_DUNGEONS: readonly DungeonDefinitionV1[] = [
   EMBER_VAULT,
   ...CAMPAIGN_DUNGEONS,
 ];
+
+// Original seed definitions remain available for pinned runs and the historical baseline.
+// Only the listed encounters change. Counts here are for the opening batch.
+const waveChanges: Record<
+  string,
+  Record<string, Pick<DungeonDefinitionV1['encounters'][number], 'count' | 'reinforcements'>>
+> = {
+  'hollow-vestibule': {
+    'wave-2': { count: 1, reinforcements: [{ mobId: 'ash-stalker', count: 2, delayTicks: 90 }] },
+  },
+  'frost-reliquary': {
+    'wave-2': { count: 2, reinforcements: [{ mobId: 'grove-guardian', count: 1, delayTicks: 0 }] },
+  },
+  'ember-vault': {
+    'wave-1': {
+      count: 2,
+      reinforcements: [{ mobId: 'crypt-channeler', count: 2, delayTicks: 45 }],
+    },
+  },
+  'rime-causeway': {
+    ambush: { count: 1, reinforcements: [{ mobId: 'rime-sentry', count: 1, delayTicks: 60 }] },
+  },
+  'cinder-foundry': {
+    'slag-swarm': { count: 2 },
+    casters: { count: 2, reinforcements: [{ mobId: 'cinder-spider', count: 1, delayTicks: 45 }] },
+  },
+  'drowned-cloister': {
+    'garden-guards': {
+      count: 1,
+      reinforcements: [{ mobId: 'crypt-channeler', count: 1, delayTicks: 90 }],
+    },
+  },
+};
+
+export const WAVE_REVISIONS: readonly DungeonDefinitionV1[] = SEED_DUNGEONS.flatMap((map) => {
+  const changes = waveChanges[map.id];
+  if (!changes) return [];
+  return [
+    {
+      ...map,
+      revision: map.revision + 1,
+      encounters: map.encounters.map((group) => ({ ...group, ...changes[group.id] })),
+    },
+  ];
+});

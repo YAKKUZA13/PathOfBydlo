@@ -10,7 +10,7 @@ import {
   type AuthorChain,
 } from '@arpg/game-domain';
 import { compileDungeon } from '@arpg/game-dungeon';
-import { CRYPT_OF_ASHES, CRYPT_OF_ASHES_COURTYARD, SEED_DUNGEONS } from '@arpg/game-content';
+import { CRYPT_OF_ASHES_COURTYARD, SEED_DUNGEONS, WAVE_REVISIONS } from '@arpg/game-content';
 
 export interface UserRecord {
   role?: 'player' | 'moderator';
@@ -252,20 +252,23 @@ export function mergeSeedDungeons(
     if (!db.dungeons[definition.id] && addPublishedRevision(db, definition, catalog, now))
       changed = true;
   }
-  const crypt = db.dungeons[CRYPT_OF_ASHES.id];
-  const current = crypt && db.revisions[revisionKey(crypt.id, crypt.currentRevision)];
-  // Some stores already republished the original under a higher combat revision.
-  // Upgrade only that official definition, and never replace a saved revision.
-  if (
-    crypt?.authorId === CRYPT_OF_ASHES.authorId &&
-    catalog.templates[CRYPT_OF_ASHES_COURTYARD.templateId]?.exploration &&
-    current &&
-    hashData({ ...current.definition, revision: CRYPT_OF_ASHES.revision }) ===
-      hashData(CRYPT_OF_ASHES)
-  ) {
-    const revision = Math.max(...crypt.revisions) + 1;
-    if (addPublishedRevision(db, { ...CRYPT_OF_ASHES_COURTYARD, revision }, catalog, now))
-      changed = true;
+  // Stores can carry the original under a higher revision after a rules update.
+  // Only append to an unchanged official map. Player drafts and forks stay pinned.
+  const upgrades = [...WAVE_REVISIONS];
+  if (catalog.templates[CRYPT_OF_ASHES_COURTYARD.templateId]?.exploration)
+    upgrades.push(CRYPT_OF_ASHES_COURTYARD);
+  for (const upgrade of upgrades) {
+    const original = SEED_DUNGEONS.find((d) => d.id === upgrade.id);
+    const dungeon = db.dungeons[upgrade.id];
+    if (!original || !dungeon || dungeon.authorId !== original.authorId) continue;
+    const current = db.revisions[revisionKey(dungeon.id, dungeon.currentRevision)];
+    if (
+      !current ||
+      hashData({ ...current.definition, revision: original.revision }) !== hashData(original)
+    )
+      continue;
+    const revision = Math.max(...dungeon.revisions) + 1;
+    if (addPublishedRevision(db, { ...upgrade, revision }, catalog, now)) changed = true;
   }
   return changed;
 }
@@ -299,7 +302,7 @@ export class JsonStore {
     // Official maps need a new pinned revision when the roster expands.
     // Preserve the original revisions and never upgrade an author's edited map.
     if (seed)
-      for (const definition of [...SEED_DUNGEONS, CRYPT_OF_ASHES_COURTYARD]) {
+      for (const definition of [...SEED_DUNGEONS, CRYPT_OF_ASHES_COURTYARD, ...WAVE_REVISIONS]) {
         const dungeon = this.db.dungeons[definition.id];
         if (!dungeon || dungeon.authorId !== definition.authorId) continue;
         const current = this.db.revisions[revisionKey(dungeon.id, dungeon.currentRevision)];
