@@ -499,6 +499,7 @@ export function resetAfterDeath(world: SimWorld): void {
   world.bossEntityId = null;
   world.bossEncounterActive = false;
   world.activeEncounterId = null;
+  delete world.lastVolleyTick;
   for (const runtime of world.encounterRuntimes.values()) {
     if (runtime.status === 'cleared') continue;
     runtime.status = 'pending';

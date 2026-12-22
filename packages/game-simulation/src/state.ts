@@ -50,6 +50,8 @@ export interface SimulationSetup {
   readonly commandTickLimit?: Tick;
   /** Offline timing comparisons only. Never read from a player command. */
   readonly skillBufferTicks?: 6 | 9 | 12;
+  /** Offline timing trials only. Never accepted from input commands. */
+  readonly volleyGapTicks?: number;
 }
 
 export interface ActiveActionState {
@@ -101,7 +103,7 @@ export type AiIntent =
   | { kind: 'dodge'; dir: Vec2 };
 
 export interface MobAiState {
-  post?: { home: Vec2; center: Vec2; radius: number; retreatSince?: Tick };
+  post?: { home: Vec2; center: Vec2; radius: number; retreatSince?: Tick; waitingSince?: Tick };
   profileId: string;
   decisionIntervalTicks: Tick;
   nextDecisionTick: Tick;
@@ -347,6 +349,7 @@ export interface SimWorld {
   eventSeq: number;
   encounterRuntimes: Map<string, EncounterRuntime>;
   activeEncounterId: string | null;
+  lastVolleyTick?: Tick;
   bossSpawned: boolean;
   bossEntityId: EntityId | null;
   bossEncounterActive: boolean;

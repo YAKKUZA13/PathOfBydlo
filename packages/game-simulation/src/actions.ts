@@ -420,6 +420,7 @@ export function advanceActions(world: SimWorld): void {
       // A same-tick dodge may cancel the tonic before its effect is applied.
       if (action.skill.native === 'heal') entity.healCharges -= 1;
       action.activated = true;
+      if (entity.ai?.post && world.setup.volleyGapTicks !== 0) world.lastVolleyTick = world.tick;
       entity.cooldowns.set(
         action.skillId,
         Math.max(world.tick, action.activeStartTick) +

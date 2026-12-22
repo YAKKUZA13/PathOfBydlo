@@ -1,10 +1,32 @@
-﻿import { hasLineOfSight, sweepObstacleContact, type Vec2 } from '@arpg/game-domain';
+﻿import {
+  computeActionTiming,
+  hasLineOfSight,
+  sweepObstacleContact,
+  type Vec2,
+} from '@arpg/game-domain';
 import { getBoss, getPlayer, isAlive, type EntityState, type SimWorld } from './state';
 import { startAction } from './actions';
 import { chooseSteeringDirection } from './world';
 import { cancelAction, getSkillFor, groundCastFailure, validTargets } from './combat';
 
 const DECISION_JITTER = 3;
+export const VOLLEY_GAP_TICKS = 45;
+
+// Pending windups reserve their actual launch tick. Cancelled actions and
+// dead actors automatically drop out; only released shots leave a timestamp.
+function volleyAvailable(world: SimWorld, entity: EntityState, skillId: string) {
+  const gap = world.setup.volleyGapTicks ?? VOLLEY_GAP_TICKS;
+  if (!gap) return true;
+  const info = getSkillFor(world, entity, skillId);
+  if (!info) return false;
+  const launch = computeActionTiming(info.skill, world.tick).activeStartTick;
+  if (world.lastVolleyTick !== undefined && launch - world.lastVolleyTick < gap) return false;
+  for (const other of world.entities.values()) {
+    if (!other.ai?.post || !isAlive(other) || !other.action || other.action.activated) continue;
+    if (Math.abs(other.action.activeStartTick - launch) < gap) return false;
+  }
+  return true;
+}
 
 function threatEscapeDirection(zones: readonly EntityState[], entity: EntityState): Vec2 | null {
   for (const threat of zones) {
@@ -36,7 +58,14 @@ export function updateAi(world: SimWorld): void {
   const activeZones = entities.filter(
     (entity) => entity.zone?.danger && entity.zone.remainingTicks > 0,
   );
-  for (const entity of entities.sort((a, b) => (a.id < b.id ? -1 : 1))) {
+  for (const entity of entities.sort((a, b) => {
+    // Resolve interrupted windups before giving a waiting shooter its turn.
+    const pending = (e: EntityState) => Number(!!e.ai?.post && !!e.action && !e.action.activated);
+    if (pending(a) !== pending(b)) return pending(b) - pending(a);
+    const order =
+      (a.ai?.post?.waitingSince ?? world.tick) - (b.ai?.post?.waitingSince ?? world.tick);
+    return order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  })) {
     if (entity.dead || entity.removed) continue;
     if (entity.kind === 'mob') updateMobAi(world, entity, activeZones);
     else if (entity.kind === 'boss') updateBossAi(world, entity);
@@ -125,6 +154,10 @@ function updateMobAi(
   const distance = Math.hypot(player.x - entity.x, player.z - entity.z);
 
   const post = ai.post;
+  const waiting = post?.waitingSince;
+  // Revalidate queued shooters each tick. If they disengage, lose sight or
+  // stop being ready they no longer own a place in the queue.
+  if (post && waiting !== undefined) delete post.waitingSince;
   const seesPlayer = post ? hasLineOfSight(entity, player, world.obstacles) : undefined;
   if (post) {
     const disengaged =
@@ -167,8 +200,11 @@ function updateMobAi(
       return;
     }
   }
-  if (world.tick < ai.nextDecisionTick) return;
-  ai.nextDecisionTick = world.tick + mob.ai.decisionIntervalTicks + world.rng.int(DECISION_JITTER);
+  const decisionDue = world.tick >= ai.nextDecisionTick;
+  if (!decisionDue && waiting === undefined) return;
+  if (decisionDue)
+    ai.nextDecisionTick =
+      world.tick + mob.ai.decisionIntervalTicks + world.rng.int(DECISION_JITTER);
 
   const escape = threatEscapeDirection(activeZones, entity);
   if (escape && mob.ai.enabledDecisions.includes('dodge')) {
@@ -237,15 +273,19 @@ function updateMobAi(
     (!close || backedOff) &&
     skillId &&
     !entity.action &&
-    world.tick >= (entity.cooldowns.get(skillId) ?? 0) &&
-    startAction(world, entity, skillId)
+    world.tick >= (entity.cooldowns.get(skillId) ?? 0)
   ) {
-    delete post.retreatSince;
-    ai.intent = { kind: 'attack', abilityId: skillId, skillId };
-    ai.lastAttackTick = world.tick;
-    entity.moveIntent = { x: 0, z: 0 };
-    entity.vx = entity.vz = 0;
-    return;
+    if (!volleyAvailable(world, entity, skillId)) {
+      post.waitingSince = waiting ?? world.tick;
+      if (!decisionDue) return;
+    } else if (startAction(world, entity, skillId)) {
+      delete post.retreatSince;
+      ai.intent = { kind: 'attack', abilityId: skillId, skillId };
+      ai.lastAttackTick = world.tick;
+      entity.moveIntent = { x: 0, z: 0 };
+      entity.vx = entity.vz = 0;
+      return;
+    }
   }
   if (close && !backedOff) return rangedStep(world, entity, away);
   return rangedStep(world, entity, { x: -away.z * ai.strafeSign, z: away.x * ai.strafeSign }, 0.6);

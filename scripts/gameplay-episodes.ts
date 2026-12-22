@@ -5,7 +5,7 @@ import { baselineCases } from './gameplay-baseline';
 
 const episodes = [
   { dungeonId: 'crypt-of-ashes', classId: 'witch', ticks: 360 },
-  { dungeonId: 'ember-vault', classId: 'knight', ticks: 200 },
+  { dungeonId: 'ember-vault', classId: 'knight', ticks: 225 },
   { dungeonId: 'rime-causeway', classId: 'ranger', ticks: 3600 },
 ] as const;
 

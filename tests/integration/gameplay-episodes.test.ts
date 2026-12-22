@@ -67,15 +67,16 @@ describe('three combat checkpoints from normal spawn', () => {
         (e) => e.kind === 'ActionStarted' && e.actionId === 'mob.crypt_channeler_bolt',
       ),
     ).toHaveLength(4);
-    const hits = a.events.filter((e) => e.kind === 'HitResolved' && e.targetId === 'player');
-    expect(hits.map((e) => e.tick)).toEqual([105, 129, 135]);
-    expect(a.lastDirectLoss!.tick).toBe(135);
-    expect(a.losses.length).toBeGreaterThan(hits.length);
+    const launches = a.events.filter((e) => e.kind === 'ActionActivated' && e.actorId !== 'player');
+    expect(launches.map((e) => e.tick)).toEqual([87, 132, 177, 222]);
+    expect(a.lastDirectLoss!.tick).toBe(139);
+    expect(b.lastDirectLoss!.tick).toBe(140);
+    expect(a.losses.length).toBeGreaterThan(2);
     expect(b.lastDirectLoss!.toHp).toBeLessThan(a.lastDirectLoss!.toHp);
     expect(b.hp).toBeGreaterThan(a.hp);
     expect(
       b.events.filter((e) => e.kind === 'HitResolved' && e.resolution.result === 'blocked'),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
   });
   it('breaks the shield and avoids the same fan by timing the roll after launch', () => {
     const [a, b] = pair('rime-causeway');
