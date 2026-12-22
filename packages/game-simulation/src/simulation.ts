@@ -117,7 +117,9 @@ export class Simulation {
     updateZones(this.world);
     flushHitAttempts(this.world);
     tickStatuses(this.world);
+    const pending = this.world.pendingSkill;
     processDeaths(this.world);
+    if (pending && !this.world.pendingSkill) options.onCommand?.(pending, tick, 'death');
     if (!this.world.outcome) {
       updateBossPhases(this.world);
       updateEncounters(this.world);

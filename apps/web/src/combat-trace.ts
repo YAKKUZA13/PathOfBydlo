@@ -1,3 +1,4 @@
+import { SKILL_BUFFER_TICKS } from '@arpg/game-domain';
 import type { CombatCommand, CombatEvent, FrameSnapshot } from '@arpg/game-domain';
 
 type Press = {
@@ -7,6 +8,7 @@ type Press = {
   command?: CombatCommand;
   status: string;
   appliedTick?: number;
+  bufferedTick?: number;
   instanceId?: string;
   request?: number;
   firstFrameMs?: number;
@@ -108,6 +110,7 @@ export class CombatTrace {
   applied = (command: CombatCommand, tick: number, reason?: string, instanceId?: string) => {
     const entry = this.commands.get(command);
     if (!entry) return;
+    if (reason === 'buffered') entry.bufferedTick = tick;
     entry.appliedTick = tick;
     entry.status = reason ?? 'accepted';
     if (instanceId) entry.instanceId = instanceId;
@@ -140,9 +143,15 @@ export class CombatTrace {
     for (const e of events) {
       if ((e.kind !== 'ActionStarted' && e.kind !== 'DodgeStarted') || e.actorId !== 'player')
         continue;
-      const matches = entries.filter(
-        ({ command: c }) =>
-          c?.tick === e.tick &&
+      const matches = this.presses.filter(
+        ({ command: c, status }) =>
+          status === 'unconfirmed' &&
+          c &&
+          (c.tick === e.tick ||
+            (c.kind === 'action-start' &&
+              c.buffered &&
+              c.tick < e.tick &&
+              e.tick - c.tick <= SKILL_BUFFER_TICKS)) &&
           (e.kind === 'DodgeStarted'
             ? c.kind === 'dodge'
             : c.kind === 'use-heal'

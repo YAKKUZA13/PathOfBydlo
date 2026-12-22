@@ -71,7 +71,11 @@ export class GamepadInput implements InputSource {
     this.lastAim = null;
     this.guard = false;
     this.sprint = false;
-    for (const key of Object.keys(this.buttons)) delete this.buttons[key];
+    this.basicHoldTick = 0;
+    // Preserve rising-edge history across pauses until the physical button is released.
+    for (const key of Object.keys(this.buttons)) {
+      if (!this.buttons[key]?.pressed) delete this.buttons[key];
+    }
   }
 
   constructor(private readonly options: GamepadOptions = {}) {
@@ -98,6 +102,7 @@ export class GamepadInput implements InputSource {
     const pad = this.pad();
     if (!pad) {
       this.pauseHeld = false;
+      for (const key of Object.keys(this.buttons)) delete this.buttons[key];
       const release = Math.hypot(this.lastMove.x, this.lastMove.z) > 0 || this.guard || this.sprint;
       this.reset();
       return release

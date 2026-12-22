@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CombatTrace } from '../../apps/web/src/combat-trace';
 import { makeSim } from '../../packages/game-simulation/test/helpers';
 import { KeyboardMouseInput } from '../../packages/game-client/src/input/keyboardMouse';
+import { resolveSkillSlots } from '../../packages/game-client/src/input';
 import type { CombatCommand, CombatEvent } from '@arpg/game-domain';
 
 const basic = { actorId: 'player', kind: 'action-start', actionId: 'basic', tick: 0 } as const;
@@ -19,7 +20,7 @@ const damage = {
 } as const;
 
 describe('combat trace', () => {
-  it('records a dropped tap, accepted action, blocked repeat and cancellation without changing the replay', () => {
+  it('records a short tap, suppressed repeats and cancellation without changing the replay', () => {
     const sim = makeSim(),
       control = makeSim(),
       trace = new CombatTrace(() => 7);
@@ -34,11 +35,12 @@ describe('combat trace', () => {
       for (const type of ['keydown', 'keyup'])
         keyboard.dispatchEvent(Object.assign(new Event(type), { code: 'Digit1', repeat: false }));
       for (let tick = 0; tick < 42; tick++) {
-        const commands: CombatCommand[] = input.sample(tick, 'player');
+        const raw = input.sample(tick, 'player');
+        const commands: CombatCommand[] = resolveSkillSlots(raw, ['witch.blood_sigil']);
         if (tick === 0) commands.push(basic, { ...basic });
         if (tick === 1)
           commands.push({ kind: 'dodge', tick, actorId: 'player', dir: { x: 1, z: 0 } });
-        trace.sample(commands);
+        trace.sample(commands, raw);
         for (const c of commands) {
           sim.enqueue(c);
           control.enqueue(c);
@@ -52,12 +54,12 @@ describe('combat trace', () => {
       }
       const report = trace.report();
       expect(report.presses.map((p) => p.status)).toEqual([
-        'not-sampled',
         'accepted',
-        'action-locked',
+        'skill-priority',
+        'skill-priority',
         'accepted',
       ]);
-      expect(report.actions[report.presses[1]!.instanceId!]).toMatchObject({
+      expect(report.actions[report.presses[0]!.instanceId!]).toMatchObject({
         firstFrameTick: 0,
         cancellation: { tick: 1, reason: 'dodge' },
       });

@@ -116,6 +116,7 @@ export function PlayView({
       inputTimer: number | undefined,
       runId: string | undefined,
       remoteDone = false,
+      clearOnSend = false,
       inFlight = false,
       serverTick = 0,
       accumulator = 0,
@@ -146,6 +147,10 @@ export function PlayView({
         recent.push(e);
         if (recent.length > 10) recent.shift();
         if (e.kind === 'AttemptConsumed') {
+          trace?.dropped(buffer, 'death');
+          trace?.reset();
+          buffer = [];
+          input?.reset();
           setBanner(`Потеряна попытка. Осталось: ${e.attemptsRemaining}`);
           lastBanner = performance.now();
         }
@@ -201,9 +206,11 @@ export function PlayView({
       trace?.reset();
       buffer = [];
       input?.reset();
+      if (!sim && !local && runId) clearOnSend = true;
       if (sim || local) {
         const tick = local?.currentTick ?? sim!.currentTick;
         const commands: CombatCommand[] = [
+          { kind: 'clear-input', tick, actorId: 'player' },
           { kind: 'move', tick, actorId: 'player', dir: { x: 0, z: 0 } },
           { kind: 'guard', tick, actorId: 'player', enabled: false },
           { kind: 'sprint', tick, actorId: 'player', enabled: false },
@@ -325,6 +332,8 @@ export function PlayView({
         const skillIds = resolved.skills.map(skill => skill.id);
         const sampleCommands = (tick: number) => {
           const raw = input!.sample(tick, 'player');
+          // A gamepad pause can fire synchronously during sample().
+          if (pause.current) return [];
           const commands = resolveSkillSlots(raw, skillIds);
           trace?.sample(commands, raw);
           if (tutorialStep.current === 0 && commands.some(c => c.kind === 'move' && Math.hypot(c.dir.x, c.dir.z) > .2)) {
@@ -404,6 +413,10 @@ export function PlayView({
           timer = window.setInterval(() => {
             if (cancelled || inFlight || remoteDone || pause.current || !runId) return;
             inFlight = true;
+            if (clearOnSend) {
+              buffer.unshift({ kind: 'clear-input', tick: serverTick, actorId: 'player' });
+              clearOnSend = false;
+            }
             const batch = buffer.splice(0, 72);
             const expected = serverTick;
             const commands = batch.map((c) => ({
@@ -433,6 +446,7 @@ export function PlayView({
                   try {
                     const state = await api.runStatus(runId!);
                     serverTick = state.serverTick;
+                    clearOnSend = true;
                     trace?.dropped(buffer, 'resync');
                     buffer = [];
                     update(state.snapshot, []);

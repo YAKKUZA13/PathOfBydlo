@@ -20,10 +20,16 @@ const command = z.discriminatedUnion('kind', [
       distance: z.number().finite().min(1).max(12).optional(),
     }),
   }),
-  z.strictObject({ ...base, kind: z.literal('action-start'), actionId: action }),
+  z.strictObject({
+    ...base,
+    kind: z.literal('action-start'),
+    actionId: action,
+    buffered: z.literal(true).optional(),
+  }),
   z.strictObject({ ...base, kind: z.literal('action-release'), actionId: action }),
   z.strictObject({ ...base, kind: z.literal('sprint'), enabled: z.boolean() }),
   z.strictObject({ ...base, kind: z.literal('guard'), enabled: z.boolean() }),
+  z.strictObject({ ...base, kind: z.literal('clear-input') }),
   z.strictObject({ ...base, kind: z.literal('parry') }),
   z.strictObject({ ...base, kind: z.literal('use-heal') }),
 ]);

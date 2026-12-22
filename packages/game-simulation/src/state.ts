@@ -48,6 +48,8 @@ export interface SimulationSetup {
   readonly rulesetVersion: string;
   /** Trusted host limit for recorded long-running sessions. */
   readonly commandTickLimit?: Tick;
+  /** Offline timing comparisons only. Never read from a player command. */
+  readonly skillBufferTicks?: 6 | 9 | 12;
 }
 
 export interface ActiveActionState {
@@ -358,6 +360,7 @@ export interface SimWorld {
   comboCooldowns: Map<string, Tick>;
   actionRecords: Map<string, ActionRecord>;
   commands: QueuedCommand[];
+  pendingSkill?: Extract<QueuedCommand['command'], {kind:'action-start'}>;
   commandSequence: number;
   resolvedCommandsThroughTick: Tick;
   pendingDeaths: Set<EntityId>;

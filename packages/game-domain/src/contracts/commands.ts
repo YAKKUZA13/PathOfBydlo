@@ -5,6 +5,8 @@ export type AimTarget =
   | { readonly kind: 'direction'; readonly value: Vec2; readonly distance?: number }
   | { readonly kind: 'worldPoint'; readonly value: Vec2 };
 
+export const SKILL_BUFFER_TICKS = 12;
+
 export type ResourceKind = 'mana' | 'secondary';
 
 /**
@@ -21,6 +23,7 @@ export type CombatCommand =
     }
   | {
       readonly kind: 'action-start';
+      readonly buffered?: true;
       readonly tick: Tick;
       readonly actorId: EntityId;
       readonly actionId: string;
@@ -44,6 +47,7 @@ export type CombatCommand =
       readonly actorId: EntityId;
       readonly enabled: boolean;
     }
+  | { readonly kind: 'clear-input'; readonly tick: Tick; readonly actorId: EntityId }
   | { readonly kind: 'parry'; readonly tick: Tick; readonly actorId: EntityId }
   | { readonly kind: 'use-heal'; readonly tick: Tick; readonly actorId: EntityId };
 
@@ -52,6 +56,7 @@ export const COMMAND_KINDS: readonly CombatCommand['kind'][] = [
   'aim',
   'action-start',
   'action-release',
+  'clear-input',
   'dodge',
   'sprint',
   'guard',

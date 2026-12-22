@@ -1,4 +1,5 @@
 import {
+  SKILL_BUFFER_TICKS,
   clampMoveIntent,
   isFiniteNumber,
   type AimTarget,
@@ -81,6 +82,8 @@ function applyCommand(
         ? undefined
         : (diagnostic?.reason ?? 'action-denied');
     }
+    case 'clear-input':
+      break;
     case 'action-release': {
       // Reserved for hold-to-channel skills; S1 has no channeled skills.
       break;
@@ -129,23 +132,68 @@ export function processCommands(
     const tickDelta = a.command.tick - b.command.tick;
     return tickDelta !== 0 ? tickDelta : a.sequence - b.sequence;
   });
+  world.resolvedCommandsThroughTick = tick;
+  if (!due.length && !world.pendingSkill) return;
   const budget = { left: MAX_ACTION_STARTS_PER_TICK };
-  let applied = 0;
-  for (const queued of due) {
-    const command = queued.command;
-    if (applied >= MAX_COMMANDS_PER_TICK) {
-      if (!observe) break;
-      observe(command, tick, 'command-budget');
-      continue;
+  const player = getPlayer(world);
+  const admitted = due.slice(0, MAX_COMMANDS_PER_TICK);
+  const dodge = admitted.some(({ command: c }) => c.actorId === player.id && c.kind === 'dodge');
+  const clear = (reason: string) => {
+    if (!world.pendingSkill) return;
+    observe?.(world.pendingSkill, tick, reason);
+    delete world.pendingSkill;
+  };
+  // Keep legacy commands and recorded bot runs immediate. Only resolved HUD slots opt in.
+  const hasTap = admitted.some(
+    ({ command: c }) => c.kind === 'action-start' && c.buffered && c.actorId === player.id,
+  );
+  const prioritize = hasTap || !!world.pendingSkill;
+  if (!isAlive(player)) clear('death');
+  else if (dodge) clear('dodge-priority');
+  for (const { command } of admitted) {
+    if (command.actorId === player.id) {
+      if (command.kind === 'clear-input') {
+        clear('reset');
+        continue;
+      }
+      if (command.kind === 'action-start' && command.buffered) {
+        if (!world.setup.build.skills.some((skill) => skill.id === command.actionId)) {
+          observe?.(command, tick, 'unknown-skill');
+        } else if (dodge) {
+          observe?.(command, tick, 'dodge-priority');
+        } else {
+          clear('replaced');
+          world.pendingSkill = command;
+        }
+        continue;
+      }
+      if (prioritize && command.kind === 'action-start' && command.actionId === 'basic') {
+        observe?.(command, tick, 'skill-priority');
+        continue;
+      }
     }
     const reason = applyCommand(world, command, budget, observe ? {} : undefined);
     if (observe) {
       const started = !reason && (command.kind === 'action-start' || command.kind === 'use-heal');
-      observe(command, tick, reason, started ? getPlayer(world).action?.instanceId : undefined);
+      observe(command, tick, reason, started ? player.action?.instanceId : undefined);
     }
-    applied += 1;
   }
-  world.resolvedCommandsThroughTick = tick;
+  if (observe)
+    for (const queued of due.slice(MAX_COMMANDS_PER_TICK))
+      observe(queued.command, tick, 'command-budget');
+  const pending = world.pendingSkill;
+  if (pending) {
+    const age = tick - pending.tick;
+    const limit = world.setup.skillBufferTicks ?? SKILL_BUFFER_TICKS;
+    const reason = applyCommand(world, pending, budget, {});
+    if (reason === 'action-locked') {
+      if (age >= limit) clear('input-expired');
+      else if (age === 0) observe?.(pending, tick, 'buffered');
+    } else {
+      delete world.pendingSkill;
+      observe?.(pending, tick, reason, reason ? undefined : player.action?.instanceId);
+    }
+  }
 }
 
 export function describePlayer(world: SimWorld): EntityState {

@@ -406,6 +406,10 @@ function handlePlayerDeath(world: SimWorld, player: EntityState): void {
   world.attemptsRemaining = Math.max(0, world.attemptsRemaining - 1);
   world.telemetry.attemptsUsed += 1;
   world.telemetry.deathReason = player.lastDamageSource ?? 'unknown';
+  delete world.pendingSkill;
+  world.commands = world.commands.filter(
+    ({ command }) => command.kind !== 'action-start' || !command.buffered,
+  );
   emit(world, {
     kind: 'PlayerDied',
     tick: world.tick,
@@ -434,6 +438,7 @@ function handlePlayerDeath(world: SimWorld, player: EntityState): void {
 }
 
 export function resetAfterDeath(world: SimWorld): void {
+  delete world.pendingSkill;
   despawnWhere(
     world,
     (e) => e.kind === 'mob' || e.kind === 'boss' || e.kind === 'summon',

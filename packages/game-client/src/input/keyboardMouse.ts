@@ -29,10 +29,13 @@ export class KeyboardMouseInput implements InputSource {
   private basicHoldTick = 0;
   private pendingBasic = false;
   private pendingHeal = false;
+  private readonly taps = new Set<'skill1' | 'skill2' | 'skill3' | 'parry'>();
   private pendingDodge: Vec2 | null = null;
   private disposed = false;
   reset(): void {
     this.pressed.clear();
+    this.taps.clear();
+    this.basicHoldTick = 0;
     this.mouse.left = false;
     this.mouse.right = false;
     this.pendingBasic = false;
@@ -56,11 +59,27 @@ export class KeyboardMouseInput implements InputSource {
         event.preventDefault();
       if (event.repeat) return;
       if (options.onPress) {
-        for (const key of ['basic','skill1','skill2','skill3','dodge','parry','guard','sprint','heal'] as const) {
+        for (const key of [
+          'basic',
+          'skill1',
+          'skill2',
+          'skill3',
+          'dodge',
+          'parry',
+          'guard',
+          'sprint',
+          'heal',
+        ] as const) {
           if (event.code === this.bindings[key]) options.onPress(key === 'heal' ? 'use-heal' : key);
         }
       }
       if (event.code === this.bindings.heal) this.pendingHeal = true;
+      for (const slot of ['skill1', 'skill2', 'skill3', 'parry'] as const) {
+        if (event.code === this.bindings[slot]) {
+          this.taps.delete(slot);
+          this.taps.add(slot);
+        }
+      }
       this.pressed.add(event.code);
       if (event.code === this.bindings.dodge) this.pendingDodge = this.movementIntent();
       if (event.code === this.bindings.pause) options.onPause?.();
@@ -175,11 +194,19 @@ export class KeyboardMouseInput implements InputSource {
       commands.push({ kind: 'guard', tick, actorId, enabled: wantsGuard });
     }
 
-    const consume = (code: string): boolean => {
-      if (!this.pressed.has(code)) return false;
-      this.pressed.delete(code);
-      return true;
-    };
+    if (this.pendingDodge) {
+      commands.push({ kind: 'dodge', tick, actorId, dir: this.pendingDodge });
+      this.pendingDodge = null;
+    }
+    for (const slot of this.taps) {
+      if (slot === 'parry') commands.push({ kind: 'parry', tick, actorId });
+      else commands.push({ kind: 'action-start', tick, actorId, actionId: slot });
+    }
+    this.taps.clear();
+    if (this.pendingHeal) {
+      this.pendingHeal = false;
+      commands.push({ kind: 'use-heal', tick, actorId });
+    }
 
     if (
       (this.pendingBasic || this.mouse.left || this.pressed.has(b.basic)) &&
@@ -189,25 +216,6 @@ export class KeyboardMouseInput implements InputSource {
       this.basicHoldTick = tick + 5;
       commands.push({ kind: 'action-start', tick, actorId, actionId: 'basic' });
     }
-    if (this.pendingBasic && tick < this.basicHoldTick) {
-      // Keep a very fast click pending until the next window opens.
-    }
-    if (consume(b.skill1))
-      commands.push({ kind: 'action-start', tick, actorId, actionId: 'skill1' });
-    if (consume(b.skill2))
-      commands.push({ kind: 'action-start', tick, actorId, actionId: 'skill2' });
-    if (consume(b.skill3))
-      commands.push({ kind: 'action-start', tick, actorId, actionId: 'skill3' });
-    if (this.pendingDodge) {
-      commands.push({ kind: 'dodge', tick, actorId, dir: this.pendingDodge });
-      this.pendingDodge = null;
-    }
-    if (consume(b.parry)) commands.push({ kind: 'parry', tick, actorId });
-    if (this.pendingHeal) {
-      this.pendingHeal = false;
-      commands.push({ kind: 'use-heal', tick, actorId });
-    }
-
     return commands;
   }
 

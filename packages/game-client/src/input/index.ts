@@ -34,6 +34,10 @@ export class CompositeInput implements InputSource {
         }
       }
     }
+    // Preserve physical tap order within a priority. The newest skill wins.
+    const priority = (c: CombatCommand) =>
+      c.kind === 'dodge' ? 0 : c.kind === 'action-start' && c.actionId === 'basic' ? 2 : 1;
+    actions.sort((a, b) => priority(a) - priority(b));
     const active = this.states.get(this.active) ?? new Map<string, CombatCommand>();
     return [
       { kind: 'move', tick, actorId, dir: { x: 0, z: 0 } } as CombatCommand,
@@ -68,18 +72,9 @@ export function resolveSkillSlots(
 ): CombatCommand[] {
   return commands.map((command) => {
     if (command.kind !== 'action-start') return command;
-    if (command.actionId === 'skill1') {
-      const id = skillIds[0];
-      return id ? { ...command, actionId: id } : { ...command, actionId: '__empty__' };
-    }
-    if (command.actionId === 'skill2') {
-      const id = skillIds[1];
-      return id ? { ...command, actionId: id } : { ...command, actionId: '__empty__' };
-    }
-    if (command.actionId === 'skill3') {
-      const id = skillIds[2];
-      return id ? { ...command, actionId: id } : { ...command, actionId: '__empty__' };
-    }
-    return command;
+    const slot = ['skill1', 'skill2', 'skill3'].indexOf(command.actionId);
+    if (slot < 0) return command;
+    const id = skillIds[slot];
+    return id ? { ...command, actionId: id, buffered: true } : { ...command, actionId: '__empty__' };
   });
 }
