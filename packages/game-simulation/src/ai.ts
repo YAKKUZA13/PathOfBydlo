@@ -343,6 +343,8 @@ function shardExitFor(
   return undefined;
 }
 
+const BEAM = 'frost-warden.beam_sweep';
+const FROST_FAN = 'frost-warden.aimed_volley';
 const FAN = 'ember-widow.aimed_volley';
 const CRUSH = 'ember-widow.crush';
 
@@ -395,6 +397,12 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
   if (world.tick < boss.nextDecisionTick) return;
   boss.nextDecisionTick = world.tick + world.dungeon.boss.ai.decisionIntervalTicks;
 
+  // The first release of each move must finish as a solo demonstration,
+  // even when a burst of player damage has skipped the first phase.
+  const frostPair =
+    entity.archetypeId === 'frost-warden' &&
+    [BEAM, FROST_FAN].every((id) => world.dungeon.boss.abilities.some((a) => a.abilityId === id));
+  const introducing = frostPair && (!boss.shown.has(BEAM) || !boss.shown.has(FROST_FAN));
   const phaseKey = boss.phase === 1 ? 'phase1' : boss.phase === 2 ? 'phase2' : 'phase3';
   const weightTable = world.dungeon.boss.ai.phaseWeights[phaseKey];
   let shardExit: Vec2 | undefined;
@@ -404,6 +412,21 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
     if (world.tick < readyAt) continue;
     if (distance < ability.entry.minRange - 0.5 || distance > ability.entry.maxRange + 1) continue;
     if (boss.sequence.includes(ability.abilityId)) continue;
+    if (
+      introducing &&
+      boss.sequence.length &&
+      (ability.abilityId === BEAM || ability.abilityId === FROST_FAN)
+    )
+      continue;
+    if (ability.abilityId === BEAM) {
+      const shape = world.catalog.skills[ability.skillId]?.hit?.hitShape;
+      if (
+        shape?.kind !== 'arcSector' ||
+        distance > shape.radius + player.radius + 1e-9 ||
+        !hasLineOfSight(entity, player, world.obstacles, { overLowCover: true })
+      )
+        continue;
+    }
     if (boss.shardSide && ability.abilityId === SHARDS) {
       if (boss.sequence.length) continue;
       shardExit = shardExitFor(world, entity, player, ability.skillId);
@@ -459,6 +482,18 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
       break;
     }
   }
+  if (frostPair) {
+    const beam = candidates.find((c) => c.abilityId === BEAM);
+    const fan = candidates.find((c) => c.abilityId === FROST_FAN);
+    if (introducing) {
+      if (beam && !boss.shown.has(BEAM)) selected = beam;
+      else if (fan && !boss.shown.has(FROST_FAN)) selected = fan;
+    } else if (boss.phase >= 2) {
+      if (beam && boss.sequence[0] === FROST_FAN) selected = beam;
+      else if (fan && boss.sequence[0] === BEAM) selected = fan;
+      else if (!boss.sequence.length && beam && fan) selected = boss.phase === 2 ? beam : fan;
+    }
+  }
   if (boss.shardSide) {
     const ring = candidates.find((c) => c.abilityId === SHARDS);
     const burst = candidates.find((c) => c.abilityId === BURST);
@@ -496,6 +531,8 @@ function updateBossAi(world: SimWorld, entity: EntityState): void {
   ).action;
   if (started && startedAction) {
     startedAction.cooldownTicksOverride = cooldown;
+    if (introducing && (selected.abilityId === BEAM || selected.abilityId === FROST_FAN))
+      boss.finishing = true;
   }
   entity.moveIntent = { x: 0, z: 0 };
 }

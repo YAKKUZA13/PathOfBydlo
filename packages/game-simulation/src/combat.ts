@@ -178,6 +178,7 @@ function withinArc(
   direction: Vec2,
   radius: number,
   angleDeg: number,
+  checkEdge = false,
 ): boolean {
   const dx = target.x - source.x;
   const dz = target.z - source.z;
@@ -186,7 +187,15 @@ function withinArc(
   if (dist <= Math.max(0.3, target.radius)) return true;
   const dot = (dx / dist) * direction.x + (dz / dist) * direction.z;
   const angle = Math.acos(clamp(dot, -1, 1));
-  return angle <= (angleDeg * Math.PI) / 360;
+  const half = (angleDeg * Math.PI) / 360;
+  if (angle <= half) return true;
+  if (!checkEdge) return false;
+  // Closest point on the finite radial edge, including the outer corner.
+  const delta = angle - half;
+  const along = dist * Math.cos(delta);
+  return (
+    Math.hypot(along - clamp(along, 0, radius), dist * Math.sin(delta)) <= target.radius + 1e-9
+  );
 }
 
 function touchesRadius(distance: number, radius: number, targetRadius: number): boolean {
@@ -248,10 +257,20 @@ export function spawnAttackForAction(
       spawnVolley(world, source, action, shape);
     } else if (shape.kind === 'arcSector') {
       const candidates = validTargets(world, source)
-        .filter((t) => withinArc(source, t, action.direction, shape.radius, shape.angleDeg))
+        .filter((t) =>
+          withinArc(
+            source,
+            t,
+            action.direction,
+            shape.radius,
+            shape.angleDeg,
+            skill.id === 'frost-warden.skill.beam_sweep',
+          ),
+        )
         .filter(
           (t) =>
-            (skill.id !== 'knight.cleave' &&
+            (skill.id !== 'frost-warden.skill.beam_sweep' &&
+              skill.id !== 'knight.cleave' &&
               skill.id !== 'ranger.spear_sweep' &&
               skill.id !== 'ranger.basic_spear') ||
             visibleFromArea(world, source, t),
@@ -766,7 +785,7 @@ export function applyStagger(world: SimWorld, bossEntity: EntityState, staggerPo
 export function interruptBoss(
   world: SimWorld,
   entity: EntityState,
-  reason: 'phaseChange' | 'stagger' | 'death' | 'encounterReset',
+  reason: 'phaseChange' | 'shieldBreak' | 'stagger' | 'death' | 'encounterReset',
 ) {
   const boss = entity.boss!;
   const recovery = entity.action?.activated ? entity.action.endTick + 1 : 0;

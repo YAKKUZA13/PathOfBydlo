@@ -93,6 +93,9 @@ function entitySnapshot(world: SimWorld, entity: EntityState, tick: number): Ent
   };
   if (entity.boss) {
     const boss: BossSnapshot = {
+      ...(entity.boss.shieldBreakTick !== undefined && {
+        shieldBreakTick: entity.boss.shieldBreakTick,
+      }),
       staggerCurrent: quantize(entity.boss.staggerCurrent),
       staggerThreshold: quantize(entity.boss.staggerThreshold),
       staggeredTicksRemaining: Math.max(0, entity.boss.staggerUntilTick - tick),

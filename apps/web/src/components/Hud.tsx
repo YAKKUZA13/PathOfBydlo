@@ -82,6 +82,8 @@ export function Hud({
   const p = snapshot.entities.find((e) => e.kind === 'player');
   if (!p) return null;
   const boss = snapshot.entities.find((e) => e.kind === 'boss' && e.hp > 0);
+  const breakTick = boss?.boss?.shieldBreakTick;
+  const breakLeft = breakTick === undefined ? 0 : Math.max(0, breakTick + SIM_HZ - snapshot.tick);
   const stagger = boss?.boss?.staggeredTicksRemaining ?? 0;
   const marks = (
     [
@@ -310,7 +312,13 @@ export function Hud({
                 CATALOG.bosses[boss.archetypeId]?.title ??
                 boss.archetypeId}
             </strong>
-            <span>Фаза {boss.boss?.phase ?? 1}</span>
+            <span>
+              {boss.action?.actionId === 'frost-warden.skill.beam_sweep' &&
+              snapshot.tick < boss.action.activeStartTick
+                ? 'Луч ×1 · '
+                : ''}
+              Фаза {boss.boss?.phase ?? 1}
+            </span>
           </header>
           <div className="hud-boss-health">
             <meter aria-label="Здоровье босса" value={boss.hp} max={boss.maxHp} />
@@ -324,7 +332,9 @@ export function Hud({
               <b>
                 {boss.energyShield > 0
                   ? `Щит ${boss.energyShield.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} / ${boss.energyShieldMax}`
-                  : 'Щит пробит'}
+                  : breakLeft > 0
+                    ? `Щит пробит · Ответ ${(Math.ceil((breakLeft * 10) / SIM_HZ) / 10).toFixed(1).replace('.', ',')} с`
+                    : 'Щит пробит'}
               </b>
             </div>
           )}

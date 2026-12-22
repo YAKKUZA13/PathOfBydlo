@@ -23,6 +23,7 @@ export interface EntityPose {
 export interface BossSnapshot {
   readonly staggerCurrent: number;
   readonly staggerThreshold: number;
+  readonly shieldBreakTick?: Tick;
   readonly staggeredTicksRemaining: Tick;
   readonly phase: 1 | 2 | 3;
   readonly phaseChangedAtTick: Tick;

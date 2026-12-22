@@ -213,6 +213,13 @@ export function applyDamageToPools(
 ): void {
   const shieldDamage = Math.min(target.energyShield, Math.max(0, toShield));
   target.energyShield = Math.max(0, target.energyShield - shieldDamage);
+  if (
+    shieldDamage > 0 &&
+    target.energyShield === 0 &&
+    target.archetypeId === 'frost-warden' &&
+    target.boss
+  )
+    target.boss.shieldBreakTick = world.tick;
   const hpDamage = Math.min(target.hp, Math.max(0, toHp));
   target.hp = Math.max(0, target.hp - hpDamage);
   target.lastDamageTick = world.tick;

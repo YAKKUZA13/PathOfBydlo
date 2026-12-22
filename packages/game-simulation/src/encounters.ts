@@ -1,4 +1,4 @@
-﻿import { clamp, hashData, type EncounterProgress } from '@arpg/game-domain';
+﻿import { SIM_HZ, clamp, hashData, type EncounterProgress } from '@arpg/game-domain';
 import {
   emit,
   getPlayer,
@@ -283,6 +283,12 @@ export function updateBossPhases(world: SimWorld): void {
   const bossState = boss.boss;
   const archetype = world.catalog.bosses[boss.archetypeId];
   if (!archetype) return;
+  // Resolve once after all contacts, including periodic damage. A simultaneous
+  // phase transition or stagger must not shorten the opening.
+  if (bossState.shieldBreakTick === world.tick) {
+    interruptBoss(world, boss, 'shieldBreak');
+    bossState.nextDecisionTick = Math.max(bossState.nextDecisionTick, world.tick + SIM_HZ);
+  }
   const hpPct = boss.maxHp > 0 ? boss.hp / boss.maxHp : 0;
   let targetPhase: 1 | 2 | 3 = 1;
   if (hpPct <= archetype.phaseThresholds[1]) targetPhase = 3;

@@ -136,6 +136,7 @@ export interface BossState {
   phaseChangedAtTick: Tick;
   staggerCurrent: number;
   staggerThreshold: number;
+  shieldBreakTick?: Tick;
   staggerUntilTick: Tick;
   staggerImmunityUntilTick: Tick;
   staggerCount: number;

@@ -1099,6 +1099,7 @@ export class GameRenderer {
       ? source.action.direction ?? source.pose.facing
       : source.pose.facing;
     const aimAngle = Math.atan2(direction.x, direction.z);
+    const beam = id === 'frost-warden.skill.beam_sweep';
     const verdict = id === 'knight.verdict';
     const whirl = id === 'knight.whirl' || (id === 'ranger.spear_sweep' && shape.angleDeg === 360);
     const cleave = id === 'knight.cleave';
@@ -1120,19 +1121,19 @@ export class GameRenderer {
         }
         continue;
       }
-      const inner = shape.radius - width * (whirl ? 1 : Math.sin(progress * Math.PI));
+      const inner = beam ? 0 : shape.radius - width * (whirl ? 1 : Math.sin(progress * Math.PI));
       path[0].push(new Vector3(x + Math.sin(a) * inner, height, z + Math.cos(a) * inner));
       path[1].push(
         new Vector3(x + Math.sin(a) * shape.radius, height + 0.025, z + Math.cos(a) * shape.radius),
       );
     }
     const mesh = MeshBuilder.CreateRibbon(
-      verdict || whirl || cleave ? 'trace-' + id : 'weapon-trace',
+      beam || verdict || whirl || cleave ? 'trace-' + id : 'weapon-trace',
       { pathArray: path, sideOrientation: Mesh.DOUBLESIDE },
       this.scene,
     );
     mesh.material = this.material(
-      skill.id.startsWith('knight.')
+      beam ? Color3.FromHexString('#a7edff') : skill.id.startsWith('knight.')
         ? Color3.FromHexString(verdict ? '#fff5ca' : whirl ? '#ff983a' : '#ffbc4c')
         : DAMAGE_COLORS[skill.hit?.damage[0]?.type ?? 'physical'],
       verdict || whirl || cleave ? 0.88 : 0.63,

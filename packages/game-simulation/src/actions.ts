@@ -185,6 +185,21 @@ export function startAction(
   if (status.actionLocked) return rejected(diagnostic, 'status-lock');
   if (entity.hitReactionUntil > world.tick) return rejected(diagnostic, 'hit-reaction');
   let skill = resolveSkillForCommand(world, entity, actionId);
+  // Preserve the published skill and its recovery endpoint. This sector
+  // locks on the first warning tick and resolves once at activation.
+  if (entity.boss && skill?.id === 'frost-warden.skill.beam_sweep') {
+    const { activeTicks, recoveryTicks, windupTicks } = skill.phases;
+    skill = {
+      ...skill,
+      movement: { ...skill.movement, allowRetarget: false },
+      phases: { windupTicks, activeTicks: 1, recoveryTicks: recoveryTicks + activeTicks - 1 },
+      telegraph: skill.telegraph && {
+        ...skill.telegraph,
+        kind: 'sector',
+        warningTicks: windupTicks,
+      },
+    };
+  }
   // Leave time to walk a full disk plus the hero radius after seeing the follow-up.
   if (
     entity.boss?.shardSide &&
