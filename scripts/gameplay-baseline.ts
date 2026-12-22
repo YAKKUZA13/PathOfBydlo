@@ -1,0 +1,118 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { parseArgs, isDeepStrictEqual } from 'node:util';
+import {
+  CONTENT_CATALOG as catalog,
+  CRYPT_OF_ASHES_COURTYARD,
+  SEED_DUNGEONS,
+} from '@arpg/game-content';
+import { defaultBuildFor, resolveBuild } from '@arpg/game-domain';
+import { compileDungeon } from '@arpg/game-dungeon';
+import { Simulation, ValidationPlayer } from '@arpg/game-simulation';
+
+const classes = ['witch', 'knight', 'druid', 'ranger'] as const;
+const seeds = [42, 1337];
+const tickLimit = 18_000;
+
+// The published Crypt uses the courtyard layout.
+const ids = [
+  'crypt-of-ashes',
+  'hollow-vestibule',
+  'frost-reliquary',
+  'ember-vault',
+  'rime-causeway',
+  'cinder-foundry',
+  'drowned-cloister',
+  'magma-spillway',
+];
+export function* baselineCases() {
+  for (const id of ids) {
+    const def =
+      id === CRYPT_OF_ASHES_COURTYARD.id
+        ? CRYPT_OF_ASHES_COURTYARD
+        : SEED_DUNGEONS.find((d) => d.id === id);
+    if (!def) throw new Error('Missing baseline map ' + id);
+    const dungeon = compileDungeon(def, catalog);
+    for (const classId of classes) {
+      const build = resolveBuild(catalog, defaultBuildFor(catalog, classId));
+      for (const seed of seeds) {
+        const runId = `validation-${classId}-${seed}`;
+        yield { runId, classId, seed, dungeon, build, dungeonId: def.id, revision: def.revision };
+      }
+    }
+  }
+}
+type Scenario = ReturnType<typeof baselineCases> extends Generator<infer T> ? T : never;
+export function runScenario(
+  { runId, classId, seed, dungeon, build, dungeonId, revision }: Scenario,
+  limit = tickLimit,
+) {
+  const inputs = createHash('sha256');
+  const sim = new Simulation({
+    runId,
+    seed,
+    catalog,
+    dungeon,
+    build,
+    rulesetVersion: catalog.combatRulesetVersion,
+  });
+  try {
+    const bot = new ValidationPlayer(dungeon, build);
+    let snapshot = sim.getSnapshot();
+    let firstBossTick: number | null = null;
+    for (let tick = 0; tick < limit && !snapshot.outcome; tick++) {
+      const commands = bot.commands(snapshot, tick);
+      inputs.update(JSON.stringify(commands));
+      for (const command of commands) sim.enqueue(command);
+      const step = sim.step({ checksum: false });
+      snapshot = step.snapshot;
+      bot.observe(step.events);
+      for (const event of step.events) {
+        if (event.kind === 'EncounterStarted' && event.encounterId === 'boss')
+          firstBossTick ??= tick;
+      }
+    }
+    return {
+      runId,
+      classId,
+      seed,
+      dungeonId,
+      revision,
+      dungeonRevisionHash: dungeon.dungeonRevisionHash,
+      catalogHash: catalog.catalogHash,
+      rulesetHash: catalog.rulesetHash,
+      rulesetVersion: catalog.combatRulesetVersion,
+      buildHash: build.hash,
+      tickLimit: limit,
+      inputHash: inputs.digest('hex'),
+      ticks: sim.currentTick,
+      firstBossTick,
+      outcome: snapshot.outcome ?? 'timeout',
+      telemetry: sim.getTelemetry(),
+      stateHash: sim.getStateHash(),
+    };
+  } finally {
+    sim.dispose();
+  }
+}
+
+export function checkRow(actual: ReturnType<typeof runScenario>, expected: unknown) {
+  if (!isDeepStrictEqual(JSON.parse(JSON.stringify(actual)), expected))
+    throw new Error(`Baseline mismatch for ${actual.dungeonId}/${actual.classId}/${actual.seed}`);
+}
+
+if (import.meta.main) {
+  const { values } = parseArgs({ options: { check: { type: 'string' } } });
+  const reference =
+    values.check === undefined
+      ? undefined
+      : readFileSync(values.check, 'utf8').trimEnd().split(/\r?\n/);
+  const cases = [...baselineCases()];
+  if (reference && reference.length !== cases.length)
+    throw new Error(`Expected ${cases.length} baseline rows, got ${reference.length}`);
+  for (const [index, scenario] of cases.entries()) {
+    const row = runScenario(scenario);
+    if (reference) checkRow(row, JSON.parse(reference[index]!));
+    console.log(JSON.stringify(row));
+  }
+}
