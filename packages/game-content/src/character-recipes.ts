@@ -1,3 +1,6 @@
+import cinderSpider from '../../../assets/characters/cinder-spider.json';
+import groveGuardian from '../../../assets/characters/grove-guardian.json';
+import rimeSentry from '../../../assets/characters/rime-sentry.json';
 import knight from '../../../assets/characters/knight.json';
 import model0 from '../../../assets/characters/abyss-wisp.json';
 import model1 from '../../../assets/characters/ash-stalker.json';
@@ -25,5 +28,8 @@ export const CHARACTER_RECIPES: Readonly<Record<string, unknown>> = {
   'frost-warden': model9,
   ranger: model10,
   witch: model11,
+  'rime-sentry': rimeSentry,
+  'grove-guardian': groveGuardian,
+  'cinder-spider': cinderSpider,
   knight,
 };

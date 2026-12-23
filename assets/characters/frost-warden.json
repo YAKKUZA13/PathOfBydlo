@@ -4,60 +4,100 @@
   "id": "frost-warden",
   "palette": [
     {
-      "id": "ice",
+      "id": "ink",
       "color": [
-        0.67,
-        0.93,
-        1
-      ],
-      "surface": {
-        "emissive": [
-          0.25,
-          0.55,
-          0.7
-        ],
-        "emissiveStrength": 0.35
-      }
-    },
-    {
-      "id": "iceDark",
-      "color": [
-        0.29,
-        0.46,
-        0.61
+        0.08,
+        0.07,
+        0.13
       ]
     },
     {
-      "id": "stone",
+      "id": "dark",
       "color": [
-        0.46,
-        0.51,
-        0.61
+        0.06,
+        0.12,
+        0.24
+      ]
+    },
+    {
+      "id": "bronze",
+      "color": [
+        0.28,
+        0.39,
+        0.54
+      ]
+    },
+    {
+      "id": "gold",
+      "color": [
+        0.68,
+        0.83,
+        0.92
+      ]
+    },
+    {
+      "id": "bone",
+      "color": [
+        0.96,
+        0.85,
+        0.62
+      ]
+    },
+    {
+      "id": "horn",
+      "color": [
+        0.7,
+        0.54,
+        0.39
+      ]
+    },
+    {
+      "id": "plate",
+      "color": [
+        0.13,
+        0.31,
+        0.52
+      ]
+    },
+    {
+      "id": "edge",
+      "color": [
+        0.27,
+        0.6,
+        0.75
+      ]
+    },
+    {
+      "id": "light",
+      "color": [
+        0.65,
+        0.92,
+        1
+      ]
+    },
+    {
+      "id": "cloth",
+      "color": [
+        0.09,
+        0.21,
+        0.36
       ]
     },
     {
       "id": "eye",
       "color": [
-        0.85,
+        0.87,
         1,
         1
       ],
       "surface": {
         "emissive": [
-          0.5,
-          0.9,
+          0.12,
+          0.85,
           1
         ],
-        "emissiveStrength": 1
+        "emissiveStrength": 1.6
       }
-    },
-    {
-      "id": "silver",
-      "color": [
-        0.88,
-        0.93,
-        1
-      ]
     }
   ],
   "parts": [
@@ -71,17 +111,115 @@
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
             -5,
-            9,
+            11,
             -3
           ],
           "max": [
             5,
-            14,
+            17,
             3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -6,
+            14,
+            -4
           ],
-          "color": "iceDark"
+          "max": [
+            6,
+            16,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            -2,
+            13,
+            4
+          ],
+          "max": [
+            2,
+            16,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            -1,
+            14,
+            5
+          ],
+          "max": [
+            1,
+            15,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "cloth",
+          "min": [
+            -2,
+            7,
+            4
+          ],
+          "max": [
+            0,
+            13,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            -2,
+            8,
+            5
+          ],
+          "max": [
+            -1,
+            13,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "cloth",
+          "min": [
+            0,
+            7,
+            4
+          ],
+          "max": [
+            2,
+            13,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            1,
+            8,
+            5
+          ],
+          "max": [
+            2,
+            13,
+            6
+          ]
         }
       ]
     },
@@ -90,107 +228,471 @@
       "parent": "hips",
       "pivot": [
         0,
-        14,
+        16,
         0
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "ink",
           "min": [
             -5,
-            14,
-            -3
+            16,
+            -4
           ],
           "max": [
             5,
-            23,
-            3
-          ],
-          "color": "stone"
+            27,
+            4
+          ]
         },
         {
           "kind": "box",
+          "color": "plate",
+          "min": [
+            -7,
+            21,
+            -4
+          ],
+          "max": [
+            7,
+            27,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "dark",
           "min": [
             -6,
+            19,
+            4
+          ],
+          "max": [
+            6,
+            26,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "cloth",
+          "min": [
+            -6,
+            25,
+            -5
+          ],
+          "max": [
+            6,
+            28,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -3,
+            19,
+            5
+          ],
+          "max": [
+            3,
+            25,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            -2,
+            18,
+            5
+          ],
+          "max": [
+            2,
+            26,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            -2,
+            20,
+            6
+          ],
+          "max": [
+            2,
+            24,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            -1,
+            19,
+            7
+          ],
+          "max": [
+            1,
+            25,
+            8
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            -2,
+            21,
+            7
+          ],
+          "max": [
+            2,
+            23,
+            8
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -6,
+            17,
+            4
+          ],
+          "max": [
+            -3,
+            19,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -5,
+            17,
+            6
+          ],
+          "max": [
+            -2,
+            18,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -6,
+            18,
+            -3
+          ],
+          "max": [
+            -5,
+            19,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -4,
+            18,
+            -5
+          ],
+          "max": [
+            -2,
+            21,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -7,
+            20,
+            4
+          ],
+          "max": [
+            -3,
             22,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -6,
+            20,
+            6
+          ],
+          "max": [
+            -2,
+            21,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            21,
+            -3
+          ],
+          "max": [
+            -6,
+            22,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -5,
+            21,
+            -5
+          ],
+          "max": [
+            -3,
+            24,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -8,
+            23,
+            4
+          ],
+          "max": [
+            -3,
+            25,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            23,
+            6
+          ],
+          "max": [
+            -2,
+            24,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -8,
+            24,
+            -3
+          ],
+          "max": [
+            -7,
+            25,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -6,
+            24,
+            -5
+          ],
+          "max": [
+            -4,
+            27,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            3,
+            17,
+            4
+          ],
+          "max": [
+            6,
+            19,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            2,
+            17,
+            6
+          ],
+          "max": [
+            5,
+            18,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            5,
+            18,
             -3
           ],
           "max": [
             6,
-            24,
-            3
-          ],
-          "color": "silver"
-        },
-        {
-          "kind": "ellipsoid",
-          "center": [
-            0,
             19,
-            3.4
-          ],
-          "radii": [
-            1.6,
-            2,
-            1
-          ],
-          "color": "ice"
+            6
+          ]
         },
         {
           "kind": "box",
-          "min": [
-            -5,
-            15,
-            3
-          ],
-          "max": [
-            -2,
-            23,
-            5
-          ],
-          "color": "iceDark"
-        },
-        {
-          "kind": "box",
+          "color": "bronze",
           "min": [
             2,
-            15,
-            3
+            18,
+            -5
           ],
           "max": [
-            5,
-            23,
-            5
-          ],
-          "color": "iceDark"
+            4,
+            21,
+            -4
+          ]
         },
         {
           "kind": "box",
+          "color": "plate",
           "min": [
-            -5,
-            17,
-            5
+            3,
+            20,
+            4
           ],
           "max": [
-            -4,
+            7,
             22,
             6
-          ],
-          "color": "ice"
+          ]
         },
         {
           "kind": "box",
+          "color": "edge",
           "min": [
-            4,
-            16,
-            5
+            2,
+            20,
+            6
+          ],
+          "max": [
+            6,
+            21,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            6,
+            21,
+            -3
+          ],
+          "max": [
+            7,
+            22,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            3,
+            21,
+            -5
           ],
           "max": [
             5,
-            21,
+            24,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            3,
+            23,
+            4
+          ],
+          "max": [
+            8,
+            25,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            2,
+            23,
             6
           ],
-          "color": "silver"
+          "max": [
+            7,
+            24,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            7,
+            24,
+            -3
+          ],
+          "max": [
+            8,
+            25,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            4,
+            24,
+            -5
+          ],
+          "max": [
+            6,
+            27,
+            -4
+          ]
         }
       ]
     },
@@ -199,193 +701,737 @@
       "parent": "spine",
       "pivot": [
         0,
-        23,
-        0
+        27,
+        1
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
-            -3,
-            23,
+            -4,
+            27,
             -3
           ],
           "max": [
+            4,
+            33,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            -4,
+            28,
+            4
+          ],
+          "max": [
+            4,
+            32,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -4,
+            31,
+            -3
+          ],
+          "max": [
+            4,
+            34,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -3,
+            34,
+            -2
+          ],
+          "max": [
             3,
-            28,
-            3
-          ],
-          "color": "ice"
+            35,
+            5
+          ]
         },
         {
           "kind": "box",
-          "min": [
-            -2,
-            25,
-            3
-          ],
-          "max": [
-            0,
-            26,
-            3
-          ],
-          "color": "eye"
-        },
-        {
-          "kind": "box",
-          "min": [
-            1,
-            25,
-            3
-          ],
-          "max": [
-            2,
-            26,
-            3
-          ],
-          "color": "eye"
-        },
-        {
-          "kind": "box",
-          "min": [
-            0,
-            28,
-            0
-          ],
-          "max": [
-            0,
-            30,
-            0
-          ],
-          "color": "silver"
-        },
-        {
-          "kind": "box",
-          "min": [
-            -2,
-            27,
-            2
-          ],
-          "max": [
-            2,
-            30,
-            3
-          ],
-          "color": "silver"
-        },
-        {
-          "kind": "box",
+          "color": "edge",
           "min": [
             -1,
-            30,
-            2
+            27,
+            6
           ],
           "max": [
             1,
-            32,
-            3
-          ],
-          "color": "ice"
-        }
-      ]
-    },
-    {
-      "id": "upperArmL",
-      "parent": "spine",
-      "pivot": [
-        -5.6,
-        22,
-        0
-      ],
-      "shapes": [
+            35,
+            7
+          ]
+        },
         {
           "kind": "box",
+          "color": "light",
+          "min": [
+            -1,
+            31,
+            7
+          ],
+          "max": [
+            1,
+            33,
+            8
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            -4,
+            29,
+            6
+          ],
+          "max": [
+            -1,
+            30,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -1,
+            35,
+            -2
+          ],
+          "max": [
+            0,
+            40,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -5,
+            26,
+            3
+          ],
+          "max": [
+            -3,
+            32,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -3,
+            27,
+            6
+          ],
+          "max": [
+            -2,
+            29,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -4,
+            30,
+            6
+          ],
+          "max": [
+            -1,
+            31,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -5,
+            33,
+            0
+          ],
+          "max": [
+            -2,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -3,
+            33,
+            2
+          ],
+          "max": [
+            -2,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -5,
+            34,
+            0
+          ],
+          "max": [
+            -2,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -3,
+            34,
+            2
+          ],
+          "max": [
+            -2,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -6,
+            35,
+            0
+          ],
+          "max": [
+            -3,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -4,
+            35,
+            2
+          ],
+          "max": [
+            -3,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -6,
+            36,
+            0
+          ],
+          "max": [
+            -3,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -4,
+            36,
+            2
+          ],
+          "max": [
+            -3,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            37,
+            0
+          ],
+          "max": [
+            -4,
+            38,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -5,
+            37,
+            2
+          ],
+          "max": [
+            -4,
+            38,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            38,
+            0
+          ],
+          "max": [
+            -4,
+            39,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -5,
+            38,
+            2
+          ],
+          "max": [
+            -4,
+            39,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
           "min": [
             -8,
-            13,
-            -2
+            39,
+            0
           ],
           "max": [
             -5,
-            22,
-            2
-          ],
-          "color": "iceDark"
-        }
-      ]
-    },
-    {
-      "id": "forearmL",
-      "parent": "upperArmL",
-      "pivot": [
-        -7,
-        13,
-        0
-      ],
-      "shapes": [
+            40,
+            3
+          ]
+        },
         {
           "kind": "box",
+          "color": "light",
           "min": [
-            -9,
-            6,
-            -2
+            -6,
+            39,
+            2
+          ],
+          "max": [
+            -5,
+            40,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            40,
+            0
+          ],
+          "max": [
+            -5,
+            41,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -6,
+            40,
+            1
+          ],
+          "max": [
+            -5,
+            41,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            41,
+            0
           ],
           "max": [
             -6,
-            13,
-            2
-          ],
-          "color": "ice"
-        }
-      ]
-    },
-    {
-      "id": "upperArmR",
-      "parent": "spine",
-      "pivot": [
-        5.6,
-        22,
-        0
-      ],
-      "shapes": [
+            42,
+            1
+          ]
+        },
         {
           "kind": "box",
+          "color": "light",
+          "min": [
+            -7,
+            41,
+            0
+          ],
+          "max": [
+            -6,
+            42,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            1,
+            29,
+            6
+          ],
+          "max": [
+            4,
+            30,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            0,
+            35,
+            -2
+          ],
+          "max": [
+            1,
+            40,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            3,
+            26,
+            3
+          ],
+          "max": [
+            5,
+            32,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            2,
+            27,
+            6
+          ],
+          "max": [
+            3,
+            29,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            1,
+            30,
+            6
+          ],
+          "max": [
+            4,
+            31,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            2,
+            33,
+            0
+          ],
+          "max": [
+            5,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            2,
+            33,
+            2
+          ],
+          "max": [
+            3,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            2,
+            34,
+            0
+          ],
+          "max": [
+            5,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            2,
+            34,
+            2
+          ],
+          "max": [
+            3,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            3,
+            35,
+            0
+          ],
+          "max": [
+            6,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            3,
+            35,
+            2
+          ],
+          "max": [
+            4,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            3,
+            36,
+            0
+          ],
+          "max": [
+            6,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            3,
+            36,
+            2
+          ],
+          "max": [
+            4,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            4,
+            37,
+            0
+          ],
+          "max": [
+            7,
+            38,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            4,
+            37,
+            2
+          ],
+          "max": [
+            5,
+            38,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            4,
+            38,
+            0
+          ],
+          "max": [
+            7,
+            39,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            4,
+            38,
+            2
+          ],
+          "max": [
+            5,
+            39,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
           "min": [
             5,
-            13,
-            -2
+            39,
+            0
           ],
           "max": [
             8,
-            22,
-            2
-          ],
-          "color": "iceDark"
-        }
-      ]
-    },
-    {
-      "id": "forearmR",
-      "parent": "upperArmR",
-      "pivot": [
-        7,
-        13,
-        0
-      ],
-      "shapes": [
+            40,
+            3
+          ]
+        },
         {
           "kind": "box",
+          "color": "light",
           "min": [
-            6,
-            6,
-            -2
-          ],
-          "max": [
-            9,
-            13,
+            5,
+            39,
             2
           ],
-          "color": "ice"
+          "max": [
+            6,
+            40,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            5,
+            40,
+            0
+          ],
+          "max": [
+            7,
+            41,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            5,
+            40,
+            1
+          ],
+          "max": [
+            6,
+            41,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            6,
+            41,
+            0
+          ],
+          "max": [
+            7,
+            42,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            6,
+            41,
+            0
+          ],
+          "max": [
+            7,
+            42,
+            1
+          ]
         }
       ]
     },
@@ -393,24 +1439,52 @@
       "id": "thighL",
       "parent": "hips",
       "pivot": [
-        -3.2,
-        10,
+        -4,
+        13,
         0
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
-            -5,
-            3,
+            -6,
+            6,
             -2
           ],
           "max": [
             -2,
-            10,
-            2
+            14,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -7,
+            9,
+            -3
           ],
-          "color": "stone"
+          "max": [
+            -3,
+            14,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -7,
+            9,
+            -3
+          ],
+          "max": [
+            -3,
+            10,
+            4
+          ]
         }
       ]
     },
@@ -418,24 +1492,1303 @@
       "id": "shinL",
       "parent": "thighL",
       "pivot": [
-        -3.6,
-        3,
+        -4,
+        7,
         0
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "ink",
           "min": [
-            -5,
+            -7,
             0,
-            -2
+            -3
           ],
           "max": [
             -2,
             3,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -7,
+            1,
+            -3
+          ],
+          "max": [
+            -2,
+            7,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            2,
+            4
+          ],
+          "max": [
+            -2,
+            3,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -7,
+            5,
+            -3
+          ],
+          "max": [
+            -2,
+            7,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -6,
+            5,
+            5
+          ],
+          "max": [
+            -3,
+            8,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            -5,
+            3,
+            4
+          ],
+          "max": [
+            -4,
+            6,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spikeBackL",
+      "parent": "spine",
+      "pivot": [
+        -4,
+        23,
+        -6
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            23,
+            -6
+          ],
+          "max": [
+            -4,
+            24,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -5,
+            23,
+            -4
+          ],
+          "max": [
+            -4,
+            24,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -7,
+            24,
+            -6
+          ],
+          "max": [
+            -4,
+            25,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -5,
+            24,
+            -4
+          ],
+          "max": [
+            -4,
+            25,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -8,
+            25,
+            -6
+          ],
+          "max": [
+            -5,
+            26,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -6,
+            25,
+            -4
+          ],
+          "max": [
+            -5,
+            26,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -8,
+            26,
+            -6
+          ],
+          "max": [
+            -5,
+            27,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -6,
+            26,
+            -4
+          ],
+          "max": [
+            -5,
+            27,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -9,
+            27,
+            -6
+          ],
+          "max": [
+            -6,
+            28,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -7,
+            27,
+            -4
+          ],
+          "max": [
+            -6,
+            28,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -9,
+            28,
+            -6
+          ],
+          "max": [
+            -6,
+            29,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -7,
+            28,
+            -4
+          ],
+          "max": [
+            -6,
+            29,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -10,
+            29,
+            -6
+          ],
+          "max": [
+            -7,
+            30,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -8,
+            29,
+            -4
+          ],
+          "max": [
+            -7,
+            30,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -10,
+            30,
+            -6
+          ],
+          "max": [
+            -7,
+            31,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -8,
+            30,
+            -4
+          ],
+          "max": [
+            -7,
+            31,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -11,
+            31,
+            -6
+          ],
+          "max": [
+            -8,
+            32,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -9,
+            31,
+            -4
+          ],
+          "max": [
+            -8,
+            32,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -11,
+            32,
+            -6
+          ],
+          "max": [
+            -8,
+            33,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -9,
+            32,
+            -4
+          ],
+          "max": [
+            -8,
+            33,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -12,
+            33,
+            -6
+          ],
+          "max": [
+            -9,
+            34,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -10,
+            33,
+            -4
+          ],
+          "max": [
+            -9,
+            34,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -12,
+            34,
+            -6
+          ],
+          "max": [
+            -9,
+            35,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -10,
+            34,
+            -4
+          ],
+          "max": [
+            -9,
+            35,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -12,
+            35,
+            -6
+          ],
+          "max": [
+            -10,
+            36,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -11,
+            35,
+            -5
+          ],
+          "max": [
+            -10,
+            36,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -11,
+            36,
+            -6
+          ],
+          "max": [
+            -10,
+            37,
+            -5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -11,
+            36,
+            -6
+          ],
+          "max": [
+            -10,
+            37,
+            -5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upperArmL",
+      "parent": "spine",
+      "pivot": [
+        -8,
+        25,
+        0
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "color": "dark",
+          "min": [
+            -11,
+            16,
+            -2
+          ],
+          "max": [
+            -7,
+            26,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -11,
+            18,
+            -3
+          ],
+          "max": [
+            -7,
+            20,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "dark",
+          "min": [
+            -14,
+            22,
+            -4
+          ],
+          "max": [
+            -6,
+            27,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -14,
+            23,
+            -4
+          ],
+          "max": [
+            -6,
+            24,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -14,
+            25,
+            -4
+          ],
+          "max": [
+            -6,
+            29,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -13,
+            29,
+            -3
+          ],
+          "max": [
+            -7,
+            30,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            -13,
+            26,
+            5
+          ],
+          "max": [
+            -7,
+            27,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            -9,
+            25,
+            5
+          ],
+          "max": [
+            -8,
+            28,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -11,
+            27,
+            0
+          ],
+          "max": [
+            -8,
+            28,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -9,
+            27,
             2
           ],
-          "color": "iceDark"
+          "max": [
+            -8,
+            28,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -11,
+            28,
+            0
+          ],
+          "max": [
+            -8,
+            29,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -9,
+            28,
+            2
+          ],
+          "max": [
+            -8,
+            29,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -12,
+            29,
+            0
+          ],
+          "max": [
+            -9,
+            30,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -10,
+            29,
+            2
+          ],
+          "max": [
+            -9,
+            30,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -12,
+            30,
+            0
+          ],
+          "max": [
+            -9,
+            31,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -10,
+            30,
+            2
+          ],
+          "max": [
+            -9,
+            31,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -13,
+            31,
+            0
+          ],
+          "max": [
+            -10,
+            32,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -11,
+            31,
+            2
+          ],
+          "max": [
+            -10,
+            32,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -13,
+            32,
+            0
+          ],
+          "max": [
+            -10,
+            33,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -11,
+            32,
+            2
+          ],
+          "max": [
+            -10,
+            33,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -14,
+            33,
+            0
+          ],
+          "max": [
+            -11,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -12,
+            33,
+            2
+          ],
+          "max": [
+            -11,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -14,
+            34,
+            0
+          ],
+          "max": [
+            -11,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -12,
+            34,
+            2
+          ],
+          "max": [
+            -11,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -15,
+            35,
+            0
+          ],
+          "max": [
+            -12,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -13,
+            35,
+            2
+          ],
+          "max": [
+            -12,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -15,
+            36,
+            0
+          ],
+          "max": [
+            -12,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -13,
+            36,
+            2
+          ],
+          "max": [
+            -12,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -15,
+            37,
+            0
+          ],
+          "max": [
+            -13,
+            38,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -14,
+            37,
+            1
+          ],
+          "max": [
+            -13,
+            38,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -14,
+            38,
+            0
+          ],
+          "max": [
+            -13,
+            39,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -14,
+            38,
+            0
+          ],
+          "max": [
+            -13,
+            39,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -13,
+            26,
+            -3
+          ],
+          "max": [
+            -10,
+            27,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -11,
+            26,
+            -1
+          ],
+          "max": [
+            -10,
+            27,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -13,
+            27,
+            -3
+          ],
+          "max": [
+            -10,
+            28,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -11,
+            27,
+            -1
+          ],
+          "max": [
+            -10,
+            28,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -14,
+            28,
+            -3
+          ],
+          "max": [
+            -11,
+            29,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -12,
+            28,
+            -1
+          ],
+          "max": [
+            -11,
+            29,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -14,
+            29,
+            -3
+          ],
+          "max": [
+            -11,
+            30,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -12,
+            29,
+            -1
+          ],
+          "max": [
+            -11,
+            30,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -14,
+            30,
+            -3
+          ],
+          "max": [
+            -12,
+            31,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -13,
+            30,
+            -2
+          ],
+          "max": [
+            -12,
+            31,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -13,
+            31,
+            -3
+          ],
+          "max": [
+            -12,
+            32,
+            -2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            -13,
+            31,
+            -3
+          ],
+          "max": [
+            -12,
+            32,
+            -2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forearmL",
+      "parent": "upperArmL",
+      "pivot": [
+        -9,
+        17,
+        0
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "color": "dark",
+          "min": [
+            -13,
+            10,
+            -3
+          ],
+          "max": [
+            -7,
+            18,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -13,
+            11,
+            -4
+          ],
+          "max": [
+            -7,
+            16,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            -13,
+            10,
+            -4
+          ],
+          "max": [
+            -7,
+            12,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            -13,
+            15,
+            -4
+          ],
+          "max": [
+            -7,
+            16,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -12,
+            12,
+            5
+          ],
+          "max": [
+            -8,
+            15,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            -13,
+            7,
+            -2
+          ],
+          "max": [
+            -7,
+            10,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -8,
+            5,
+            3
+          ],
+          "max": [
+            -7,
+            10,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -8,
+            5,
+            5
+          ],
+          "max": [
+            -7,
+            6,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -11,
+            6,
+            3
+          ],
+          "max": [
+            -10,
+            11,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -11,
+            6,
+            5
+          ],
+          "max": [
+            -10,
+            7,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            -13,
+            5,
+            3
+          ],
+          "max": [
+            -12,
+            10,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            -13,
+            5,
+            5
+          ],
+          "max": [
+            -12,
+            6,
+            7
+          ]
         }
       ]
     },
@@ -443,24 +2796,52 @@
       "id": "thighR",
       "parent": "hips",
       "pivot": [
-        3.2,
-        10,
+        4,
+        13,
         0
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
             2,
-            3,
+            6,
             -2
           ],
           "max": [
-            5,
-            10,
-            2
+            6,
+            14,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            3,
+            9,
+            -3
           ],
-          "color": "stone"
+          "max": [
+            7,
+            14,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            3,
+            9,
+            -3
+          ],
+          "max": [
+            7,
+            10,
+            4
+          ]
         }
       ]
     },
@@ -468,180 +2849,1303 @@
       "id": "shinR",
       "parent": "thighR",
       "pivot": [
-        3.6,
-        3,
+        4,
+        7,
         0
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "ink",
           "min": [
             2,
             0,
-            -2
+            -3
+          ],
+          "max": [
+            7,
+            3,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            2,
+            1,
+            -3
+          ],
+          "max": [
+            7,
+            7,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            2,
+            2,
+            4
+          ],
+          "max": [
+            7,
+            3,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            2,
+            5,
+            -3
+          ],
+          "max": [
+            7,
+            7,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            3,
+            5,
+            5
+          ],
+          "max": [
+            6,
+            8,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            4,
+            3,
+            4
           ],
           "max": [
             5,
-            3,
-            2
-          ],
-          "color": "iceDark"
+            6,
+            5
+          ]
         }
       ]
     },
     {
-      "id": "spikeShoulderL",
+      "id": "spikeBackR",
       "parent": "spine",
       "pivot": [
-        -5,
-        22,
+        4,
+        23,
+        -6
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            4,
+            23,
+            -6
+          ],
+          "max": [
+            7,
+            24,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            4,
+            23,
+            -4
+          ],
+          "max": [
+            5,
+            24,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            4,
+            24,
+            -6
+          ],
+          "max": [
+            7,
+            25,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            4,
+            24,
+            -4
+          ],
+          "max": [
+            5,
+            25,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            5,
+            25,
+            -6
+          ],
+          "max": [
+            8,
+            26,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            5,
+            25,
+            -4
+          ],
+          "max": [
+            6,
+            26,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            5,
+            26,
+            -6
+          ],
+          "max": [
+            8,
+            27,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            5,
+            26,
+            -4
+          ],
+          "max": [
+            6,
+            27,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            6,
+            27,
+            -6
+          ],
+          "max": [
+            9,
+            28,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            6,
+            27,
+            -4
+          ],
+          "max": [
+            7,
+            28,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            6,
+            28,
+            -6
+          ],
+          "max": [
+            9,
+            29,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            6,
+            28,
+            -4
+          ],
+          "max": [
+            7,
+            29,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            7,
+            29,
+            -6
+          ],
+          "max": [
+            10,
+            30,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            7,
+            29,
+            -4
+          ],
+          "max": [
+            8,
+            30,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            7,
+            30,
+            -6
+          ],
+          "max": [
+            10,
+            31,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            7,
+            30,
+            -4
+          ],
+          "max": [
+            8,
+            31,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            8,
+            31,
+            -6
+          ],
+          "max": [
+            11,
+            32,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            8,
+            31,
+            -4
+          ],
+          "max": [
+            9,
+            32,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            8,
+            32,
+            -6
+          ],
+          "max": [
+            11,
+            33,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            8,
+            32,
+            -4
+          ],
+          "max": [
+            9,
+            33,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            9,
+            33,
+            -6
+          ],
+          "max": [
+            12,
+            34,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            9,
+            33,
+            -4
+          ],
+          "max": [
+            10,
+            34,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            9,
+            34,
+            -6
+          ],
+          "max": [
+            12,
+            35,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            9,
+            34,
+            -4
+          ],
+          "max": [
+            10,
+            35,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            10,
+            35,
+            -6
+          ],
+          "max": [
+            12,
+            36,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            10,
+            35,
+            -5
+          ],
+          "max": [
+            11,
+            36,
+            -4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            10,
+            36,
+            -6
+          ],
+          "max": [
+            11,
+            37,
+            -5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            10,
+            36,
+            -6
+          ],
+          "max": [
+            11,
+            37,
+            -5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upperArmR",
+      "parent": "spine",
+      "pivot": [
+        8,
+        25,
         0
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
-            -8,
-            23,
-            -1
-          ],
-          "max": [
-            -6,
-            29,
-            1
-          ],
-          "color": "ice"
-        },
-        {
-          "kind": "box",
-          "min": [
-            -8,
-            25,
+            7,
+            16,
             -2
           ],
           "max": [
-            -6,
-            32,
-            1
-          ],
-          "color": "iceDark"
+            11,
+            26,
+            3
+          ]
         },
         {
           "kind": "box",
+          "color": "bronze",
           "min": [
-            -8,
-            28,
-            1
+            7,
+            18,
+            -3
           ],
           "max": [
-            -7,
+            11,
+            20,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "dark",
+          "min": [
+            6,
+            22,
+            -4
+          ],
+          "max": [
+            14,
+            27,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            6,
+            23,
+            -4
+          ],
+          "max": [
+            14,
+            24,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            6,
+            25,
+            -4
+          ],
+          "max": [
+            14,
+            29,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            7,
+            29,
+            -3
+          ],
+          "max": [
+            13,
+            30,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            7,
+            26,
+            5
+          ],
+          "max": [
+            13,
+            27,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            8,
+            25,
+            5
+          ],
+          "max": [
+            9,
+            28,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            8,
+            27,
+            0
+          ],
+          "max": [
+            11,
+            28,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            8,
+            27,
+            2
+          ],
+          "max": [
+            9,
+            28,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            8,
+            28,
+            0
+          ],
+          "max": [
+            11,
+            29,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            8,
+            28,
+            2
+          ],
+          "max": [
+            9,
+            29,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            9,
+            29,
+            0
+          ],
+          "max": [
+            12,
+            30,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            9,
+            29,
+            2
+          ],
+          "max": [
+            10,
+            30,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            9,
+            30,
+            0
+          ],
+          "max": [
+            12,
+            31,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            9,
+            30,
+            2
+          ],
+          "max": [
+            10,
+            31,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            10,
+            31,
+            0
+          ],
+          "max": [
+            13,
+            32,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            10,
             31,
             2
           ],
-          "color": "silver"
+          "max": [
+            11,
+            32,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            10,
+            32,
+            0
+          ],
+          "max": [
+            13,
+            33,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            10,
+            32,
+            2
+          ],
+          "max": [
+            11,
+            33,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            11,
+            33,
+            0
+          ],
+          "max": [
+            14,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            11,
+            33,
+            2
+          ],
+          "max": [
+            12,
+            34,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            11,
+            34,
+            0
+          ],
+          "max": [
+            14,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            11,
+            34,
+            2
+          ],
+          "max": [
+            12,
+            35,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            12,
+            35,
+            0
+          ],
+          "max": [
+            15,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            12,
+            35,
+            2
+          ],
+          "max": [
+            13,
+            36,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            12,
+            36,
+            0
+          ],
+          "max": [
+            15,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            12,
+            36,
+            2
+          ],
+          "max": [
+            13,
+            37,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            13,
+            37,
+            0
+          ],
+          "max": [
+            15,
+            38,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            13,
+            37,
+            1
+          ],
+          "max": [
+            14,
+            38,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            13,
+            38,
+            0
+          ],
+          "max": [
+            14,
+            39,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            13,
+            38,
+            0
+          ],
+          "max": [
+            14,
+            39,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            10,
+            26,
+            -3
+          ],
+          "max": [
+            13,
+            27,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            10,
+            26,
+            -1
+          ],
+          "max": [
+            11,
+            27,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            10,
+            27,
+            -3
+          ],
+          "max": [
+            13,
+            28,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            10,
+            27,
+            -1
+          ],
+          "max": [
+            11,
+            28,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            11,
+            28,
+            -3
+          ],
+          "max": [
+            14,
+            29,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            11,
+            28,
+            -1
+          ],
+          "max": [
+            12,
+            29,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            11,
+            29,
+            -3
+          ],
+          "max": [
+            14,
+            30,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            11,
+            29,
+            -1
+          ],
+          "max": [
+            12,
+            30,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            12,
+            30,
+            -3
+          ],
+          "max": [
+            14,
+            31,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            12,
+            30,
+            -2
+          ],
+          "max": [
+            13,
+            31,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            12,
+            31,
+            -3
+          ],
+          "max": [
+            13,
+            32,
+            -2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "light",
+          "min": [
+            12,
+            31,
+            -3
+          ],
+          "max": [
+            13,
+            32,
+            -2
+          ]
         }
       ]
     },
     {
-      "id": "spikeShoulderR",
-      "parent": "spine",
+      "id": "forearmR",
+      "parent": "upperArmR",
       "pivot": [
-        5,
-        22,
+        9,
+        17,
         0
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
-            6,
-            23,
-            -1
+            7,
+            10,
+            -3
           ],
           "max": [
-            8,
-            29,
-            1
-          ],
-          "color": "ice"
+            13,
+            18,
+            4
+          ]
         },
         {
           "kind": "box",
+          "color": "plate",
           "min": [
-            6,
-            25,
+            7,
+            11,
+            -4
+          ],
+          "max": [
+            13,
+            16,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bronze",
+          "min": [
+            7,
+            10,
+            -4
+          ],
+          "max": [
+            13,
+            12,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "gold",
+          "min": [
+            7,
+            15,
+            -4
+          ],
+          "max": [
+            13,
+            16,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            8,
+            12,
+            5
+          ],
+          "max": [
+            12,
+            15,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            7,
+            7,
             -2
           ],
           "max": [
-            8,
-            33,
-            1
-          ],
-          "color": "iceDark"
+            13,
+            10,
+            5
+          ]
         },
         {
           "kind": "box",
+          "color": "edge",
           "min": [
             7,
-            28,
-            1
+            5,
+            3
           ],
           "max": [
             8,
-            32,
-            2
-          ],
-          "color": "ice"
-        }
-      ]
-    },
-    {
-      "id": "spikeBackA",
-      "parent": "spine",
-      "pivot": [
-        0,
-        22,
-        -3
-      ],
-      "shapes": [
+            10,
+            6
+          ]
+        },
         {
           "kind": "box",
+          "color": "plate",
           "min": [
-            -3,
-            22,
-            -6
+            7,
+            5,
+            5
           ],
           "max": [
-            -1,
-            28,
-            -3
-          ],
-          "color": "ice"
-        }
-      ]
-    },
-    {
-      "id": "spikeBackB",
-      "parent": "spine",
-      "pivot": [
-        0,
-        22,
-        -3
-      ],
-      "shapes": [
+            8,
+            6,
+            7
+          ]
+        },
         {
           "kind": "box",
+          "color": "edge",
           "min": [
-            1,
-            22,
-            -6
+            10,
+            6,
+            3
           ],
           "max": [
-            3,
-            28,
-            -3
+            11,
+            11,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            10,
+            6,
+            5
           ],
-          "color": "ice"
+          "max": [
+            11,
+            7,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "edge",
+          "min": [
+            12,
+            5,
+            3
+          ],
+          "max": [
+            13,
+            10,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "plate",
+          "min": [
+            12,
+            5,
+            5
+          ],
+          "max": [
+            13,
+            6,
+            7
+          ]
         }
       ]
     }
@@ -652,8 +4156,8 @@
       "part": "spine",
       "position": [
         0,
-        19,
-        4.4
+        22,
+        8
       ]
     }
   ],
@@ -2625,9 +6129,8 @@
   },
   "quality": {
     "criticalFeatures": [
-      "Ice crystal crown",
-      "Frozen shoulder spikes",
-      "Cold glowing eyes"
+      "Ice crown",
+      "Crystal pauldrons"
     ],
     "requiredViews": [
       "front",

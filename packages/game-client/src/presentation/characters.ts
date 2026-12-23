@@ -22,6 +22,9 @@ export interface CharacterTemplateHandle {
 export const CHARACTER_TARGET_HEIGHT: Record<string, number> = {
   witch: 1.85,
   knight: 2.37, // Normalized with the upright blade in the bind pose.
+  'rime-sentry': 3.0,
+  'grove-guardian': 3.6,
+  'cinder-spider': 1.75,
   'ash-stalker': 1.45,
   'crypt-channeler': 2.05,
   'chaos-construct': 3.6,

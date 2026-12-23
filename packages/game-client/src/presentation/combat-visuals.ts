@@ -57,6 +57,9 @@ export function combatClip(
       return 'boss-ring';
     return 'boss-channel';
   }
+  if (characterId === 'rime-sentry') return 'boss-channel';
+  if (characterId === 'grove-guardian') return 'boss-slam';
+  if (characterId === 'cinder-spider') return 'boss-sweep';
   if (characterId === 'ash-stalker') return 'claw-rake';
   if (characterId === 'crypt-channeler') return 'censer-cast';
   if (characterId === 'abyss-wisp') return 'wisp-pulse';

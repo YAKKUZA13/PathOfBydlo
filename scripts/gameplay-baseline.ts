@@ -27,7 +27,10 @@ const ids = [
   'drowned-cloister',
   'magma-spillway',
 ];
-export function* baselineCases(revisions: 'original' | 'current' = 'original') {
+export function* baselineCases(
+  revisions: 'original' | 'current' = 'original',
+  scenarioSeeds: readonly number[] = seeds,
+) {
   const published = [CRYPT_OF_ASHES_COURTYARD, ...WAVE_REVISIONS, ...TERRACE_REVISIONS];
   for (const id of ids) {
     const def =
@@ -40,7 +43,7 @@ export function* baselineCases(revisions: 'original' | 'current' = 'original') {
     const dungeon = compileDungeon(def, catalog);
     for (const classId of classes) {
       const build = resolveBuild(catalog, defaultBuildFor(catalog, classId));
-      for (const seed of seeds) {
+      for (const seed of scenarioSeeds) {
         const runId = `validation-${classId}-${seed}`;
         yield { runId, classId, seed, dungeon, build, dungeonId: def.id, revision: def.revision };
       }

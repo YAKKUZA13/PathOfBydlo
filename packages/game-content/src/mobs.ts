@@ -76,7 +76,6 @@ function variant(
   base: MobDefinitionV1,
   id: string,
   title: string,
-  characterId: string,
   visualScale: number,
   skill: string,
   stats: MobDefinitionV1['stats'],
@@ -85,7 +84,7 @@ function variant(
     ...base,
     id,
     title,
-    characterId,
+    characterId: id,
     visualScale,
     stats,
     skillIds: [skill],
@@ -97,7 +96,6 @@ MOBS['rime-sentry'] = variant(
   channeler,
   'rime-sentry',
   'Инейный дозорный',
-  'frost-warden',
   0.61,
   'mob.rime_shard',
   {
@@ -110,7 +108,6 @@ MOBS['cinder-spider'] = variant(
   stalker,
   'cinder-spider',
   'Пепельный паук',
-  'ember-widow',
   0.73,
   'mob.ember_bite',
   {
@@ -124,7 +121,6 @@ MOBS['grove-guardian'] = variant(
   stalker,
   'grove-guardian',
   'Страж рощи',
-  'chaos-construct',
   0.59,
   'mob.root_slam',
   {

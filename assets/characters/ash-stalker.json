@@ -4,44 +4,92 @@
   "id": "ash-stalker",
   "palette": [
     {
-      "id": "ash",
+      "id": "ink",
       "color": [
-        0.38,
-        0.34,
-        0.33
+        0.08,
+        0.07,
+        0.13
       ]
     },
     {
-      "id": "ashDark",
+      "id": "dark",
       "color": [
-        0.22,
-        0.2,
-        0.2
+        0.19,
+        0.15,
+        0.22
       ]
     },
     {
-      "id": "ember",
+      "id": "bronze",
       "color": [
-        1,
-        0.54,
-        0.2
-      ],
-      "surface": {
-        "emissive": [
-          0.95,
-          0.3,
-          0.1
-        ],
-        "emissiveStrength": 1
-      }
+        0.59,
+        0.31,
+        0.17
+      ]
+    },
+    {
+      "id": "gold",
+      "color": [
+        0.93,
+        0.72,
+        0.39
+      ]
     },
     {
       "id": "bone",
       "color": [
-        0.95,
-        0.88,
-        0.76
+        0.96,
+        0.85,
+        0.62
       ]
+    },
+    {
+      "id": "horn",
+      "color": [
+        0.7,
+        0.54,
+        0.39
+      ]
+    },
+    {
+      "id": "hide",
+      "color": [
+        0.29,
+        0.19,
+        0.24
+      ]
+    },
+    {
+      "id": "mane",
+      "color": [
+        0.53,
+        0.18,
+        0.19
+      ]
+    },
+    {
+      "id": "fire",
+      "color": [
+        0.89,
+        0.32,
+        0.14
+      ]
+    },
+    {
+      "id": "eye",
+      "color": [
+        1,
+        0.68,
+        0.2
+      ],
+      "surface": {
+        "emissive": [
+          1,
+          0.18,
+          0.01
+        ],
+        "emissiveStrength": 1.6
+      }
     }
   ],
   "parts": [
@@ -49,23 +97,23 @@
       "id": "hips",
       "pivot": [
         0,
-        7,
-        0
+        8,
+        -2
       ],
       "shapes": [
         {
-          "kind": "ellipsoid",
-          "center": [
-            0,
-            8.5,
-            0
+          "kind": "box",
+          "color": "dark",
+          "min": [
+            -3,
+            6,
+            -6
           ],
-          "radii": [
-            3.8,
-            2.8,
-            4.6
-          ],
-          "color": "ash"
+          "max": [
+            3,
+            12,
+            1
+          ]
         }
       ]
     },
@@ -74,107 +122,233 @@
       "parent": "hips",
       "pivot": [
         0,
-        8.5,
-        2
+        10,
+        0
       ],
       "shapes": [
         {
-          "kind": "ellipsoid",
-          "center": [
-            0,
-            10.5,
-            1.5
-          ],
-          "radii": [
-            3.4,
-            2.9,
-            3.6
-          ],
-          "color": "ash"
-        },
-        {
           "kind": "box",
-          "min": [
-            -1,
-            12,
-            1
-          ],
-          "max": [
-            1,
-            12,
-            2
-          ],
-          "color": "bone"
-        },
-        {
-          "kind": "box",
+          "color": "hide",
           "min": [
             -4,
-            10,
-            0
-          ],
-          "max": [
-            -2,
-            13,
-            3
-          ],
-          "color": "ashDark"
-        },
-        {
-          "kind": "box",
-          "min": [
-            2,
-            10,
-            0
+            8,
+            -3
           ],
           "max": [
             4,
-            13,
-            3
-          ],
-          "color": "ashDark"
+            15,
+            6
+          ]
         },
         {
           "kind": "box",
+          "color": "mane",
           "min": [
-            -2,
-            12,
-            -2
+            -3,
+            13,
+            -4
           ],
           "max": [
-            2,
-            13,
-            0
-          ],
-          "color": "ashDark"
+            3,
+            16,
+            4
+          ]
         },
         {
           "kind": "box",
+          "color": "fire",
           "min": [
             -1,
-            13,
+            15,
+            -4
+          ],
+          "max": [
+            1,
+            17,
+            -2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            -1,
+            17,
+            -5
+          ],
+          "max": [
+            1,
+            18,
+            -3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            -1,
+            15,
             -2
           ],
           "max": [
             1,
-            15,
-            -1
-          ],
-          "color": "bone"
+            18,
+            0
+          ]
         },
         {
           "kind": "box",
+          "color": "mane",
           "min": [
             -1,
-            13,
+            18,
+            -3
+          ],
+          "max": [
+            1,
+            19,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            -1,
+            15,
+            0
+          ],
+          "max": [
+            1,
+            17,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            -1,
+            17,
+            -1
+          ],
+          "max": [
+            1,
+            18,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            -1,
+            15,
+            2
+          ],
+          "max": [
+            1,
+            18,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            -1,
+            18,
             1
           ],
           "max": [
             1,
+            19,
+            3
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            -5,
+            10,
+            -3
+          ],
+          "max": [
+            -4,
+            14,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            -5,
+            11,
+            0
+          ],
+          "max": [
+            -4,
             15,
             2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            -5,
+            12,
+            3
           ],
-          "color": "bone"
+          "max": [
+            -4,
+            16,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            4,
+            10,
+            -3
+          ],
+          "max": [
+            5,
+            14,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            4,
+            11,
+            0
+          ],
+          "max": [
+            5,
+            15,
+            2
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            4,
+            12,
+            3
+          ],
+          "max": [
+            5,
+            16,
+            5
+          ]
         }
       ]
     },
@@ -183,107 +357,303 @@
       "parent": "spine",
       "pivot": [
         0,
-        11.5,
-        3.4
+        12,
+        5
       ],
       "shapes": [
         {
-          "kind": "ellipsoid",
-          "center": [
-            0,
-            11.8,
-            5.6
-          ],
-          "radii": [
-            2,
-            1.8,
-            2.6
-          ],
-          "color": "ashDark"
-        },
-        {
           "kind": "box",
+          "color": "ink",
           "min": [
-            -1,
-            11,
-            7
+            -3,
+            9,
+            5
           ],
           "max": [
-            2,
-            12,
-            8
-          ],
-          "color": "bone"
-        },
-        {
-          "kind": "box",
-          "min": [
-            -1,
-            12,
-            6
-          ],
-          "max": [
-            -1,
-            13,
-            7
-          ],
-          "color": "ember"
-        },
-        {
-          "kind": "box",
-          "min": [
-            1,
-            12,
-            6
-          ],
-          "max": [
-            1,
-            13,
-            7
-          ],
-          "color": "ember"
-        },
-        {
-          "kind": "box",
-          "min": [
-            -2,
-            12,
-            4
-          ],
-          "max": [
-            -1,
+            3,
             15,
-            6
-          ],
-          "color": "bone"
+            11
+          ]
         },
         {
           "kind": "box",
-          "min": [
-            1,
-            12,
-            4
-          ],
-          "max": [
-            2,
-            15,
-            6
-          ],
-          "color": "bone"
-        },
-        {
-          "kind": "box",
+          "color": "horn",
           "min": [
             -2,
             10,
-            7
+            10
+          ],
+          "max": [
+            2,
+            13,
+            14
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            -2,
+            11,
+            13
+          ],
+          "max": [
+            2,
+            13,
+            15
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "dark",
+          "min": [
+            -2,
+            8,
+            10
+          ],
+          "max": [
+            2,
+            9,
+            14
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            -1,
+            9,
+            10
+          ],
+          "max": [
+            1,
+            10,
+            13
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            -3,
+            14,
+            6
+          ],
+          "max": [
+            0,
+            16,
+            11
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "horn",
+          "min": [
+            -4,
+            15,
+            4
+          ],
+          "max": [
+            -2,
+            17,
+            8
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            -4,
+            17,
+            3
+          ],
+          "max": [
+            -3,
+            19,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            -4,
+            12,
+            10
+          ],
+          "max": [
+            -1,
+            14,
+            12
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            -4,
+            12,
+            11
+          ],
+          "max": [
+            -2,
+            13,
+            13
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            -4,
+            12,
+            8
+          ],
+          "max": [
+            -3,
+            13,
+            12
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            -4,
+            10,
+            9
+          ],
+          "max": [
+            -2,
+            12,
+            12
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            -2,
+            8,
+            13
+          ],
+          "max": [
+            -1,
+            11,
+            14
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            0,
+            14,
+            6
+          ],
+          "max": [
+            3,
+            16,
+            11
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "horn",
+          "min": [
+            2,
+            15,
+            4
+          ],
+          "max": [
+            4,
+            17,
+            8
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            3,
+            17,
+            3
+          ],
+          "max": [
+            4,
+            19,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            1,
+            12,
+            10
+          ],
+          "max": [
+            4,
+            14,
+            12
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            2,
+            12,
+            11
+          ],
+          "max": [
+            4,
+            13,
+            13
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "eye",
+          "min": [
+            3,
+            12,
+            8
+          ],
+          "max": [
+            4,
+            13,
+            12
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            2,
+            10,
+            9
+          ],
+          "max": [
+            4,
+            12,
+            12
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            1,
+            8,
+            13
           ],
           "max": [
             2,
             11,
-            9
-          ],
-          "color": "ashDark"
+            14
+          ]
         }
       ]
     },
@@ -291,24 +661,66 @@
       "id": "upperArmL",
       "parent": "spine",
       "pivot": [
-        -3,
-        11,
-        2
+        -5,
+        12,
+        3
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
-            -5,
-            5,
+            -7,
+            6,
             1
           ],
           "max": [
-            -3,
-            11,
-            3
+            -4,
+            13,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "hide",
+          "min": [
+            -8,
+            10,
+            0
           ],
-          "color": "ash"
+          "max": [
+            -4,
+            15,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            -8,
+            14,
+            0
+          ],
+          "max": [
+            -5,
+            16,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            -7,
+            15,
+            0
+          ],
+          "max": [
+            -6,
+            17,
+            2
+          ]
         }
       ]
     },
@@ -316,158 +728,94 @@
       "id": "forearmL",
       "parent": "upperArmL",
       "pivot": [
-        -4.6,
-        5.5,
-        2.2
+        -6,
+        7,
+        4
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "ink",
           "min": [
-            -6,
+            -9,
             2,
             2
           ],
           "max": [
-            -4,
-            6,
-            3
-          ],
-          "color": "ashDark"
+            -5,
+            8,
+            7
+          ]
         },
         {
           "kind": "box",
+          "color": "mane",
           "min": [
-            -7,
-            1,
-            2
-          ],
-          "max": [
-            -6,
-            2,
-            4
-          ],
-          "color": "bone"
-        },
-        {
-          "kind": "box",
-          "min": [
-            -7,
-            0,
-            3
-          ],
-          "max": [
-            -6,
-            2,
-            5
-          ],
-          "color": "bone"
-        },
-        {
-          "kind": "box",
-          "min": [
-            -6,
-            0,
+            -9,
+            5,
             3
           ],
           "max": [
             -5,
-            1,
-            5
-          ],
-          "color": "bone"
-        }
-      ]
-    },
-    {
-      "id": "upperArmR",
-      "parent": "spine",
-      "pivot": [
-        3,
-        11,
-        2
-      ],
-      "shapes": [
-        {
-          "kind": "box",
-          "min": [
-            3,
-            5,
-            1
-          ],
-          "max": [
-            5,
-            11,
-            3
-          ],
-          "color": "ash"
-        }
-      ]
-    },
-    {
-      "id": "forearmR",
-      "parent": "upperArmR",
-      "pivot": [
-        4.6,
-        5.5,
-        2.2
-      ],
-      "shapes": [
-        {
-          "kind": "box",
-          "min": [
-            4,
-            2,
-            2
-          ],
-          "max": [
             6,
-            6,
-            3
-          ],
-          "color": "ashDark"
+            8
+          ]
         },
         {
           "kind": "box",
+          "color": "hide",
           "min": [
-            6,
+            -10,
             1,
-            2
-          ],
-          "max": [
-            7,
-            2,
             4
           ],
-          "color": "bone"
+          "max": [
+            -5,
+            4,
+            9
+          ]
         },
         {
           "kind": "box",
+          "color": "bone",
           "min": [
-            6,
+            -6,
             0,
-            3
+            8
           ],
           "max": [
-            7,
+            -5,
             2,
-            5
-          ],
-          "color": "bone"
+            11
+          ]
         },
         {
           "kind": "box",
+          "color": "bone",
           "min": [
-            5,
+            -8,
             0,
-            3
+            8
           ],
           "max": [
-            6,
-            1,
-            5
+            -7,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            -10,
+            0,
+            8
           ],
-          "color": "bone"
+          "max": [
+            -9,
+            2,
+            11
+          ]
         }
       ]
     },
@@ -475,24 +823,38 @@
       "id": "thighL",
       "parent": "hips",
       "pivot": [
-        -2.4,
-        7.5,
-        0
+        -3,
+        9,
+        -3
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "hide",
           "min": [
-            -4,
+            -6,
             4,
-            -2
+            -6
           ],
           "max": [
             -2,
-            8,
-            1
+            10,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            -6,
+            7,
+            -6
           ],
-          "color": "ash"
+          "max": [
+            -3,
+            10,
+            -2
+          ]
         }
       ]
     },
@@ -500,38 +862,228 @@
       "id": "shinL",
       "parent": "thighL",
       "pivot": [
-        -2.8,
-        3.5,
-        0
+        -4,
+        5,
+        -5
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
-            -4,
-            0,
-            -2
+            -6,
+            1,
+            -7
           ],
           "max": [
-            -2,
-            4,
-            1
-          ],
-          "color": "ashDark"
+            -3,
+            6,
+            -3
+          ]
         },
         {
           "kind": "box",
+          "color": "ink",
           "min": [
-            -4,
+            -6,
             0,
+            -6
+          ],
+          "max": [
+            -2,
+            2,
             0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "horn",
+          "min": [
+            -3,
+            0,
+            -1
           ],
           "max": [
             -2,
             1,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "horn",
+          "min": [
+            -5,
+            0,
+            -1
+          ],
+          "max": [
+            -4,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upperArmR",
+      "parent": "spine",
+      "pivot": [
+        5,
+        12,
+        3
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "color": "dark",
+          "min": [
+            4,
+            6,
+            1
+          ],
+          "max": [
+            7,
+            13,
+            6
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "hide",
+          "min": [
+            4,
+            10,
+            0
+          ],
+          "max": [
+            8,
+            15,
+            5
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            5,
+            14,
+            0
+          ],
+          "max": [
+            8,
+            16,
+            4
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            6,
+            15,
+            0
+          ],
+          "max": [
+            7,
+            17,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forearmR",
+      "parent": "upperArmR",
+      "pivot": [
+        6,
+        7,
+        4
+      ],
+      "shapes": [
+        {
+          "kind": "box",
+          "color": "ink",
+          "min": [
+            5,
+            2,
+            2
+          ],
+          "max": [
+            9,
+            8,
+            7
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            5,
+            5,
             3
           ],
-          "color": "bone"
+          "max": [
+            9,
+            6,
+            8
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "hide",
+          "min": [
+            5,
+            1,
+            4
+          ],
+          "max": [
+            10,
+            4,
+            9
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            5,
+            0,
+            8
+          ],
+          "max": [
+            6,
+            2,
+            11
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            7,
+            0,
+            8
+          ],
+          "max": [
+            8,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "bone",
+          "min": [
+            9,
+            0,
+            8
+          ],
+          "max": [
+            10,
+            2,
+            11
+          ]
         }
       ]
     },
@@ -539,24 +1091,38 @@
       "id": "thighR",
       "parent": "hips",
       "pivot": [
-        2.4,
-        7.5,
-        0
+        3,
+        9,
+        -3
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "hide",
           "min": [
             2,
             4,
-            -2
+            -6
           ],
           "max": [
-            4,
-            8,
-            1
+            6,
+            10,
+            -1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "mane",
+          "min": [
+            3,
+            7,
+            -6
           ],
-          "color": "ash"
+          "max": [
+            6,
+            10,
+            -2
+          ]
         }
       ]
     },
@@ -564,38 +1130,66 @@
       "id": "shinR",
       "parent": "thighR",
       "pivot": [
-        2.8,
-        3.5,
-        0
+        4,
+        5,
+        -5
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
-            2,
-            0,
-            -2
+            3,
+            1,
+            -7
           ],
           "max": [
-            4,
-            4,
-            1
-          ],
-          "color": "ashDark"
+            6,
+            6,
+            -3
+          ]
         },
         {
           "kind": "box",
+          "color": "ink",
           "min": [
             2,
             0,
-            0
+            -6
           ],
           "max": [
-            4,
-            1,
-            3
+            6,
+            2,
+            0
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "horn",
+          "min": [
+            2,
+            0,
+            -1
           ],
-          "color": "bone"
+          "max": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "horn",
+          "min": [
+            4,
+            0,
+            -1
+          ],
+          "max": [
+            5,
+            1,
+            1
+          ]
         }
       ]
     },
@@ -604,51 +1198,51 @@
       "parent": "hips",
       "pivot": [
         0,
-        8,
-        -3.4
+        9,
+        -5
       ],
       "shapes": [
         {
           "kind": "box",
+          "color": "dark",
           "min": [
             -1,
-            6,
-            -6
-          ],
-          "max": [
-            1,
             8,
-            -3
-          ],
-          "color": "ash"
-        },
-        {
-          "kind": "box",
-          "min": [
-            -1,
-            6,
-            -10
+            -11
           ],
           "max": [
             1,
-            7,
-            -6
-          ],
-          "color": "ashDark"
+            11,
+            -5
+          ]
         },
         {
           "kind": "box",
+          "color": "mane",
           "min": [
             -1,
-            5,
-            -13
+            10,
+            -14
           ],
           "max": [
             1,
-            6,
+            13,
             -10
+          ]
+        },
+        {
+          "kind": "box",
+          "color": "fire",
+          "min": [
+            -1,
+            12,
+            -15
           ],
-          "color": "bone"
+          "max": [
+            1,
+            14,
+            -12
+          ]
         }
       ]
     }
@@ -659,8 +1253,8 @@
       "part": "head",
       "position": [
         0,
-        11.6,
-        8
+        10,
+        14
       ]
     }
   ],
@@ -2043,8 +2637,8 @@
   },
   "quality": {
     "criticalFeatures": [
-      "Hunched predator silhouette",
-      "Ember eyes",
+      "Skull mask",
+      "Ember mane",
       "Long claws"
     ],
     "requiredViews": [

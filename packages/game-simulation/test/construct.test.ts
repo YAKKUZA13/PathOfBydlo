@@ -7,6 +7,7 @@ import { makeSim } from './helpers';
 function courtyard(phase: number, hero: Parameters<typeof defaultBuildFor>[1] = 'witch') {
   const sim = makeSim({
     dungeon: CRYPT_OF_ASHES_COURTYARD,
+    seed: 1337,
     build: defaultBuildFor(CONTENT_CATALOG, hero),
   });
   sim.debug.spawnBossNow();

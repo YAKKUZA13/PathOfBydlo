@@ -205,7 +205,7 @@ describe('per-action projectile contacts', () => {
     }
   });
   it('does not spend the volley on immunity or reroll an unsuccessful burn', () => {
-    const { sim, target, direct } = fixture(widow, 3);
+    const { sim, target, direct } = fixture(widow, 3, 1);
     try {
       target.immuneUntilTick = 40;
       const events = collect(sim, 100);

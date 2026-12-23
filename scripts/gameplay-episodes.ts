@@ -3,19 +3,25 @@ import type { CombatCommand, CombatEvent } from '@arpg/game-domain';
 import { Simulation, ValidationPlayer } from '@arpg/game-simulation';
 import { baselineCases } from './gameplay-baseline';
 
+// The catalog (including voxel recipes) seeds combat. Pin the claw, four-bolt and fan scenarios.
 const episodes = [
-  { dungeonId: 'crypt-of-ashes', classId: 'witch', ticks: 360 },
-  { dungeonId: 'ember-vault', classId: 'knight', ticks: 225 },
-  { dungeonId: 'rime-causeway', classId: 'ranger', ticks: 3600 },
+  { dungeonId: 'crypt-of-ashes', classId: 'witch', scenarioSeed: 148, ticks: 360 },
+  { dungeonId: 'ember-vault', classId: 'knight', scenarioSeed: 41, ticks: 225 },
+  { dungeonId: 'rime-causeway', classId: 'ranger', scenarioSeed: 42, ticks: 3600 },
 ] as const;
 
 // Paired scripts share the same seed and inputs up to the defensive decision.
 // Keep combat rules, enemy spawns, progression and resources untouched.
 export function* playEpisodes() {
-  const cases = [...baselineCases()];
-  for (const { dungeonId, classId, ticks } of episodes) {
+  const cases = [
+    ...baselineCases(
+      'original',
+      episodes.map((e) => e.scenarioSeed),
+    ),
+  ];
+  for (const { dungeonId, classId, ticks, scenarioSeed } of episodes) {
     const { runId, seed, dungeon, build, revision } = cases.find(
-      (c) => c.dungeonId === dungeonId && c.classId === classId && c.seed === 42,
+      (c) => c.dungeonId === dungeonId && c.classId === classId && c.seed === scenarioSeed,
     )!;
     for (const defend of [false, true]) {
       const sim = new Simulation({
