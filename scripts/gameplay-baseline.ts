@@ -4,6 +4,8 @@ import { parseArgs, isDeepStrictEqual } from 'node:util';
 import {
   CONTENT_CATALOG as catalog,
   CRYPT_OF_ASHES_COURTYARD,
+  ECLIPSE_COURT,
+  ROYAL_TOMB,
   SEED_DUNGEONS,
   WAVE_REVISIONS,
   TERRACE_REVISIONS,
@@ -31,8 +33,14 @@ export function* baselineCases(
   revisions: 'original' | 'current' = 'original',
   scenarioSeeds: readonly number[] = seeds,
 ) {
-  const published = [CRYPT_OF_ASHES_COURTYARD, ...WAVE_REVISIONS, ...TERRACE_REVISIONS];
-  for (const id of ids) {
+  const published = [
+    CRYPT_OF_ASHES_COURTYARD,
+    ...WAVE_REVISIONS,
+    ...TERRACE_REVISIONS,
+    ECLIPSE_COURT,
+    ROYAL_TOMB,
+  ];
+  for (const id of revisions === 'current' ? [...ids, ECLIPSE_COURT.id, ROYAL_TOMB.id] : ids) {
     const def =
       revisions === 'current'
         ? published.find((d) => d.id === id)

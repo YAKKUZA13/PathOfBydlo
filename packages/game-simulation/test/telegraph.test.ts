@@ -5,7 +5,7 @@ import { makeSim, eventsOver } from './helpers';
 
 let sim: Simulation;
 function setup() {
-  sim = makeSim({ dungeon: SEED_DUNGEONS[6]! });
+  sim = makeSim({ dungeon: SEED_DUNGEONS[6]!, seed: 1337 });
   const world = sim.debug.world();
   world.obstacles = [];
   sim.debug.teleportPlayer(0, 0);

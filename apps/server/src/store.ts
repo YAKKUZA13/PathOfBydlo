@@ -264,6 +264,8 @@ export function mergeSeedDungeons(
 ): boolean {
   let changed = false;
   for (const definition of SEED_DUNGEONS) {
+    // Older pinned catalogs may predate a published template or its boss.
+    if (!catalog.templates[definition.templateId] || !catalog.bosses[definition.boss.archetypeId]) continue;
     if (!db.dungeons[definition.id] && addPublishedRevision(db, definition, catalog, now))
       changed = true;
   }

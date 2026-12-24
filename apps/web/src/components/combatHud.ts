@@ -118,6 +118,8 @@ export const enemyNames: Record<string, string> = {
   'ash-stalker': 'Пепельный охотник',
   'crypt-channeler': 'Заклинатель крипты',
   'chaos-construct': 'Конструкт Хаоса',
+  'grief-king': 'Король скорби',
+  'eclipse-lord': 'Владыка затмения',
   'bone-tyrant': 'Костяной тиран',
   'frost-warden': 'Ледяной страж',
   'ember-widow': 'Пепельная вдова',

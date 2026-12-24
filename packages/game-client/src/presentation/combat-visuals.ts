@@ -51,6 +51,9 @@ export function combatClip(
     return 'beast-cast';
   }
   if (entity.kind === 'boss') {
+    if (id === 'grief-king.skill.crush') return 'boss-slam';
+    if (id === 'grief-king.skill.nova') return 'boss-ring';
+    if (id === 'eclipse-lord.skill.beam_sweep') return 'boss-channel';
     if (shape?.kind === 'arcSector') return shape.angleDeg >= 125 ? 'boss-sweep' : 'boss-slam';
     if (skill?.visual.animationIntentId === 'attack-heavy') return 'boss-slam';
     if (shape?.kind === 'projectileSphere' && skill?.hit?.volley?.pattern === 'ring')

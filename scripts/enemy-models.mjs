@@ -1,3 +1,5 @@
+import { griefKing } from './grief-king.mjs';
+import { eclipseLord } from './eclipse-lord.mjs';
 import { heroParts } from './hero-parts.mjs';
 
 const sides = [-1, 1];
@@ -424,6 +426,10 @@ function spider(small) {
 
 export function enemyModel(id) {
   switch (id) {
+    case 'grief-king':
+      return griefKing();
+    case 'eclipse-lord':
+      return eclipseLord();
     case 'ash-stalker':
       return stalker();
     case 'crypt-channeler':

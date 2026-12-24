@@ -152,7 +152,32 @@ const MECHANICS: readonly AbilitySpec[] = [
   },
 ];
 
+const eclipseMoves: Record<string, string> = {
+  arc_slam: 'Удар когтей',
+  radial_shards: 'Осколки венца',
+  beam_sweep: 'Луч затмения',
+  void_burst: 'Разрыв Бездны',
+  miasma: 'Тёмная завеса',
+  aimed_volley: 'Залп осколков',
+  crush: 'Гравитационный удар',
+  nova: 'Вспышка затмения',
+  rupture: 'Разлом',
+};
+
+const griefMoves: Record<string, string> = {
+  arc_slam: 'Когти мёртвых',
+  radial_shards: 'Шипы короны',
+  beam_sweep: 'Взгляд короля',
+  void_burst: 'Разрыв Бездны',
+  miasma: 'Могильный туман',
+  aimed_volley: 'Погребальный огонь',
+  crush: 'Длань скорби',
+  nova: 'Плач Бездны',
+  rupture: 'Кровавая печать',
+};
+
 interface ArchetypeSpec {
+  readonly moveNames?: Readonly<Record<string, string>>;
   readonly id: string;
   readonly title: string;
   readonly characterId: string;
@@ -180,6 +205,7 @@ function makeArchetype(spec: ArchetypeSpec): BossArchetypeV1 {
           : spec.id === 'ember-widow'
             ? 'Ember'
             : 'Chaos';
+    const title = spec.moveNames?.[m.suffix] ?? `${identity} ${m.title}`;
     const factor =
       spec.id === 'bone-tyrant'
         ? 1.12
@@ -203,7 +229,7 @@ function makeArchetype(spec: ArchetypeSpec): BossArchetypeV1 {
     BOSS_ARCHETYPE_SKILLS[skillId] = {
       ...base,
       id: skillId,
-      title: `${identity} ${m.title}`,
+      title,
       phases: {
         ...base.phases,
         windupTicks: Math.max(
@@ -249,7 +275,7 @@ function makeArchetype(spec: ArchetypeSpec): BossArchetypeV1 {
     };
     return {
       abilityId: `${spec.id}.${m.suffix}`,
-      title: `${identity} ${m.title}`,
+      title,
       skillId,
       allowedDamageTypes: allowed,
       baseCooldownTicks: Math.round(m.cooldown * spec.cooldownFactor),
@@ -309,6 +335,44 @@ function makeArchetype(spec: ArchetypeSpec): BossArchetypeV1 {
 }
 
 export const BOSSES: Record<string, BossArchetypeV1> = {
+  'grief-king': makeArchetype({
+    id: 'grief-king',
+    title: 'Король скорби',
+    characterId: 'grief-king',
+    moveNames: griefMoves,
+    maxHp: 2400,
+    armor: 90,
+    energyShieldMax: 225,
+    critChance: 0.04,
+    scale: 1,
+    radius: 1.18,
+    cooldownFactor: 1.05,
+    resistances: { blood: 0.2, abyss: 0.32, chaos: 0.12, fire: -0.12 },
+    allowedOverrides: {
+      aimed_volley: ['abyss', 'fire'],
+      crush: ['blood', 'physical'],
+      nova: ['abyss', 'chaos'],
+    },
+  }),
+  'eclipse-lord': makeArchetype({
+    id: 'eclipse-lord',
+    title: 'Владыка затмения',
+    moveNames: eclipseMoves,
+    characterId: 'eclipse-lord',
+    maxHp: 2750,
+    armor: 145,
+    energyShieldMax: 180,
+    critChance: 0.04,
+    scale: 1,
+    radius: 1.45,
+    cooldownFactor: 1.08,
+    resistances: { physical: 0.18, abyss: 0.3, lightning: 0.12, cold: -0.1 },
+    allowedOverrides: {
+      arc_slam: ['physical', 'abyss'],
+      radial_shards: ['abyss', 'lightning'],
+      beam_sweep: ['lightning', 'abyss'],
+    },
+  }),
   'chaos-construct': makeArchetype({
     id: 'chaos-construct',
     title: 'Chaos Construct',

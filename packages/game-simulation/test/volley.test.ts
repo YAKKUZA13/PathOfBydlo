@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CONTENT_CATALOG, SEED_DUNGEONS } from '@arpg/game-content';
 import { defaultBuildFor, type CombatEvent } from '@arpg/game-domain';
 import { spawnMobEntity, startAction, type Simulation } from '../src';
@@ -70,9 +70,11 @@ describe('per-action projectile contacts', () => {
     });
   }
   it('does not reroll burning on the other projectiles and keeps periodic damage', () => {
-    const { sim, direct } = fixture(widow, 3, 1337);
+    const { sim, direct, world } = fixture(widow, 3);
+    const burn = vi.spyOn(world.rng, 'chance').mockReturnValueOnce(true);
     try {
       const events = collect(sim, 115);
+      expect(burn).toHaveBeenCalledTimes(1);
       expect(direct(events)).toHaveLength(1);
       expect(
         events.filter(
@@ -88,6 +90,7 @@ describe('per-action projectile contacts', () => {
         ),
       ).toHaveLength(2);
     } finally {
+      burn.mockRestore();
       sim.dispose();
     }
   });
@@ -205,10 +208,12 @@ describe('per-action projectile contacts', () => {
     }
   });
   it('does not spend the volley on immunity or reroll an unsuccessful burn', () => {
-    const { sim, target, direct } = fixture(widow, 3, 1);
+    const { sim, target, direct, world } = fixture(widow, 3);
+    const burn = vi.spyOn(world.rng, 'chance').mockReturnValueOnce(false);
     try {
       target.immuneUntilTick = 40;
       const events = collect(sim, 100);
+      expect(burn).toHaveBeenCalledTimes(1);
       expect(direct(events).map((e) => e.tick)).toEqual([40]);
       expect(
         events.filter(
@@ -216,6 +221,7 @@ describe('per-action projectile contacts', () => {
         ),
       ).toHaveLength(0);
     } finally {
+      burn.mockRestore();
       sim.dispose();
     }
   });

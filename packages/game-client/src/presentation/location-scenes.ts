@@ -25,8 +25,9 @@ export function locationStyle(dungeon: CompiledDungeon): LocationStyle | undefin
   // These themes also have authored templates in the published atlas.
   if (dungeon.themeId === 'glacier' || dungeon.themeId === 'furnace' || dungeon.themeId === 'grove')
     return dungeon.themeId;
-  if (dungeon.id === 'crypt-of-ashes' && dungeon.templateId === 'ash-courtyard-v1') return 'court';
+  if (dungeon.templateId === 'ash-courtyard-v1') return 'court';
   if (dungeon.templateId !== 'crypt-small-v1') return undefined;
+  if (dungeon.id === 'royal-tomb') return 'hollow';
   if (dungeon.id === 'hollow-vestibule' && dungeon.authorId === 'user_002') return 'hollow';
   if (dungeon.id === 'frost-reliquary' && dungeon.authorId === 'user_003') return 'reliquary';
   if (dungeon.id === 'ember-vault' && dungeon.authorId === 'user_001') return 'vault';

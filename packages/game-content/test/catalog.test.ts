@@ -23,10 +23,10 @@ describe('content catalog integrity', () => {
     expect(errors).toEqual([]);
   });
 
-  it('ships four boss archetypes with exactly nine abilities each', () => {
+  it('ships six boss archetypes with exactly nine abilities each', () => {
     const bosses = Object.values(BOSSES);
-    expect(bosses).toHaveLength(4);
-    expect(new Set(bosses.flatMap((b) => b.abilities.map((a) => a.skillId))).size).toBe(36);
+    expect(bosses).toHaveLength(6);
+    expect(new Set(bosses.flatMap((b) => b.abilities.map((a) => a.skillId))).size).toBe(54);
     for (const boss of bosses) {
       expect(boss.abilities).toHaveLength(9);
       expect(new Set(boss.abilities.map((a) => a.abilityId)).size).toBe(9);

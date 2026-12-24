@@ -17,6 +17,10 @@ export const difficultyLabel: Record<string, string> = {
 };
 const campaignBriefs: Readonly<Record<string, string>> = {
   ...Object.fromEntries(TERRACES.map(({ plan }) => [plan.id, plan.brief])),
+  'royal-tomb':
+    'Король скорби выпускает веер огня. Следите за меткой под ногами и отступайте, когда вспыхивает его корона.',
+  'eclipse-court':
+    'Владыка затмения бьёт когтями вблизи. Проходите между осколками и уходите из сектора луча.',
   'rime-causeway':
     'Инейные дозорные обстреливают проход. За разрушаемым укрытием можно переждать залп.',
   'cinder-foundry':

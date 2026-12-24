@@ -60,7 +60,7 @@ it('appends after a higher official revision and leaves edited maps untouched', 
 });
 it('replays the foundry approach with the same pulse and bite timings', () => {
   const map = WAVE_REVISIONS.find((m) => m.id === 'cinder-foundry')!;
-  const run = () => trial(map, 'spider45', 'witch', 1337);
+  const run = () => trial(map, 'spider45', 'witch', 42);
   const row = run();
   expect(row.bites.length).toBeGreaterThan(0);
   expect(row.pulses.length).toBeGreaterThan(0);

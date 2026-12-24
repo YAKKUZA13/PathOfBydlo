@@ -28,6 +28,8 @@ export const CHARACTER_TARGET_HEIGHT: Record<string, number> = {
   'ash-stalker': 1.45,
   'crypt-channeler': 2.05,
   'chaos-construct': 3.6,
+  'grief-king': 4.45,
+  'eclipse-lord': 4.15,
   'bone-tyrant': 3.4,
   'frost-warden': 3.0,
   'ember-widow': 1.75,

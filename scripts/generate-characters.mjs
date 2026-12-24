@@ -208,7 +208,49 @@ function enemy(id, criticalFeatures, options = {}) {
     options.legParts = ['L0', 'R0', 'R1', 'L1', 'L2', 'R2', 'R3', 'L3'].map((s) => 'legUpper' + s);
     options.legScale = 0.38;
   }
-  return finish(id, palette, parts, sockets, animate(parts, options), {
+  const clips = animate(parts, options);
+  if (id === 'eclipse-lord' || id === 'grief-king') {
+    for (const c of clips.filter((c) => c.id === 'idle' || c.id === 'walk')) {
+      c.duration = 2.8;
+      const sway = (name, angle, lift = 0) =>
+        track(name, [
+          key(0, [0, 0, -angle]),
+          key(1.4, [0, 0, angle], [0, lift, 0]),
+          key(2.8, [0, 0, -angle]),
+        ]);
+      if (id === 'grief-king') {
+        c.tracks = [
+          sway('hips', 0, 1.7),
+          sway('head', 0.05),
+          sway('soul', 0.18, 0.9),
+          track('crown', [
+            key(0, [0, -0.23, 0]),
+            key(1.4, [0, 0.23, 0], [0, -1, 0]),
+            key(2.8, [0, -0.23, 0]),
+          ]),
+        ];
+        for (const side of ['L', 'R']) {
+          const sign = side === 'L' ? -1 : 1;
+          c.tracks.push(
+            sway('forearm' + side, sign * 0.12, -0.65),
+            sway('pyre' + side, -sign * 0.2, 0.6),
+            sway('mantle' + side, sign * 0.09),
+          );
+        }
+        continue;
+      }
+      c.tracks = [sway('hips', 0, 1.6), sway('halo', 0.14), sway('head', 0.045)];
+      for (const side of ['L', 'R']) {
+        const sign = side === 'L' ? -1 : 1;
+        c.tracks.push(
+          sway('forearm' + side, sign * 0.07, -0.6),
+          sway('chain' + side, -sign * 0.28),
+          sway('tasset' + side, sign * 0.12),
+        );
+      }
+    }
+  }
+  return finish(id, palette, parts, sockets, clips, {
     criticalFeatures,
     requiredViews: VIEWS,
   });
@@ -298,6 +340,11 @@ const recipes = [
   enemy('cinder-spider', ['Copper carapace', 'Eight articulated legs']),
   enemy('grove-guardian', ['Branch antlers', 'Moss shoulders']),
   enemy('rime-sentry', ['Frost visor', 'Ice shoulders']),
+  enemy('eclipse-lord', ['Double eclipse halo', 'Floating armour', 'Gilded claws'], {
+    armScale: 0.25,
+    bodyScale: 0.7,
+  }),
+  enemy('grief-king', ['Clasped skull', 'Flaming iron crown', 'Chain-draped shroud']),
   wisp(),
 ];
 let failed = 0;

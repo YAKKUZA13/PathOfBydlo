@@ -371,12 +371,74 @@ export const CRYPT_OF_ASHES_COURTYARD: DungeonDefinitionV1 = {
   },
 };
 
+const eclipseBoss: DungeonDefinitionV1['boss'] = {
+  archetypeId: 'eclipse-lord',
+  arenaId: 'arena-1',
+  selectedAbilityIds: [
+    'eclipse-lord.arc_slam',
+    'eclipse-lord.radial_shards',
+    'eclipse-lord.beam_sweep',
+  ],
+  damageOverrides: {
+    'eclipse-lord.arc_slam': 'physical',
+    'eclipse-lord.radial_shards': 'abyss',
+    'eclipse-lord.beam_sweep': 'lightning',
+  },
+};
+
+export const ECLIPSE_COURT: DungeonDefinitionV1 = {
+  ...CRYPT_OF_ASHES_COURTYARD,
+  id: 'eclipse-court',
+  title: 'Двор затмения',
+  revision: 1,
+  encounters: [
+    { id: 'court-watch', mobId: 'grove-guardian', count: 2, spawnZoneId: 'court-watch' },
+    { id: 'forecourt', mobId: 'crypt-channeler', count: 2, spawnZoneId: 'forecourt' },
+    { id: 'ossuary', mobId: 'ash-stalker', count: 2, spawnZoneId: 'ossuary' },
+  ],
+  boss: eclipseBoss,
+  combat: {
+    ...CRYPT_OF_ASHES_COURTYARD.combat!,
+    combatRulesetVersion: 'combat-0.2',
+    boss: eclipseBoss,
+  },
+};
+
+const griefBoss: DungeonDefinitionV1['boss'] = {
+  archetypeId: 'grief-king',
+  arenaId: 'arena-1',
+  selectedAbilityIds: ['grief-king.aimed_volley', 'grief-king.crush', 'grief-king.nova'],
+  damageOverrides: {
+    'grief-king.aimed_volley': 'abyss',
+    'grief-king.crush': 'blood',
+    'grief-king.nova': 'abyss',
+  },
+};
+
+export const ROYAL_TOMB: DungeonDefinitionV1 = {
+  ...HOLLOW_VESTIBULE,
+  id: 'royal-tomb',
+  title: 'Усыпальница короля',
+  placements: HOLLOW_VESTIBULE.placements.filter(
+    (p) => p.id !== 'p-barricade' && p.id !== 'p-cracked',
+  ),
+  environment: { seed: 7331, themeId: 'crypt' },
+  encounters: [
+    { id: 'vigil', mobId: 'crypt-channeler', count: 2, spawnZoneId: 'zone-1' },
+    { id: 'pallbearers', mobId: 'ash-stalker', count: 3, spawnZoneId: 'zone-2' },
+  ],
+  boss: griefBoss,
+  combat: { ...HOLLOW_VESTIBULE.combat!, combatRulesetVersion: 'combat-0.2', boss: griefBoss },
+};
+
 export const SEED_DUNGEONS: readonly DungeonDefinitionV1[] = [
   CRYPT_OF_ASHES,
   HOLLOW_VESTIBULE,
   FROST_RELIQUARY,
   EMBER_VAULT,
   ...CAMPAIGN_DUNGEONS,
+  ECLIPSE_COURT,
+  ROYAL_TOMB,
 ];
 
 // Original seed definitions remain available for pinned runs and the historical baseline.

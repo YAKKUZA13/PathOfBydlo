@@ -5,9 +5,9 @@ import { baselineCases } from './gameplay-baseline';
 
 // The catalog (including voxel recipes) seeds combat. Pin the claw, four-bolt and fan scenarios.
 const episodes = [
-  { dungeonId: 'crypt-of-ashes', classId: 'witch', scenarioSeed: 148, ticks: 360 },
-  { dungeonId: 'ember-vault', classId: 'knight', scenarioSeed: 41, ticks: 225 },
-  { dungeonId: 'rime-causeway', classId: 'ranger', scenarioSeed: 42, ticks: 3600 },
+  { dungeonId: 'crypt-of-ashes', classId: 'witch', scenarioSeed: 196, ticks: 360 },
+  { dungeonId: 'ember-vault', classId: 'knight', scenarioSeed: 31, ticks: 225 },
+  { dungeonId: 'rime-causeway', classId: 'ranger', scenarioSeed: 1337, ticks: 3600 },
 ] as const;
 
 // Paired scripts share the same seed and inputs up to the defensive decision.

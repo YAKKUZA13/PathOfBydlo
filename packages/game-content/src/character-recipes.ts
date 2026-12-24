@@ -1,5 +1,7 @@
 import cinderSpider from '../../../assets/characters/cinder-spider.json';
 import groveGuardian from '../../../assets/characters/grove-guardian.json';
+import griefKing from '../../../assets/characters/grief-king.json';
+import eclipseLord from '../../../assets/characters/eclipse-lord.json';
 import rimeSentry from '../../../assets/characters/rime-sentry.json';
 import knight from '../../../assets/characters/knight.json';
 import model0 from '../../../assets/characters/abyss-wisp.json';
@@ -31,5 +33,7 @@ export const CHARACTER_RECIPES: Readonly<Record<string, unknown>> = {
   'rime-sentry': rimeSentry,
   'grove-guardian': groveGuardian,
   'cinder-spider': cinderSpider,
+  'eclipse-lord': eclipseLord,
+  'grief-king': griefKing,
   knight,
 };

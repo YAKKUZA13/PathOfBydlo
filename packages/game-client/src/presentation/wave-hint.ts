@@ -9,7 +9,7 @@ import { compiledToObstacle } from '@arpg/game-simulation';
 
 // Use a navigable waypoint when a straight arrow would point through a wall.
 export function waveGuide(dungeon: CompiledDungeon) {
-  const court = dungeon.id === 'crypt-of-ashes' && dungeon.exploration;
+  const court = dungeon.templateId === 'ash-courtyard-v1' && dungeon.exploration;
   if (dungeon.expedition || (dungeon.exploration && !court)) return () => undefined;
   const required = new Set(dungeon.encounters.filter((e) => !e.optional).map((e) => e.encounterId));
   const geometry = dungeon.obstacles.map(compiledToObstacle);

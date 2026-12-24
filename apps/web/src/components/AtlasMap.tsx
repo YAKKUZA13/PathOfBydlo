@@ -11,6 +11,8 @@ const world: Size = { width: 1200, height: 800 };
 const home: Camera = { x: world.width / 2, y: world.height / 2, zoom: 1 };
 const officialLocations = new Map<string, Point>([
   ...TERRACES.map(({ plan }) => [plan.id, { x: plan.atlas[0], y: plan.atlas[1] }] as const),
+  ['royal-tomb', { x: 851, y: 198 }],
+  ['eclipse-court', { x: 473, y: 670 }],
   ['frost-reliquary', { x: 261, y: 233 }],
   ['hollow-vestibule', { x: 661, y: 230 }],
   ['crypt-of-ashes', { x: 304, y: 539 }],
@@ -21,6 +23,8 @@ const officialLocations = new Map<string, Point>([
 ]);
 
 const officialRoutes = [
+  ['hollow-vestibule', 'royal-tomb', 'C715 208 778 265'],
+  ['drowned-cloister', 'eclipse-court', 'C571 567 485 565'],
   ...TERRACES.map(
     ({ plan }) =>
       ['cinder-foundry', plan.id, 'Q' + (plan.atlas[0] - 60) + ' ' + plan.atlas[1]] as const,
@@ -121,6 +125,9 @@ const glyphs = {
   grove: 'M12 2v20m0-14 3-3m-3 6L7 6m5 9 6-5m-6 7-6-5m3 10 3-3 3 3',
   flame:
     'M12 22c-6 0-8-4-7-8 1-3 3-4 3-7 2 2 3 4 3 6 4-4 4-7 3-11 5 4 7 9 6 14-1 4-4 6-8 6Zm0 0c-3-2-3-5 0-8 0 2 2 3 2 5 0 1-1 2-2 3Z',
+  crown: 'M3 7l5 4 4-8 4 8 5-4-2 10H5ZM6 21h12M12 12v2',
+  eclipse:
+    'M12 1v3m0 16v3M1 12h3m16 0h3M6 6l-2-2m14 2 2-2M6 18l-2 2m14-2 2 2M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM10 6a6 6 0 0 0 7 10',
   marker: 'M12 2 22 12 12 22 2 12Z M12 8 16 12 12 16 8 12Z',
   center: 'M12 2v4m0 12v4M2 12h4m12 0h4M8 8h8v8H8z',
   plus: 'M12 5v14M5 12h14',
@@ -146,6 +153,10 @@ export function AtlasGlyph({ name }: { name: keyof typeof glyphs }) {
 export function locationGlyph(id: string): keyof typeof glyphs {
   if (TERRACES.some((l) => l.plan.id === id)) return 'crypt';
   switch (id) {
+    case 'royal-tomb':
+      return 'crown';
+    case 'eclipse-court':
+      return 'eclipse';
     case 'rime-causeway':
     case 'frost-reliquary':
       return 'frost';

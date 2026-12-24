@@ -7,9 +7,9 @@ import { coverage } from '../../scripts/gameplay-acceptance';
 
 const current = [...baselineCases('current')];
 
-it('audits the eight current server revisions while retaining the historical control', () => {
+it('audits the ten current server revisions while retaining the historical control', () => {
   const db = seedDb(catalog);
-  expect(current).toHaveLength(64);
+  expect(current).toHaveLength(80);
   for (const c of current) {
     const rev = db.dungeons[c.dungeonId]!.currentRevision;
     expect(c.revision).toBe(rev);
@@ -45,8 +45,8 @@ it('requires combat contact independently of map completion and ignores duplicat
     firstBossContact: null,
     outcome: 'victory' as const,
   }));
-  expect(coverage([]).mapsWithoutVictory).toHaveLength(8);
-  expect(coverage(rows).missingBossContacts).toHaveLength(16);
+  expect(coverage([]).mapsWithoutVictory).toHaveLength(10);
+  expect(coverage(rows).missingBossContacts).toHaveLength(24);
   const observed = rows.map((row) => ({ ...row, firstBossContact: 0 }));
   expect(coverage(observed)).toEqual({ mapsWithoutVictory: [], missingBossContacts: [] });
   expect(coverage(observed.slice(8)).mapsWithoutVictory).toEqual(['crypt-of-ashes']);

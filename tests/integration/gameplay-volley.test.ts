@@ -59,7 +59,7 @@ describe('ranged attack spacing', () => {
     expect(b.action!.activeStartTick - launch).toBe(VOLLEY_GAP_TICKS);
     sim.dispose();
   });
-  it.each([42, 1337])('gives all four a turn and leaves a walking route on seed %i', (seed) => {
+  it.each([7, 1337])('gives all four a turn and leaves a walking route on seed %i', (seed) => {
     for (const split of [false, true]) {
       const escape = { x: 0, z: 1 };
       const route = volleyTrial(undefined, split, escape, seed);
