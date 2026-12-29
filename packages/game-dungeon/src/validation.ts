@@ -26,6 +26,7 @@ import {
 } from './geometry';
 
 const NAV_CELL = 0.5;
+export const MAX_DIFFICULTY_BUDGET = 120;
 const MAX_RULE_BUDGET = 12;
 const SOFT_HP_BUDGET = 15_000;
 const HARD_HP_BUDGET = 60_000;
@@ -220,7 +221,7 @@ export function assessDifficulty(
   return {
     tier,
     budget: Math.round(budget * 100) / 100,
-    maxBudget: 120,
+    maxBudget: MAX_DIFFICULTY_BUDGET,
     warnings,
     validity: valid ? 'valid' : 'invalid',
     confidence: 'static',

@@ -7,3 +7,4 @@ export * from './input/index';
 export * from './presentation/characters';
 export * from './presentation/prefabs';
 export * from './presentation/renderer';
+export * from './presentation/knight-review';
