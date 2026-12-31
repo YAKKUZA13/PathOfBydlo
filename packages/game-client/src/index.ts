@@ -8,3 +8,4 @@ export * from './presentation/characters';
 export * from './presentation/prefabs';
 export * from './presentation/renderer';
 export * from './presentation/knight-review';
+export * from './presentation/style';

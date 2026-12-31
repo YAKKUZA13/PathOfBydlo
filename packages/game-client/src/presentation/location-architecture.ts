@@ -29,7 +29,7 @@ export function buildLocation(
   scene: Scene,
   stage: Stage,
   dungeon: CompiledDungeon,
-  walls: readonly FixedWallDefinition[],
+  walls: readonly (FixedWallDefinition & { merlon?: number })[],
   style: LocationStyle,
   geometry: ArchitectureGeometry,
   pavingResidency?: PavingResidencyOptions,
@@ -86,6 +86,17 @@ export function buildLocation(
       for (let cap = 0; cap < caps; cap++) {
         const offset = (cap + 0.5) * capWidth - step / 2;
         const chipped = (index + piece + cap) % 4 === 1;
+        if (wall.merlon && (piece * caps + cap) % 2 === 0) {
+          panel.stone.box(
+            x + (alongX ? offset : 0),
+            wall.height + wall.merlon / 2,
+            z + (alongX ? 0 : offset),
+            alongX ? capWidth * 0.85 : wall.width,
+            wall.merlon,
+            alongX ? wall.depth : capWidth * 0.85,
+            palette.trim,
+          );
+        }
         panel.stone.box(
           x + (alongX ? offset : 0),
           wall.height + (chipped ? -0.015 : 0.015),

@@ -1,3 +1,5 @@
+import { DEFAULT_PRESENTATION, styledWalls, type Presentation } from './style';
+import type { ReadonlyCharacterPartPose } from '@voxkera/voxel-core';
 import { BloodMarks } from './blood-marks';
 import { waveGuide } from './wave-hint';
 import { GroundWarning, warningProgress } from './ground-warning';
@@ -104,6 +106,7 @@ const ENVIRONMENTS = {
 };
 
 export interface GameRendererOptions {
+  readonly presentation?: Presentation;
   readonly diagnostics?: boolean;
   readonly reducedMotion?: boolean;
   readonly cosmeticId?: string;
@@ -551,8 +554,13 @@ export class GameRenderer {
     const centerZ = (bounds.minZ + bounds.maxZ) / 2;
     const colors = this.environment;
     const template = this.options.catalog.templates[dungeon.templateId];
+    const walls = styledWalls(
+      dungeon.templateId,
+      template?.fixedWalls ?? [],
+      this.options.presentation ?? DEFAULT_PRESENTATION,
+    );
     const architecture = this.location
-      ? buildLocation(this.scene, this.stage, dungeon, template?.fixedWalls ?? [], this.location,
+      ? buildLocation(this.scene, this.stage, dungeon, walls, this.location,
         this.options.architectureGeometry ?? 'numbers', this.options.pavingResidency)
       : undefined;
     if (architecture) {
@@ -586,7 +594,7 @@ export class GameRenderer {
     if (template) {
       const wallMaterial = this.material(Color3.FromHexString(colors.wall));
       const trimMaterial = this.material(Color3.FromHexString(colors.trim));
-      for (const wall of architecture || this.terraces ? [] : template.fixedWalls) {
+      for (const wall of architecture || this.terraces ? [] : walls) {
         const mesh = MeshBuilder.CreateBox(
           `wall:${wall.id}`,
           { width: wall.width, height: wall.height, depth: wall.depth },
@@ -605,6 +613,18 @@ export class GameRenderer {
         cap.position.set(wall.x, this.floorY + wall.height, wall.z);
         cap.material = trimMaterial;
         cap.isPickable = false;
+        if (wall.merlon) {
+          const alongX = wall.width >= wall.depth;
+          const span = Math.max(wall.width, wall.depth);
+          const count = Math.max(1, Math.floor(span / 1.5));
+          for (let i = 0; i < count; i++) {
+            const block = cap.clone(`merlon:${wall.id}:${i}`);
+            const offset = span * ((i + 0.5) / count - 0.5);
+            block.scaling.set(alongX ? 0.48 / count : 1, wall.merlon / 0.12, alongX ? 1 : 0.48 / count);
+            block.position.set(wall.x + (alongX ? offset : 0), cap.position.y + wall.merlon / 2,
+              wall.z + (alongX ? 0 : offset));
+          }
+        }
       }
       for (const gate of template.arenaGates)
         this.buildGate(gate, Boolean(architecture || this.terraces));
@@ -914,6 +934,7 @@ export class GameRenderer {
                       this.material.bind(this),
                       (mesh) => this.stage.addMesh(mesh, true),
                       (mesh) => this.stage.removeMesh(mesh),
+                      (this.options.presentation ?? DEFAULT_PRESENTATION).weapons,
                     )
                   : undefined,
               });
@@ -1013,6 +1034,35 @@ export class GameRenderer {
     if (entity.kind === 'mob')
       return this.options.catalog.mobs[entity.archetypeId]?.characterId ?? entity.archetypeId;
     return entity.archetypeId;
+  }
+
+  heldWeapon(entity: EntitySnapshot) {
+    if (entity.kind !== 'player' || entity.form || entity.locomotion === 'dodge') return;
+    const basic =
+      this.options.basicSkillId ?? this.options.catalog.classes[entity.archetypeId]?.basicSkillId;
+    return weaponForSkill(entity.action?.actionId) ?? weaponForSkill(basic);
+  }
+
+  /** Present a sampled pose on an isolated paused scene, including packed actors. */
+  poseCharacter(character: string, pose: readonly ReadonlyCharacterPartPose[], phase: number) {
+    for (const [id, entry] of this.rigs) {
+      if (entry.archetypeId !== character) continue;
+      const entity = this.currentById.get(id);
+      if (!entity) continue;
+      if (entry.packed) entry.packed.batch.applyPose(entry.packed.handle, pose);
+      else {
+        entry.rig.applyPose(pose);
+        const facing = entity.pose.facing;
+        entry.weapon?.update(
+          this.heldWeapon(entity),
+          entry.rig,
+          Math.atan2(facing.x, facing.z),
+          phase,
+        );
+      }
+    }
+    for (const batch of this.batchEntities.keys()) batch.sync();
+    this.scene.render();
   }
 
   private prepareCharacter(id: string): void {

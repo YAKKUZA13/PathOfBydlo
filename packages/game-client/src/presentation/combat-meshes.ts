@@ -184,6 +184,7 @@ export class HandWeapon {
     private readonly surface: Surface,
     private readonly trackMesh: (mesh: Mesh) => void,
     private readonly removeMesh: (mesh: Mesh) => void,
+    private readonly sizes: Readonly<Record<string, number>> = {},
   ) {}
 
   update(
@@ -212,6 +213,7 @@ export class HandWeapon {
       this.dispose();
       this.kind = kind;
       this.node = new TransformNode(`weapon:${kind}`, this.scene);
+      this.node.scaling.setAll(this.sizes[kind!] ?? 1);
       this.build(kind!);
       this.meshes()
         .filter((mesh) => !mesh.name.startsWith('nocked:'))
