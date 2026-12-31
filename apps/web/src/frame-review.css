@@ -1,0 +1,56 @@
+.frame-review {
+  --ink: #f9ead0;
+  --muted: #bcae99;
+  --brass: #e1b975;
+  --panel: #221e1c;
+  --surface: #100f0f;
+  --line: #6c573a;
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+}
+.frame-review > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+}
+.frame-instructions {
+  position: absolute;
+  top: 12px;
+  inset-inline: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.frame-instructions span {
+  background: #151310e6;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.frame-instructions button {
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.frame-review[data-selecting] .frame-instructions {
+  display: none;
+}
+.frame-review textarea {
+  display: block;
+  width: 100%;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  user-select: text;
+}
+.frame-review button {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 14px;
+}

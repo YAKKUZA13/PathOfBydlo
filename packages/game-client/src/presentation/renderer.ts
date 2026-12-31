@@ -361,7 +361,11 @@ export class GameRenderer {
     for (let i = count; i < this.overviewPins.length; i++) this.overviewPins[i]!.setEnabled(false);
   }
 
-  private ground(x: number, z: number) {
+  get displayedSnapshot() {
+    return this.current;
+  }
+
+  ground(x: number, z: number) {
     if (!this.terraces) return this.floorY;
     const t = terraceAt(this.terraces.tiles, x, z);
     return t ? terraceHeight(t, x, z) : this.camera.target.y;
@@ -1399,6 +1403,13 @@ export class GameRenderer {
   }
 
   screenToWorld(clientX: number, clientY: number): Vec2 | null {
+    const point = this.projectToGround(clientX, clientY);
+    if (point) this.lastAim = point;
+    return point;
+  }
+
+  /** Pick a ground position without moving the player's aim. */
+  projectToGround(clientX: number, clientY: number): Vec2 | null {
     const rect = this.options.canvas.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * this.engine.getRenderWidth();
     const y = ((clientY - rect.top) / rect.height) * this.engine.getRenderHeight();
@@ -1406,6 +1417,7 @@ export class GameRenderer {
     // Intersect each ramp plane with the pointer ray, clipping hits to the slab.
     if (this.terraces) {
       let nearest = Infinity;
+      let hit: Vec2 | null = null;
       for (const t of this.activeFloor!.floor.tiles) {
         const slope = (t.to - t.from) / (t.axis === 'x' ? t.width : t.depth);
         const distance =
@@ -1415,16 +1427,15 @@ export class GameRenderer {
         const { x, z } = ray.origin.add(ray.direction.scale(distance));
         if (Math.abs(x - t.x) > t.width / 2 || Math.abs(z - t.z) > t.depth / 2) continue;
         nearest = distance;
-        this.lastAim = { x, z };
+        hit = { x, z };
       }
-      if (Number.isFinite(nearest)) return this.lastAim;
+      if (hit) return hit;
     }
     const plane = new Plane(0, 1, 0, -(this.terraces ? this.camera.target.y : this.floorY));
     const distance = ray.intersectsPlane(plane);
     if (distance === null || !Number.isFinite(distance)) return null;
     const point = ray.origin.add(ray.direction.scale(distance));
-    this.lastAim = { x: point.x, z: point.z };
-    return this.lastAim;
+    return { x: point.x, z: point.z };
   }
 
   setAimMarker(point: Vec2 | null, blocked = false): void {

@@ -1,11 +1,20 @@
 ﻿import { defineConfig } from 'vite';
+import { studioAI } from '../../vendor/voxkera/studio-review/studio-ai.mjs';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'voxkera-frame-review',
+      configureServer(server) {
+        server.middlewares.use('/api/studio/review', studioAI());
+      },
+    },
+  ],
   resolve: {
     dedupe: ['@babylonjs/core'],
     alias: {

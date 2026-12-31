@@ -3,7 +3,7 @@ import { CourtyardTutorial, finished } from '../courtyardTutorial';
 import { collectFeedback, type Feedback } from '../combatFeedback';
 import { isTrainingTarget, trainingDungeon } from '@arpg/game-content';
 import { CombatTrace } from '../combat-trace';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   compileDungeon,
   dungeonRevisionHash,
@@ -49,6 +49,9 @@ import { readPreferences } from './Settings';
 import { atlasLink, dungeonLink, loginLink } from '../dungeonLinks';
 import { createLocalSimulation } from '../local-simulation';
 import './Play.css';
+
+const FrameReview = import.meta.env.DEV ? lazy(() => import('../frame-review')) : null;
+
 export type PlayMode = 'sandbox' | 'ranked' | 'playtest';
 interface PlaytestPayload {
   definition: DungeonDefinitionV1;
@@ -87,6 +90,7 @@ export function PlayView({
     touch = useRef<TouchInput | null>(null),
     rendererRef = useRef<GameRenderer | null>(null),
     pause = useRef(false),
+    inspecting = useRef(false),
     reset = useRef(() => {}),
     done = useRef(false),
     guide = useRef<CourtyardTutorial | null>(null);
@@ -97,14 +101,19 @@ export function PlayView({
     [result, setResult] = useState<RunResultDto | null>(null),
     [error, setError] = useState(''),
     [paused, setPaused] = useState(false),
+    [reviewing, setReviewing] = useState(false),
     [retry, setRetry] = useState(0),
     [showTouch, setTouch] = useState(() => matchMedia('(pointer: coarse)').matches),
     [banner, setBanner] = useState(''),
     [debug, setDebug] = useState(false),
     [diagnostics, setDiagnostics] = useState(''),
     [tutorial, setTutorial] = useState(finished);
+  const review = useCallback((active: boolean) => {
+    inspecting.current = active;
+    setReviewing(active);
+  }, []);
   const togglePause = () => {
-    if (done.current) return;
+    if (done.current || inspecting.current) return;
     pause.current = !pause.current;
     reset.current();
     setPaused(pause.current);
@@ -193,6 +202,7 @@ export function PlayView({
       }
     };
     pause.current = false;
+    review(false);
     done.current = false;
     setPaused(false);
     setError('');
@@ -492,7 +502,8 @@ export function PlayView({
             gamepad: pad,
           };
         renderer.engine.runRenderLoop(() => {
-          if (cancelled || !renderer || !input) return;
+          if (cancelled || !renderer || !input || (import.meta.env.DEV && inspecting.current))
+            return;
           const dt = Math.min(0.1, renderer.engine.getDeltaTime() / 1000);
           if (pause.current) {
             pad.sample(local?.currentTick ?? sim?.currentTick ?? serverTick, 'player');
@@ -605,6 +616,7 @@ export function PlayView({
     savedTraining,
     query,
     bindings,
+    review,
   ]);
   const leave =
     expeditionSeed !== undefined
@@ -724,12 +736,26 @@ export function PlayView({
             player={player.pose.position}
           />
         )}
-        {paused && !result && (
+        {FrameReview && reviewing && paused && !result && rendererRef.current && dungeon && (
+          <Suspense
+            fallback={
+              <button className="game-dialog" onClick={() => review(false)}>
+                К паузе
+              </button>
+            }
+          >
+            <FrameReview renderer={rendererRef.current} dungeon={dungeon} review={review} />
+          </Suspense>
+        )}
+        {paused && !reviewing && !result && (
           <div className="game-dialog">
             <h2>Пауза</h2>
             <button className="button primary" onClick={togglePause}>
               Продолжить
             </button>
+            {FrameReview && mode === 'sandbox' && dungeon && rendererRef.current && (
+              <button onClick={() => review(true)}>Разобрать кадр</button>
+            )}
             <button onClick={() => setRetry((v) => v + 1)}>Начать заново</button>
             {showTouch && <button onClick={toggleTouch}>Скрыть сенсорное управление</button>}
             <a className="button" href={leave}>
