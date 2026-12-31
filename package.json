@@ -25,6 +25,7 @@
     "verify": "npm run typecheck && npm run lint:boundaries && npm run test",
     "smoke:engine": "tsx scripts/engine-preflight.ts",
     "e2e": "tsx tests/e2e/ugc-flow.ts",
+    "test:authoring": "tsx scripts/verify-authoring.ts",
     "test:frame-review": "tsx scripts/verify-region-review.ts",
     "test:ui": "tsx scripts/verify-ui.ts",
     "test:replay": "tsx scripts/verify-replay.ts",
