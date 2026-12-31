@@ -83,7 +83,15 @@
   overflow-wrap: anywhere;
   max-height: 28%;
 }
+.frame-comparison label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+}
 .frame-comparison select {
+  width: auto;
+  min-height: 30px;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -96,6 +104,7 @@
   font: 13px/1.5 monospace;
 }
 .frame-comparison > div {
+  max-width: min(960px, 100%);
   flex-wrap: wrap;
   justify-content: center;
 }
