@@ -1,5 +1,6 @@
 ﻿import { defineConfig } from 'vite';
 import { studioAI } from '../../vendor/voxkera/studio-review/studio-ai.mjs';
+import { frameSource } from './frame-source.ts';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
@@ -12,6 +13,7 @@ export default defineConfig({
       name: 'voxkera-frame-review',
       configureServer(server) {
         server.middlewares.use('/api/studio/review', studioAI());
+        server.middlewares.use('/api/studio/source', frameSource(r('../../')));
       },
     },
   ],

@@ -10,6 +10,7 @@ import {
   type Candidate,
   type Workshop,
 } from './frame-changes';
+import { SourceControls } from './frame-source-controls';
 import { isStyle } from './asset-edits';
 import { compareFrames } from './frame-preview';
 import './frame-review.css';
@@ -322,6 +323,7 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
             <button disabled={!pair} onClick={() => save(candidate)}>
               Применить и перезапустить
             </button>
+            {pair && <SourceControls edit={candidate} report={setError} />}
             <button onClick={() => setCandidate(undefined)}>Отклонить</button>
           </div>
         </div>
@@ -338,6 +340,7 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
               {session.invalid ? 'Сбросить правки' : 'Откатить и перезапустить'}
             </button>
           )}
+          <SourceControls report={setError} />
           <button onClick={() => review(false)}>К паузе</button>
         </div>
       )}

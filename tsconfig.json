@@ -17,6 +17,7 @@
     "verbatimModuleSyntax": true,
     "allowJs": false,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["node"],
     "baseUrl": ".",
     "paths": {

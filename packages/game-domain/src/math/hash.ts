@@ -1,4 +1,4 @@
-import { quantize } from '../contracts/core';
+import { quantize } from '../contracts/core.ts';
 
 /**
  * Canonical JSON: sorted object keys, stable numbers, no undefined.
