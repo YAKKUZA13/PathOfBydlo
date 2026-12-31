@@ -10,6 +10,7 @@ import {
   type Candidate,
   type Workshop,
 } from './frame-changes';
+import { isStyle } from './asset-edits';
 import { compareFrames } from './frame-preview';
 import './frame-review.css';
 
@@ -61,7 +62,12 @@ function describe(
       return 2 * distance <= span + Math.abs(nx) * width + Math.abs(ny) * height;
     });
   }
-  const objects = dungeon.obstacles.filter((o) => intersects(o.x, o.z, o.width, o.depth, o.height));
+  const objects = dungeon.obstacles.filter((o) => {
+    const dims = o.id.startsWith('fixed:')
+      ? renderer.options.presentation?.walls[dungeon.templateId + '/' + o.id.slice(6)]
+      : undefined;
+    return intersects(o.x, o.z, o.width, o.depth, o.height * (dims?.[0] ?? 1) + (dims?.[1] ?? 0));
+  });
   const destructibles = new Set(objects.map((o) => 'destructible_' + o.placementId));
   const actors = frame.entities.filter((e) => {
     if (e.kind === 'destructible') return destructibles.has(e.id);
@@ -139,6 +145,7 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
   const { dungeon } = session;
   const [candidate, setCandidate] = useState<Candidate>();
   const [pair, setPair] = useState<Awaited<ReturnType<typeof compareFrames>>>();
+  const [poseIndex, setPoseIndex] = useState(0);
   const [after, setAfter] = useState(true);
   const [error, setError] = useState('');
   const original = useRef<HTMLCanvasElement | null>(null);
@@ -172,8 +179,18 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
           renderer,
           frame,
           info.context.entities.map((e) => e.id),
+          info.context.obstacles.map((o) => o.id),
         );
-        if (session.invalid || !(targets.recipes.length || targets.residents.length)) return info;
+        if (
+          session.invalid ||
+          !(
+            targets.recipes.length ||
+            targets.residents.length ||
+            targets.walls.length ||
+            targets.weapons.length
+          )
+        )
+          return info;
         return {
           ...info,
           proposal: {
@@ -219,7 +236,10 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
     window.addEventListener('keydown', escape, true);
     compareFrames(renderer, session, renderer.displayedSnapshot!, candidate, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setPair(result);
+        if (!controller.signal.aborted) {
+          setPoseIndex(result.before.findIndex((item) => item.focus));
+          setPair(result);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -234,9 +254,9 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
   }, [candidate, session, renderer]);
   useLayoutEffect(() => {
     const canvas = image.current!;
-    const src = pair ? (after ? pair.after : pair.before) : original.current;
-    if (src) canvas.getContext('2d')!.drawImage(src, 0, 0);
-  }, [pair, after]);
+    const src = pair ? (after ? pair.after : pair.before)[poseIndex]?.image : original.current;
+    if (src) canvas.getContext('2d')!.drawImage(src, 0, 0, canvas.width, canvas.height);
+  }, [pair, after, poseIndex]);
   function save(edit?: Candidate) {
     try {
       commitWorkshop(session, localStorage, edit?.entry);
@@ -249,11 +269,11 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
   function download(edit: Candidate) {
     const patch = edit.entry.patch;
     const link = document.createElement('a');
-    const color = patch.kind === 'color';
+    const color = patch.kind !== 'spawn' && !isStyle(patch);
     const data = color
       ? edit.recipes[patch.character]
       : { dungeonId: dungeon.id, revision: dungeon.dungeonRevisionHash, ...edit.entry };
-    link.download = color ? patch.character + '.json' : 'spawn-patch.json';
+    link.download = color ? patch.character + '.json' : patch.kind + '-patch.json';
     link.href = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }),
     );
@@ -269,9 +289,25 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
             <strong>
               {pair ? (after ? 'После' : 'До') : 'Пересборка кадра…'} · тик {tick}
             </strong>
+            {pair && candidate.entry.patch.kind === 'key' && (
+              <label>
+                Поза клипа {candidate.entry.patch.clip}{' '}
+                <select
+                  aria-label="Поза клипа"
+                  value={poseIndex}
+                  onChange={(event) => setPoseIndex(Number(event.target.value))}
+                >
+                  {pair.before.map(({ time, focus }, index) => (
+                    <option key={index} value={index}>
+                      {time?.toFixed(3)} с{focus ? ' · ключ' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <span>{candidate.reason}</span>
             <small>{candidate.diff}</small>
-            <small>Изменения сохраняются в этом браузере только для песочницы.</small>
+            <small>«Применить» меняет только песочницу в этом браузере.</small>
             {error && <span role="alert">{error}</span>}
           </section>
           <div>
@@ -279,7 +315,9 @@ export default function FrameReview({ renderer, session, review, restart }: Prop
               {after ? 'Показать до' : 'Показать после'}
             </button>
             <button disabled={!pair} onClick={() => download(candidate)}>
-              {candidate.entry.patch.kind === 'color' ? 'Скачать V1' : 'Скачать патч'}
+              {candidate.entry.patch.kind !== 'spawn' && !isStyle(candidate.entry.patch)
+                ? 'Скачать V1'
+                : 'Скачать патч'}
             </button>
             <button disabled={!pair} onClick={() => save(candidate)}>
               Применить и перезапустить

@@ -83,6 +83,12 @@
   overflow-wrap: anywhere;
   max-height: 28%;
 }
+.frame-comparison select {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 3px 6px;
+}
 .frame-comparison strong {
   color: var(--brass);
 }

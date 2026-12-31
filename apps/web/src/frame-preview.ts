@@ -1,3 +1,5 @@
+import { sampleCharacterClip } from '@voxkera/voxel-core';
+import type { CharacterRecipeV1 } from '@voxkera/engine-recipe';
 import { GameRenderer } from '@arpg/game-client';
 import type { FrameSnapshot } from '@arpg/game-domain';
 import type { Workshop, Candidate } from './frame-changes';
@@ -27,6 +29,7 @@ export async function compareFrames(
       canvas,
       dungeon: world.dungeon,
       characterRecipes,
+      presentation: world.presentation,
       assetPreparation: undefined,
       diagnostics: false,
       onEvent: undefined,
@@ -60,11 +63,36 @@ export async function compareFrames(
         snapshot.entities.filter((e) => ['mob', 'boss', 'player', 'summon'].includes(e.kind)).length
       )
         throw new Error('Не удалось собрать все модели кадра.');
-      const image = document.createElement('canvas');
-      image.width = source.width;
-      image.height = source.height;
-      image.getContext('2d')!.drawImage(canvas, 0, 0);
-      return image;
+      const patch = next.entry.patch;
+      function snapshotImage(time: number | null, focus: boolean) {
+        const image = document.createElement('canvas');
+        const scale = Math.min(1, 1920 / Math.max(canvas.width, canvas.height));
+        image.width = Math.round(canvas.width * scale);
+        image.height = Math.round(canvas.height * scale);
+        image.getContext('2d')!.drawImage(canvas, 0, 0, image.width, image.height);
+        return { image, time, focus };
+      }
+      if (patch.kind !== 'key') return [snapshotImage(null, true)];
+      const recipe = world.recipes[patch.character] as CharacterRecipeV1;
+      const clip = recipe.clips.find((c) => c.id === patch.clip)!;
+      const keys = clip.tracks.find((t) => t.part === patch.part)!.keys;
+      const index = patch.index;
+      const time = keys[index]!.time;
+      const times = [time];
+      if (index > 0) times.unshift((keys[index - 1]!.time + time) / 2);
+      else if (clip.loop && keys.length > 1)
+        times.unshift((keys[keys.length - 2]!.time + clip.duration) / 2);
+      if (index + 1 < keys.length) times.push((time + keys[index + 1]!.time) / 2);
+      else if (clip.loop && keys.length > 1) times.push(keys[1]!.time / 2);
+      return [...new Set(times)].map((sample) => {
+        signal.throwIfAborted();
+        copy.poseCharacter(
+          patch.character,
+          sampleCharacterClip(clip, sample),
+          sample / clip.duration,
+        );
+        return snapshotImage(sample, sample === time);
+      });
     } finally {
       copy.dispose();
       canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();

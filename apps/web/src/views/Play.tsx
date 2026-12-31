@@ -349,6 +349,7 @@ export function PlayView({
           catalog,
           dungeon: compiled,
           characterRecipes: recipes,
+          presentation: workshop.current?.presentation,
           quality: prefs.quality,
           diagnostics: import.meta.env.DEV,
           reducedMotion: prefs.reducedMotion,
