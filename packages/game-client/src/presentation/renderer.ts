@@ -210,7 +210,7 @@ export class GameRenderer {
   private readonly hitActors = new Set<EntityId>();
   private readonly materialCache = new Map<string, StandardMaterial>();
   private readonly shaderDefineReuse?: ReturnType<typeof createShaderDefineReuse>;
-  private readonly options: GameRendererOptions;
+  readonly options: GameRendererOptions;
   private readonly waveHint: ReturnType<typeof waveGuide>;
   private instrumentation: EngineInstrumentation | null = null;
   private renderCpuMs: number | null = null;
@@ -1007,7 +1007,7 @@ export class GameRenderer {
     }
   }
 
-  private characterIdFor(entity: EntitySnapshot): string {
+  characterIdFor(entity: EntitySnapshot): string {
     if (entity.form) return `druid-${entity.form}`;
     if (entity.kind === 'summon') return 'abyss-wisp';
     if (entity.kind === 'mob')

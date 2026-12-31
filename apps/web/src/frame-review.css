@@ -54,3 +54,61 @@
   text-transform: none;
   font-size: 14px;
 }
+.frame-review[data-comparing] > canvas {
+  pointer-events: none;
+}
+.frame-comparison {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  overflow: auto;
+}
+.frame-comparison section,
+.frame-comparison > div {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: #151310ed;
+  max-width: min(760px, 100%);
+  border: 1px solid var(--line);
+}
+.frame-comparison section {
+  flex-direction: column;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-height: 28%;
+}
+.frame-comparison strong {
+  color: var(--brass);
+}
+.frame-comparison small {
+  font: 13px/1.5 monospace;
+}
+.frame-comparison > div {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.frame-comparison button:nth-child(3) {
+  color: var(--surface);
+  background: var(--brass);
+}
+
+@media (max-width: 680px) {
+  .frame-instructions {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .frame-instructions span {
+    max-width: 100%;
+  }
+  .frame-comparison button,
+  .frame-instructions button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}

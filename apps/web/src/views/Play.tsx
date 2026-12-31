@@ -48,6 +48,7 @@ import { playCombatAudio } from '../combatAudio';
 import { readPreferences } from './Settings';
 import { atlasLink, dungeonLink, loginLink } from '../dungeonLinks';
 import { createLocalSimulation } from '../local-simulation';
+import type { Workshop } from '../frame-changes';
 import './Play.css';
 
 const FrameReview = import.meta.env.DEV ? lazy(() => import('../frame-review')) : null;
@@ -91,6 +92,7 @@ export function PlayView({
     rendererRef = useRef<GameRenderer | null>(null),
     pause = useRef(false),
     inspecting = useRef(false),
+    workshop = useRef<Workshop | null>(null),
     reset = useRef(() => {}),
     done = useRef(false),
     guide = useRef<CourtyardTutorial | null>(null);
@@ -203,6 +205,7 @@ export function PlayView({
     };
     pause.current = false;
     review(false);
+    workshop.current = null;
     done.current = false;
     setPaused(false);
     setError('');
@@ -292,6 +295,15 @@ export function PlayView({
           return;
         }
         compiled ??= compileDungeon(definition!, catalog);
+        let recipes = CHARACTER_RECIPES;
+        if (import.meta.env.DEV && mode === 'sandbox') {
+          const { openWorkshop } = await import('../frame-changes');
+          if (cancelled) return;
+          const state = openWorkshop({ dungeon: compiled, catalog, recipes }, localStorage);
+          workshop.current = state;
+          compiled = state.dungeon;
+          recipes = state.recipes;
+        }
         activeSkills = catalog.skills;
         setDungeon(compiled);
         const saved = session ? await api.hero() : null;
@@ -336,7 +348,7 @@ export function PlayView({
           canvas: canvas.current,
           catalog,
           dungeon: compiled,
-          characterRecipes: CHARACTER_RECIPES,
+          characterRecipes: recipes,
           quality: prefs.quality,
           diagnostics: import.meta.env.DEV,
           reducedMotion: prefs.reducedMotion,
@@ -736,17 +748,27 @@ export function PlayView({
             player={player.pose.position}
           />
         )}
-        {FrameReview && reviewing && paused && !result && rendererRef.current && dungeon && (
-          <Suspense
-            fallback={
-              <button className="game-dialog" onClick={() => review(false)}>
-                К паузе
-              </button>
-            }
-          >
-            <FrameReview renderer={rendererRef.current} dungeon={dungeon} review={review} />
-          </Suspense>
-        )}
+        {FrameReview &&
+          reviewing &&
+          paused &&
+          !result &&
+          rendererRef.current &&
+          workshop.current && (
+            <Suspense
+              fallback={
+                <button className="game-dialog" onClick={() => review(false)}>
+                  К паузе
+                </button>
+              }
+            >
+              <FrameReview
+                renderer={rendererRef.current}
+                session={workshop.current}
+                review={review}
+                restart={() => setRetry((v) => v + 1)}
+              />
+            </Suspense>
+          )}
         {paused && !reviewing && !result && (
           <div className="game-dialog">
             <h2>Пауза</h2>

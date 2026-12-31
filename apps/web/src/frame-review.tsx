@@ -3,11 +3,20 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { GameRenderer } from '@arpg/game-client';
 import type { CompiledDungeon, FrameSnapshot } from '@arpg/game-domain';
 import { regionReview, type Rect } from '../../../vendor/voxkera/studio-review/region-review';
+import {
+  commitWorkshop,
+  propose,
+  selectedTargets,
+  type Candidate,
+  type Workshop,
+} from './frame-changes';
+import { compareFrames } from './frame-preview';
 import './frame-review.css';
 
 type Props = {
   renderer: GameRenderer;
-  dungeon: CompiledDungeon;
+  session: Workshop;
+  restart: () => void;
   review: (active: boolean) => void;
 };
 
@@ -126,7 +135,13 @@ function describe(
   };
 }
 
-export default function FrameReview({ renderer, dungeon, review }: Props) {
+export default function FrameReview({ renderer, session, review, restart }: Props) {
+  const { dungeon } = session;
+  const [candidate, setCandidate] = useState<Candidate>();
+  const [pair, setPair] = useState<Awaited<ReturnType<typeof compareFrames>>>();
+  const [after, setAfter] = useState(true);
+  const [error, setError] = useState('');
+  const original = useRef<HTMLCanvasElement | null>(null);
   const image = useRef<HTMLCanvasElement>(null);
   const [tick, setTick] = useState(0);
   useLayoutEffect(() => {
@@ -142,10 +157,35 @@ export default function FrameReview({ renderer, dungeon, review }: Props) {
     canvas.width = source.width;
     canvas.height = source.height;
     canvas.getContext('2d')!.drawImage(source, 0, 0);
+    const frozen = document.createElement('canvas');
+    frozen.width = canvas.width;
+    frozen.height = canvas.height;
+    frozen.getContext('2d')!.drawImage(canvas, 0, 0);
+    original.current = frozen;
     setTick(frame.tick);
     canvas.focus();
     const selection = regionReview(canvas, {
-      describe: (rect) => describe(renderer, dungeon, frame, rect),
+      describe: (rect) => {
+        const info = describe(renderer, dungeon, frame, rect);
+        const targets = selectedTargets(
+          session,
+          renderer,
+          frame,
+          info.context.entities.map((e) => e.id),
+        );
+        if (session.invalid || !(targets.recipes.length || targets.residents.length)) return info;
+        return {
+          ...info,
+          proposal: {
+            targets,
+            preview: (answer: string) => {
+              setCandidate(propose(session, frame, targets, answer));
+              setError('');
+              setAfter(true);
+            },
+          },
+        };
+      },
     });
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -166,16 +206,103 @@ export default function FrameReview({ renderer, dungeon, review }: Props) {
       selection.dispose();
       canvas.width = canvas.height = 0;
     };
-  }, [renderer, dungeon, review]);
+  }, [renderer, dungeon, review, session]);
+  useLayoutEffect(() => {
+    if (!candidate) return;
+    const controller = new AbortController();
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
+        setCandidate(undefined);
+      }
+    };
+    window.addEventListener('keydown', escape, true);
+    compareFrames(renderer, session, renderer.displayedSnapshot!, candidate, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setPair(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError('Не удалось пересобрать кадр. Изменения не применены.');
+      });
+    return () => {
+      controller.abort();
+      window.removeEventListener('keydown', escape, true);
+      setPair(undefined);
+      setError('');
+    };
+  }, [candidate, session, renderer]);
+  useLayoutEffect(() => {
+    const canvas = image.current!;
+    const src = pair ? (after ? pair.after : pair.before) : original.current;
+    if (src) canvas.getContext('2d')!.drawImage(src, 0, 0);
+  }, [pair, after]);
+  function save(edit?: Candidate) {
+    try {
+      commitWorkshop(session, localStorage, edit?.entry);
+      review(false);
+      restart();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось сохранить правку.');
+    }
+  }
+  function download(edit: Candidate) {
+    const patch = edit.entry.patch;
+    const link = document.createElement('a');
+    const color = patch.kind === 'color';
+    const data = color
+      ? edit.recipes[patch.character]
+      : { dungeonId: dungeon.id, revision: dungeon.dungeonRevisionHash, ...edit.entry };
+    link.download = color ? patch.character + '.json' : 'spawn-patch.json';
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }),
+    );
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
   return (
-    <div className="frame-review">
+    <div className="frame-review" data-comparing={candidate ? true : undefined}>
       <canvas ref={image} tabIndex={-1} aria-label="Выделить область игрового кадра" />
-      <div className="frame-instructions">
-        <span>
-          Тик {tick} · Выделите область мышью. Агент получит фрагмент и данные сцены после отправки.
-        </span>
-        <button onClick={() => review(false)}>К паузе</button>
-      </div>
+      {candidate ? (
+        <div className="frame-comparison">
+          <section>
+            <strong>
+              {pair ? (after ? 'После' : 'До') : 'Пересборка кадра…'} · тик {tick}
+            </strong>
+            <span>{candidate.reason}</span>
+            <small>{candidate.diff}</small>
+            <small>Изменения сохраняются в этом браузере только для песочницы.</small>
+            {error && <span role="alert">{error}</span>}
+          </section>
+          <div>
+            <button disabled={!pair} onClick={() => setAfter(!after)}>
+              {after ? 'Показать до' : 'Показать после'}
+            </button>
+            <button disabled={!pair} onClick={() => download(candidate)}>
+              {candidate.entry.patch.kind === 'color' ? 'Скачать V1' : 'Скачать патч'}
+            </button>
+            <button disabled={!pair} onClick={() => save(candidate)}>
+              Применить и перезапустить
+            </button>
+            <button onClick={() => setCandidate(undefined)}>Отклонить</button>
+          </div>
+        </div>
+      ) : (
+        <div className="frame-instructions">
+          <span>
+            Тик {tick} · Выделите область мышью. Агент получит фрагмент и данные сцены после
+            отправки. {session.stack.length > 0 && `Локальных правок · ${session.stack.length}`}
+          </span>
+          {error && <span role="alert">{error}</span>}
+          {session.invalid && <span>Сохранённые правки устарели и не применены.</span>}
+          {(session.stack.length > 0 || session.invalid) && (
+            <button onClick={() => save()}>
+              {session.invalid ? 'Сбросить правки' : 'Откатить и перезапустить'}
+            </button>
+          )}
+          <button onClick={() => review(false)}>К паузе</button>
+        </div>
+      )}
     </div>
   );
 }
